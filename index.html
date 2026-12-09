@@ -222,7 +222,7 @@ table.acc td,table.acc th{padding:8px 5px}table.acc td:first-child{overflow-wrap
 <div class="toast" id="toast" role="status"></div>
 
 <script>
-const VERSAO='1.1.0';
+const VERSAO='1.2.0';
 const SB={url:'https://jspfqktrbimrarimpzgh.supabase.co',key:'sb_publishable_v5q-FJsZbsufq31dqi3zlA_ddzJQ_f-'};
 const LOTE=2000;
 const $=s=>document.querySelector(s);
@@ -236,7 +236,9 @@ const dataHoraBR=s=>s?dataBR(s)+(String(s).length>10?' '+String(s).slice(11,16):
 const diasDesde=s=>{if(!s)return null;const d=new Date(String(s).slice(0,10)+'T12:00:00');return Math.max(0,Math.floor((Date.now()-d)/864e5))};
 const NOMES_AREA={base:'Base Central',tabelao:'Tabelão',cobranca:'Cobrança',recompras:'Recompras',montagem:'Registros',academy:'Academy',acomp:'Acompanhamento'};
 // sistemas que já leem daqui (fase 2) e como cada um é refeito depois de publicar uma base
-const LIGADOS={'118':['tabelao'],movfin:['tabelao']};
+const LIGADOS={'118':['tabelao','cobranca'],movfin:['tabelao','cobranca']};
+/* apps ligados que não se refazem ao publicar: usam a base nova na próxima atualização deles */
+const NA_PROXIMA={cobranca:{'118':'A Cobrança usa este 118 na próxima atualização dela: o admin sobe só a rotina fiador do mês.',movfin:'A Cobrança aprende os contratos novos deste movfin na próxima atualização dela.'}};
 const REFAZ={tabelao:{fn:'bc_refaz_tabelao',etapas:['de-para do 118','de-para do movfin','Anapro','118','movfin','fechando','cadastro de empreendimentos']}};
 const CURTO_AREA={base:'Base',tabelao:'Tabelão',cobranca:'Cobrança',recompras:'Recompras',montagem:'Registros',academy:'Academy',acomp:'Acomp.'};
 const PAPEL_TXT={admin:'admin',editor:'editor',leitor:'leitor'};
@@ -505,7 +507,8 @@ function avisoRefeitos(f,L){const ok=L.filter(x=>x.ok),ruim=L.filter(x=>!x.ok);
   const outros=(f.usada_em||[]).filter(a=>!(LIGADOS[f.codigo]||[]).includes(a)).map(a=>NOMES_AREA[a]||a);
   return (ok.length?`<div class="aviso ok" style="margin-top:18px"><b>${esc(ok.map(x=>NOMES_AREA[x.app]).join(', '))} já ${ok.length>1?'estão':'está'} com esta base.</b> Ninguém precisa subir o arquivo de novo lá.</div>`:'')
     +(ruim.length?`<div class="aviso w" style="margin-top:18px"><b>A base foi publicada, mas o ${esc(ruim.map(x=>NOMES_AREA[x.app]).join(', '))} não terminou de atualizar.</b> ${esc(ruim[0].erro)}<br><button class="btn sm" style="margin-top:8px" onclick="refazManual('${esc(f.codigo)}',this)">Atualizar de novo</button></div>`:'')
-    +(outros.length?`<div class="aviso az" style="margin-top:18px">${esc(outros.join(', '))} ainda ${outros.length>1?'têm':'tem'} o envio próprio; passam a ler esta base na fase 2.</div>`:'')}
+    +(LIGADOS[f.codigo]||[]).filter(a=>NA_PROXIMA[a]&&NA_PROXIMA[a][f.codigo]).map(a=>`<div class="aviso az" style="margin-top:18px">${esc(NA_PROXIMA[a][f.codigo])}</div>`).join('')
+    +(outros.length?`<div class="aviso az" style="margin-top:18px">${esc(outros.join(', '))} ainda ${outros.length>1?'têm':'tem'} o envio próprio; ${outros.length>1?'passam':'passa'} a ler esta base na fase 2.</div>`:'')}
 function telaPronto(f,r){
   $('#app').innerHTML=`<div class="tela"><div class="cab"><div><h1>${esc(f.nome)} atualizado</h1><p>${fmt(r.linhas)} linhas publicadas como versão oficial, posição ${dataBR(CARGA.dataBase)}. A carga ficou registrada no histórico com o seu nome.</p></div><div class="acoes"><a class="btn" href="#/inicio">Ir para o início</a></div></div>
     ${passos(5)}
