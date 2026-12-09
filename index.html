@@ -222,7 +222,7 @@ table.acc td,table.acc th{padding:8px 5px}table.acc td:first-child{overflow-wrap
 <div class="toast" id="toast" role="status"></div>
 
 <script>
-const VERSAO='1.4.0';
+const VERSAO='1.5.0';
 const SB={url:'https://jspfqktrbimrarimpzgh.supabase.co',key:'sb_publishable_v5q-FJsZbsufq31dqi3zlA_ddzJQ_f-'};
 const LOTE=2000;
 const $=s=>document.querySelector(s);
@@ -562,9 +562,21 @@ async function baixaBase(codigo){const f=fonteDe(codigo);if(!f||!f.carga)return;
     XLSX.writeFile(wb,nome,{compression:true});toast(`<b>Gerado</b> ${esc(nome)} · ${fmt(linhas.length)} linhas`)}
   catch(e){toast('<b>Não deu para gerar o Excel:</b> '+esc(msgErro(e)),1)}}
 
+/* ------------------------------------------------ voltar para a carga anterior (admin): troca e já refaz os apps ligados */
+async function voltarCarga(fonte,bt){const nome=(fonteDe(fonte)||{}).nome||fonte;
+  if(!confirm(`Voltar ${nome} para a carga anterior?
+
+A carga em uso hoje fica guardada como anterior: dá para desfazer voltando de novo. Os sistemas ligados passam a usar a anterior.`))return;
+  bt.disabled=true;
+  try{await rpc('bc_carga_voltar',{p_fonte:fonte});
+    const L=await refazLigados(fonte,(p,t)=>{bt.textContent=t});const ruim=L.filter(x=>!x.ok);
+    toast(ruim.length?`<b>${esc(nome)} voltou para a carga anterior</b>, mas o ${esc(ruim.map(x=>NOMES_AREA[x.app]).join(', '))} não terminou de atualizar: ${esc(ruim[0].erro)}`
+      :`<b>${esc(nome)} voltou para a carga anterior.</b>${L.length?' '+esc(L.map(x=>NOMES_AREA[x.app]).join(', '))+' já está com ela; os outros sistemas usam ao abrir.':''}`,ruim.length?1:0)}
+  catch(e){toast('<b>Não deu para voltar:</b> '+esc(msgErro(e)),1)}
+  INFO_CARGA=null;telaHistorico()}
 /* ------------------------------------------------ histórico */
 async function telaHistorico(){
-  $('#app').innerHTML=`<div class="tela"><div class="cab"><div><h1>Histórico</h1><p>Toda carga fica registrada: quem subiu, quando, posição da base e o resumo de contagens. As linhas antigas saem do banco quando entra uma nova versão; o registro fica.</p></div></div><div class="esqueleto"></div></div>`;
+  $('#app').innerHTML=`<div class="tela"><div class="cab"><div><h1>Histórico</h1><p>Toda carga fica registrada: quem subiu, quando, posição da base e o resumo de contagens. Do 118 e do movfin fica guardada também a versão anterior, para poder voltar; as mais antigas perdem as linhas e o registro fica.</p></div></div><div class="esqueleto"></div></div>`;
   let H;try{H=INFO_CARGA=await rpc('bc_cargas',{p_limite:200})}catch(e){$('#app').innerHTML=`<div class="painel vazio">${esc(msgErro(e))}</div>`;return}
   const st={ativa:['ok','em uso'],anterior:['az','anterior (guardada)'],substituida:['','substituída'],enviando:['w','enviando'],descartada:['r','descartada']};
   const nomeF=c=>(fonteDe(c)||{}).nome||c;
@@ -573,13 +585,13 @@ async function telaHistorico(){
     <div class="painel">${H.cargas.length?`<table class="t resp"><thead><tr><th>Base</th><th>Posição</th><th>Carregada em</th><th>Por</th><th class="n">Linhas</th><th>Situação</th><th>Arquivo</th></tr></thead><tbody>
       ${H.cargas.map((c,i)=>{const prox=H.cargas.slice(i+1).find(x=>x.fonte===c.fonte&&x.linhas&&x.status!=='descartada'&&x.status!=='enviando');const x=prox&&c.linhas?c.linhas-prox.linhas:null;
         return `<tr><td data-r="Base"><b>${esc(nomeF(c.fonte))}</b></td><td data-r="Posição" class="nw">${dataBR(c.data_base)}</td><td data-r="Carregada em" class="nw">${dataHoraBR(c.concluida_em||c.em)}</td><td data-r="Por" class="nw">${esc(String(c.por||'').split('@')[0])}</td>
-        <td data-r="Linhas" class="n">${fmt(c.linhas)} ${x?`<span class="dif ${x>0?'up':'dn'}">${x>0?'+':''}${fmt(x)}</span>`:''}</td><td data-r="Situação"><span class="chip ${(st[c.status]||[''])[0]}">${(st[c.status]||['',c.status])[1]}</span>${c.obs?`<div class="mini">${esc(c.obs)}</div>`:''}</td><td data-r="Arquivo" class="mini">${esc(c.arquivo||'')}</td></tr>`}).join('')}</tbody></table>`
+        <td data-r="Linhas" class="n">${fmt(c.linhas)} ${x?`<span class="dif ${x>0?'up':'dn'}">${x>0?'+':''}${fmt(x)}</span>`:''}</td><td data-r="Situação"><span class="chip ${(st[c.status]||[''])[0]}">${(st[c.status]||['',c.status])[1]}</span>${c.status==='anterior'&&ehAdmin()?` <button class="btn sm sec" onclick="voltarCarga('${esc(c.fonte)}',this)">Voltar para esta</button>`:''}${c.obs?`<div class="mini">${esc(c.obs)}</div>`:''}</td><td data-r="Arquivo" class="mini">${esc(c.arquivo||'')}</td></tr>`}).join('')}</tbody></table>`
       :'<div class="vazio">Nenhuma carga ainda.</div>'}</div>
     <h2 class="sec">Registro de ações</h2>
     <div class="painel">${H.log.length?`<table class="t resp"><thead><tr><th>Quando</th><th>Quem</th><th>O quê</th><th>Detalhe</th></tr></thead><tbody>${H.log.map(l=>{const d=l.detalhe||{};
       const det=l.acao==='carga'?`${esc(nomeF(d.fonte))} · ${fmt(d.linhas)} linhas${d.anterior!=null?' (antes '+fmt(d.anterior)+')':''}${d.forcada?' · confirmada com queda':''}`
         :l.acao.startsWith('acesso')?`${esc(d.email)} · ${esc(NOMES_AREA[d.area]||d.area)}${d.papel&&l.acao==='acesso_salvo'?' · '+esc(d.papel):''}`
-        :l.acao==='pessoa_salva'?`${esc(d.email)} · ${d.ativo===false?'bloqueada':d.admin?'administrador geral':'sem admin geral'}`:esc(JSON.stringify(d));
+        :l.acao==='pessoa_salva'?`${esc(d.email)} · ${d.ativo===false?'bloqueada':d.admin?'administrador geral':'sem admin geral'}`:l.acao==='voltar_carga'?`${esc(nomeF(d.fonte))} · carga ${d.de} → ${d.para}`:d.versao?'':esc(JSON.stringify(d));
       return `<tr><td data-r="Quando" class="nw">${dataHoraBR(l.em)}</td><td data-r="Quem" class="nw">${esc(String(l.por||'').split('@')[0])}</td><td data-r="O quê">${esc(ACAO[l.acao]||l.acao)}</td><td data-r="Detalhe">${det}</td></tr>`}).join('')}</tbody></table>`:'<div class="vazio">Nada registrado ainda.</div>'}</div>`}
 
 /* ------------------------------------------------ pessoas e acessos */
