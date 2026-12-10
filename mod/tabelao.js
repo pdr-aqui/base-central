@@ -6,7 +6,7 @@ RAIZ.innerHTML="\n<header class=\"hd\">\n  <nav class=\"nav\" id=\"tbnav\">\n   
 {const pr=RAIZ.querySelector('#prt');const v=document.getElementById('prt');if(v&&v!==pr)v.remove();document.body.appendChild(pr)}
 const TELAS={"ov": ["Visão geral"], "un": ["Unidades"], "em": ["Empreendimentos"]};
 const TB=window.TB={};
-const VERSAO='2.14.0';
+const VERSAO='2.15.0';
 const SB={url:'https://jspfqktrbimrarimpzgh.supabase.co',key:'sb_publishable_v5q-FJsZbsufq31dqi3zlA_ddzJQ_f-'};
 const $=s=>RAIZ.querySelector(s)||document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -739,7 +739,8 @@ function htmlOverview(){
   const pTop=MACP.map(p=>[p[1],pb(p[0])]).sort((a,b)=>b[1]-a[1])[0]||['',0];
   folha('Inventário de unidades · posição '+data,'Como estão as nossas unidades',`
    <div class="capa"><h1>Inventário de Unidades</h1>
-    <p class="lead">${fmt(n)} unidades em ${emps} empreendimentos, cruzando Anapro, 118 e movfin. ${pc(vend,n)} estão vendidas, o estoque à venda soma ${fmt(est)} unidades (${pc(est,n,1)}) e só ${fmt(nProb)} (${pc(nProb,n,1)}) têm algum problema entre os sistemas.</p></div>
+    <div class="totb"><div class="tn">${fmt(n)}<small>unidades no inventário</small></div><div class="te"><b>${emps} empreendimentos</b> · sem vagas e lojas · Anapro × 118 × movfin<br>
+     = <b>${fmt(vend)}</b> vendidas + <b>${fmt(est)}</b> estoque + <b>${fmt(perm)}</b> permuta + <b>${fmt(apr+fora)}</b> aprovação/fora de venda + <b>${fmt(ver)}</b> a verificar</div></div></div>
    <div class="kpis k5">${kpi(fmt(vend),pc(vend,n),'confirmadas nos sistemas','Vendidas')}${kpi(fmt(est),pc(est,n,1),'disponível '+fmt(disp)+' · suspensa '+fmt(susp),'Estoque à venda')}${kpi(fmt(perm),pc(perm,n,1),'permuta no Anapro','Permuta')}${kpi(fmt(apr+fora),pc(apr+fora,n,1),'em aprovação '+fmt(apr)+' · fora de venda '+fmt(fora),'Aprovação e fora de venda')}${kpi(fmt(ver),pc(ver,n,1),'vendida só no Anapro ou fora do Anapro','A verificar',1)}</div>
    <h3>Posição das unidades <span>visão macro: vale o que os sistemas confirmam</span></h3>
    <div class="stk">${POSC.filter(([k])=>pq(k)).map(([k,c])=>{const w=100*pq(k)/n;return `<i style="flex:${pq(k)};background:${c}">${w>=7?`<b>${fmt(pq(k))}</b> ${pc(pq(k),n)}`:''}</i>`}).join('')}</div>
@@ -836,7 +837,7 @@ body{font-family:Inter,sans-serif;color:var(--xtinta);background:#D9D4D6;-webkit
 .rod{display:flex;justify-content:space-between;border-top:.3mm solid var(--xrl);padding-top:1.6mm;margin-top:3mm;font-size:6.5pt;letter-spacing:.08em;text-transform:uppercase;color:var(--xgraf)}
 .capa{border-left:1.6mm solid var(--xvermelho);padding:1mm 0 1mm 4mm;margin-bottom:4.5mm}.capa h1{font-family:"Space Grotesk";font-size:27pt;font-weight:700;color:var(--xvinho);letter-spacing:-.02em;line-height:1.05}
 .capa .lead{font-size:9.6pt;line-height:1.45;margin-top:2mm;max-width:165mm}
-.kpis{display:grid;gap:2.4mm;margin-bottom:4.5mm}.k5{grid-template-columns:repeat(5,1fr)}
+.kpis{display:grid;gap:2.4mm;margin-bottom:4.5mm}.totb{display:flex;align-items:center;gap:5mm;background:var(--xvinho);color:#fff;padding:2.2mm 4.5mm;margin-top:1.5mm}.totb .tn{font-family:"Space Grotesk";font-weight:700;font-size:24pt;line-height:1;letter-spacing:-.02em;white-space:nowrap}.totb .tn small{display:block;font-family:Inter;font-size:7pt;font-weight:600;letter-spacing:.06em;text-transform:uppercase;opacity:.85;margin-top:1mm}.totb .te{font-size:8pt;line-height:1.55;border-left:.3mm solid rgba(255,255,255,.35);padding-left:5mm}.totb .te b{font-weight:600}.k5{grid-template-columns:repeat(5,1fr)}
 .kpi{background:var(--xrosa);border-top:.8mm solid var(--xvinho);padding:2.4mm 2.6mm 2mm}.kpi.crit{border-top-color:var(--xvermelho)}.kpi.crit .kn{color:var(--xvermelho)}
 .kn{font-family:"Space Grotesk";font-weight:700;font-size:18pt;color:var(--xvinho);letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.1}.kn small{font-size:.5em;margin-left:1.2mm;color:var(--xgraf);font-weight:600}
 .kc{font-size:6.8pt;color:var(--xgraf);margin-top:.8mm;min-height:3mm;line-height:1.3}.kr{font-size:6.5pt;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-top:1mm}
