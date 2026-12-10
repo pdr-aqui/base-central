@@ -127,7 +127,7 @@ table.acc td,table.acc th{padding:8px 6px}table.acc td:first-child{overflow-wrap
 <div class="toast" id="toast" role="status"></div>
 
 <script>
-const VERSAO='2.3.0';
+const VERSAO='2.4.0';
 const SB={url:'https://jspfqktrbimrarimpzgh.supabase.co',key:'sb_publishable_v5q-FJsZbsufq31dqi3zlA_ddzJQ_f-'};
 const LOTE=2000;
 const $=s=>document.querySelector(s);
@@ -335,7 +335,7 @@ function cartoesSistemas(){const S=sistemas();
    Cada módulo é mod/<codigo>.js (+ .css), gerado em modulos/build_<codigo>.py a partir da fonte dele.
    Carrega na primeira visita, monta numa <section data-mod> e fica vivo ao trocar de tela.
    Recebe o contexto da casca: sessão (rpc), avisos, sair, título e a tela pedida na rota. */
-const INTEGRADOS={recompras:{grupo:'Financeiro',ver:'2.1.0'},'esteira-registro':{grupo:'Carteira e repasse',ver:'2.2.0'}};
+const INTEGRADOS={tabelao:{grupo:'Carteira e repasse',ver:'2.4.0'},recompras:{grupo:'Financeiro',ver:'2.1.0'},'esteira-registro':{grupo:'Carteira e repasse',ver:'2.2.0'}};
 const MOD_API={},MOD_CARGA={},MOD_TIT={};
 function trilhaMod(c){const t=MOD_TIT[c]||'';const s=sistemas().find(x=>x.codigo===c)||{nome:c};
   $('#trilha').innerHTML=`<span>${esc(INTEGRADOS[c].grupo)}</span><i>/</i><b>${esc(curto(s))}</b>`;document.title=`${t&&t!==curto(s)?t+' · ':''}${curto(s)} · Base Central`}
