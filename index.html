@@ -137,7 +137,7 @@ body.so-um .so-um-eu span{overflow:hidden;text-overflow:ellipsis;white-space:now
 <div class="toast" id="toast" role="status"></div>
 
 <script>
-const VERSAO='2.6.0';
+const VERSAO='2.7.0';
 const SB={url:'https://jspfqktrbimrarimpzgh.supabase.co',key:'sb_publishable_v5q-FJsZbsufq31dqi3zlA_ddzJQ_f-'};
 const LOTE=2000;
 const $=s=>document.querySelector(s);
@@ -149,14 +149,14 @@ const isoDia=d=>`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;
 const dataBR=s=>s?String(s).slice(0,10).split('-').reverse().join('/'):'—';
 const dataHoraBR=s=>s?dataBR(s)+(String(s).length>10?' '+String(s).slice(11,16):''):'—';
 const diasDesde=s=>{if(!s)return null;const d=new Date(String(s).slice(0,10)+'T12:00:00');return Math.max(0,Math.floor((Date.now()-d)/864e5))};
-const NOMES_AREA={base:'Base Central',tabelao:'Tabelão',cobranca:'Cobrança',recompras:'Recompras','esteira-registro':'Esteira de Registro',academy:'Academy',acomp:'Acompanhamento'};
+const NOMES_AREA={base:'Base Central',tabelao:'Tabelão',cobranca:'Cobrança',recompras:'Recompras','esteira-registro':'Esteira de Registro','esteira-repasse':'Esteira de Repasse',academy:'Academy',acomp:'Acompanhamento'};
 // sistemas que já leem daqui (fase 2) e como cada um é refeito depois de publicar uma base
 const LIGADOS={'118':['tabelao','cobranca','recompras'],movfin:['tabelao','cobranca','recompras']};
 /* apps ligados que não se refazem ao publicar: usam a base nova na próxima atualização deles */
 const NA_PROXIMA={cobranca:{'118':'A Cobrança usa este 118 na próxima atualização dela: o admin sobe só a rotina fiador do mês.',movfin:'A Cobrança aprende os contratos novos deste movfin na próxima atualização dela.'},
   recompras:{'118':'O Recompras já mostra este 118 para quem abrir ou recarregar o painel.',movfin:'O Recompras já mostra este movfin para quem abrir ou recarregar o painel.'}};
 const REFAZ={tabelao:{fn:'bc_refaz_tabelao',etapas:['de-para do 118','de-para do movfin','Anapro','118','movfin','fechando','cadastro de empreendimentos']}};
-const CURTO_AREA={base:'Base',tabelao:'Tabelão',cobranca:'Cobrança',recompras:'Recompras','esteira-registro':'Est. Registro',academy:'Academy',acomp:'Acomp.'};
+const CURTO_AREA={base:'Base',tabelao:'Tabelão',cobranca:'Cobrança',recompras:'Recompras','esteira-registro':'Est. Registro','esteira-repasse':'Est. Repasse',academy:'Academy',acomp:'Acomp.'};
 const PAPEL_TXT={admin:'admin',editor:'editor',leitor:'leitor'};
 
 function toast(m,err){const t=$('#toast');t.innerHTML=m;t.className='toast on'+(err?' err':'');clearTimeout(t._h);t._h=setTimeout(()=>t.className='toast',err?8000:4000)}
@@ -307,7 +307,7 @@ function telaInicio(){const F=EU.fontes||[];
    Fase A (09/12/2026): a casca e o design system são únicos; os módulos entram na página um por um
    (REDESIGN_PRODUTO_UNICO.md, fases B–G). Até lá, cada um abre separado, já logado. */
 const EXTRAS=[ // ferramentas sem login (a extração é carregada na própria página): só aparecem para administrador
-  {codigo:'esteira-repasse',nome:'Esteira de Repasse',descricao:'Esteira de repasse recalculada a partir da extração',url:'https://pdr-aqui.github.io/esteira-repasse/',sem_login:true}];
+  {codigo:'esteira-repasse',nome:'Esteira de Repasse',descricao:'Esteira de repasse recalculada a partir da extração',url:'https://pdr-aqui.github.io/base-central/#/esteira-repasse',sem_login:true}]; // até a área esteira-repasse existir no banco (patch 09/12); depois disso vem de base.areas
 /* cada sistema guarda a própria sessão; ao entrar com a senha aqui, o hub cria uma sessão para cada um (independentes: renovar uma não derruba a outra).
    Academy e Acompanhamento não guardam sessão (tablet do RH): pedem o login uma vez dentro do hub e ficam abertos enquanto ele estiver aberto. */
 const SESSAO_APP={
@@ -349,7 +349,7 @@ function cartoesSistemas(){const S=sistemas();
    Cada módulo é mod/<codigo>.js (+ .css), gerado em modulos/build_<codigo>.py a partir da fonte dele.
    Carrega na primeira visita, monta numa <section data-mod> e fica vivo ao trocar de tela.
    Recebe o contexto da casca: sessão (rpc), avisos, sair, título e a tela pedida na rota. */
-const INTEGRADOS={tabelao:{grupo:'Carteira e repasse',ver:'2.4.0'},academy:{grupo:'Pessoas',ver:'2.5.0'},acomp:{grupo:'Pessoas',ver:'2.5.0'},recompras:{grupo:'Financeiro',ver:'2.1.0'},'esteira-registro':{grupo:'Carteira e repasse',ver:'2.2.0'}};
+const INTEGRADOS={tabelao:{grupo:'Carteira e repasse',ver:'2.4.0'},academy:{grupo:'Pessoas',ver:'2.5.0'},acomp:{grupo:'Pessoas',ver:'2.5.0'},recompras:{grupo:'Financeiro',ver:'2.1.0'},'esteira-registro':{grupo:'Carteira e repasse',ver:'2.2.0'},'esteira-repasse':{grupo:'Carteira e repasse',ver:'2.7.0'},cobranca:{grupo:'Financeiro',ver:'2.7.0'}};
 const MOD_API={},MOD_CARGA={},MOD_TIT={};
 function trilhaMod(c){const t=MOD_TIT[c]||'';const s=sistemas().find(x=>x.codigo===c)||{nome:c};
   $('#trilha').innerHTML=unico()?`<a class="marca-mini" href="#/${c}"><img src="assets/logos/casinha.png" alt="Metrocasa"><b>${esc(s.nome||curto(s))}</b></a>`:`<span>${esc(INTEGRADOS[c].grupo)}</span><i>/</i><b>${esc(curto(s))}</b>`;document.title=`${t&&t!==curto(s)?t+' · ':''}${curto(s)} · Base Central`}
@@ -365,7 +365,7 @@ async function abreModulo(c,vista){mostraModulo(c);
     for(const l of M.libs||[])await carregaJs(l);
     if(SEMEANDO)await SEMEANDO;
     const s=sistemas().find(x=>x.codigo===c);
-    MOD_API[c]=M.montar(raiz,{email:EU.email,rpc,sair,toast:(h,err)=>toast(h,err),vista:()=>rotaAtual()[0]===c?(rotaAtual()[1]||''):'',
+    MOD_API[c]=M.montar(raiz,{email:EU.email,rpc,sair,token:async r=>{if(r||!SES.access)await sbRenova();return SES.access},toast:(h,err)=>toast(h,err),vista:()=>rotaAtual()[0]===c?(rotaAtual()[1]||''):'',
       titulo:(t,v)=>{MOD_TIT[c]=t;if(rotaAtual()[0]===c)trilhaMod(c)}})})()
       .catch(e=>{MOD_CARGA[c]=null;const r=document.querySelector(`#mods>[data-mod="${c}"]`);if(r)r.innerHTML=`<div class="painel vazio">Não deu para abrir o módulo: ${esc(e.message)}<br><br><button class="btn" onclick="location.reload()">Tentar de novo</button></div>`});
   await MOD_CARGA[c]}
