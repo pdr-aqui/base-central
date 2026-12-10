@@ -6,218 +6,78 @@
 <title>Base Central · Metrocasa</title>
 <link rel="icon" href="assets/logos/casinha.png">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<link rel="stylesheet" href="ds.css">
 <style>
-@font-face{font-family:Inter;font-weight:400;font-display:swap;src:url(assets/fonts/inter-latin-400-normal.woff2) format("woff2")}
-@font-face{font-family:Inter;font-weight:500;font-display:swap;src:url(assets/fonts/inter-latin-500-normal.woff2) format("woff2")}
-@font-face{font-family:Inter;font-weight:600;font-display:swap;src:url(assets/fonts/inter-latin-600-normal.woff2) format("woff2")}
-@font-face{font-family:"Space Grotesk";font-weight:600;font-display:swap;src:url(assets/fonts/space-grotesk-latin-600-normal.woff2) format("woff2")}
-@font-face{font-family:"Space Grotesk";font-weight:700;font-display:swap;src:url(assets/fonts/space-grotesk-latin-700-normal.woff2) format("woff2")}
-/* ============================================================
-   BASE CENTRAL · tokens (mesmos nomes da família Metrocasa)
-   Conceito: um tronco único que alimenta os sistemas. As bases
-   são "nascentes"; o vermelho marca o que é da marca e a ação,
-   verde = em dia, âmbar = pedindo atualização, vermelho = atrasada.
-   ============================================================ */
-:root{
-  --mc:#EC1C24;--mc-2:#D32224;--mc-3:#B6211D;--mc-4:#8E1915;
-  --verde:#26BC58;--verde-2:#21A550;--verde-acao:#13803B;--azul:#106FB5;--azul-t:#E7F1FA;
-  --atencao:#8A5300;--atencao-t:#FFF1D6;--critico:#B6211D;--critico-t:#FDE9E8;--ok:#13803B;--ok-t:#E3F6EA;
-  --tinta:#231F20;--grafite:#5C5456;--apagado:#736A6C;--borda:#C9C1C2;--linha:#E7E1E2;--nevoa:#F5F2F2;--sup:#fff;
-  --r-ctl:10px;--r-bloco:16px;--r-tela:24px;--rp:999px;
-  --s1:0 1px 0 rgba(35,31,32,.06);--s2:0 10px 30px -12px rgba(80,12,10,.28);--s3:0 30px 80px -20px rgba(40,6,6,.45);
-  --t1:140ms;--t2:220ms;--ease:cubic-bezier(.2,.8,.2,1);
-  --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:24px;--space-6:32px;--space-7:48px;--space-8:64px}
-*{box-sizing:border-box}
-html,body{margin:0}
-body{font:400 15px/1.5 Inter,system-ui,sans-serif;color:var(--tinta);background:var(--nevoa);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
-h1,h2,h3,h4{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;letter-spacing:-.02em;margin:0;line-height:1.1}
-button,input,select{font:inherit;color:inherit}
-button{cursor:pointer;border:0;background:none;padding:0}
-a{color:var(--azul)}
-:focus-visible{outline:3px solid var(--azul);outline-offset:2px}
-.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-.num{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;letter-spacing:-.02em}
-
-/* ---------- topo ---------- */
-.topo{background:var(--mc-2);color:#fff;position:relative;overflow:hidden}
-.topo::after{content:"";position:absolute;right:-120px;top:-160px;width:420px;height:420px;background:var(--mc);transform:rotate(45deg);border-radius:48px;opacity:.55;pointer-events:none}
-.topo-in{max-width:1180px;margin:0 auto;padding:18px 24px 0;position:relative;z-index:1}
-.barra{display:flex;align-items:center;gap:14px}
-.marca{display:flex;align-items:center;gap:10px;text-decoration:none;color:#fff}
-.marca img{width:30px;height:30px}
-.marca b{font:700 20px/1 "Space Grotesk";letter-spacing:-.02em}
-.marca small{display:block;font:500 11px/1.2 Inter;opacity:.85;letter-spacing:.06em;text-transform:uppercase}
-.eu{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:13px}
-.av{width:34px;height:34px;border-radius:50%;background:#fff;color:var(--mc-3);display:grid;place-items:center;font:700 15px "Space Grotesk"}
-.eu button{color:#fff;opacity:.9;text-decoration:underline;font-size:13px}
-.nav{display:flex;gap:4px;margin-top:18px}
-.nav a{color:#fff;text-decoration:none;padding:10px 16px;border-radius:12px 12px 0 0;font-weight:600;font-size:14px;opacity:.85;transition:background var(--t1),opacity var(--t1)}
-.nav a:hover{opacity:1;background:rgba(255,255,255,.1)}
-.nav a.on{background:var(--nevoa);color:var(--mc-3);opacity:1}
-
-main{max-width:1180px;margin:0 auto;padding:28px 24px 64px}
-.tela{animation:entra var(--t2) var(--ease)}
-@keyframes entra{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-.cab{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:18px}
-.cab h1{font-size:30px}
-.cab p{margin:6px 0 0;color:var(--grafite);max-width:720px}
-.cab .acoes{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
-h2.sec{font-size:19px;margin:34px 0 12px;display:flex;align-items:center;gap:10px}
-h2.sec small{font:500 13px Inter;color:var(--apagado);letter-spacing:0}
-
-/* ---------- frase de situação ---------- */
-.frase{background:var(--sup);border-radius:var(--r-bloco);box-shadow:var(--s1);padding:18px 20px;display:flex;gap:14px;align-items:center;border-left:6px solid var(--verde)}
-.frase.w{border-left-color:#E0A000}.frase.r{border-left-color:var(--mc)}
-.frase b{font:700 18px/1.25 "Space Grotesk"}
-.frase span{color:var(--grafite);font-size:14px}
-
-/* ---------- cartões das bases ---------- */
-.grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px}
-.fonte{background:var(--sup);border-radius:var(--r-bloco);box-shadow:var(--s1);padding:18px;display:flex;flex-direction:column;gap:12px;position:relative;border:1px solid var(--linha);transition:box-shadow var(--t2),transform var(--t2)}
-.fonte:hover{box-shadow:var(--s2)}
+/* ===== Base Central: só o que é próprio desta área; o resto vem do ds.css ===== */
+:root{--mc:var(--mc-red);--verde:var(--ok-dot);--linha:var(--line)}
+/* situação das bases */
+.frase{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-2);padding:14px 16px;display:flex;gap:14px;align-items:center;border-left:4px solid var(--ok-dot)}
+.frase.w{border-left-color:var(--warn-dot)}.frase.r{border-left-color:var(--crit-dot)}
+.frase b{font:600 var(--t-lg)/1.3 var(--f-ui)}
+.frase span{color:var(--ink-2);font-size:var(--t-sm)}
+.grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:var(--s-3)}
+.fonte{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-3);padding:var(--s-5);display:flex;flex-direction:column;gap:var(--s-3);transition:border-color var(--d-1)}
+.fonte:hover{border-color:var(--line-2)}
 .fonte .t{display:flex;gap:12px;align-items:flex-start}
-.fonte h3{font-size:18px}
-.fonte .d{color:var(--grafite);font-size:13px;margin-top:3px}
-.anel{flex:none;width:52px;height:52px;position:relative}
-.anel svg{width:52px;height:52px;transform:rotate(-90deg)}
-.anel b{position:absolute;inset:0;display:grid;place-items:center;font:700 13px/1 "Space Grotesk";text-align:center}
-.anel b small{display:block;font:500 9px Inter;color:var(--apagado)}
-.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:13px}
-.kv dt{color:var(--apagado)}.kv dd{margin:0;font-weight:500;overflow-wrap:anywhere}
-.chips{display:flex;flex-wrap:wrap;gap:6px}
-.chip{font-size:12px;font-weight:600;padding:3px 9px;border-radius:var(--rp);background:var(--nevoa);color:var(--grafite);border:1px solid var(--linha);white-space:nowrap}
-.chip.ok{background:var(--ok-t);color:var(--ok);border-color:transparent}
-.chip.w{background:var(--atencao-t);color:var(--atencao);border-color:transparent}
-.chip.r{background:var(--critico-t);color:var(--critico);border-color:transparent}
-.chip.az{background:var(--azul-t);color:var(--azul);border-color:transparent}
-.chip.mc{background:var(--mc);color:#fff;border-color:transparent}
+.fonte h3{font-size:var(--t-lg)}
+.fonte .d{color:var(--ink-2);font-size:var(--t-sm);margin-top:3px}
+.fonte.leg{background:transparent;border-style:dashed}
+.fonte.leg h3{color:var(--ink-2)}
 .fonte .pe{display:flex;gap:8px;margin-top:auto;flex-wrap:wrap;align-items:center}
-.fonte.leg{background:transparent;box-shadow:none;border-style:dashed}
-.fonte.leg h3{color:var(--grafite)}
-.alimenta{font-size:12px;color:var(--apagado)}
-.alimenta b{color:var(--grafite);font-weight:600}
-
-/* ---------- sistemas ---------- */
-.apps{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
-.app{display:flex;gap:12px;align-items:flex-start;background:var(--sup);border:1px solid var(--linha);border-radius:var(--r-bloco);padding:14px 16px;text-decoration:none;color:inherit;transition:border-color var(--t1),transform var(--t1)}
-a.app:hover{border-color:var(--mc);transform:translateY(-1px)}
-.app .ic{width:38px;height:38px;border-radius:11px;background:var(--mc);display:grid;place-items:center;flex:none}
-.app .ic img{width:22px}
-.app h4{font-size:15px}
-.app p{margin:2px 0 6px;font-size:12.5px;color:var(--grafite)}
-
-/* ---------- botões ---------- */
-.btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:8px 16px;border-radius:var(--r-ctl);background:var(--mc);color:#fff;font-weight:600;font-size:14px;transition:background var(--t1),transform var(--t1)}
-.btn:hover{background:var(--mc-3)}.btn:active{transform:scale(.98)}
-.btn.sec{background:var(--sup);color:var(--tinta);border:1px solid var(--borda)}
-.btn.sec:hover{border-color:var(--tinta);background:var(--sup)}
-.btn.verde{background:var(--verde-acao)}.btn.verde:hover{background:#0E6A30}
-.btn.lk{background:none;color:var(--azul);min-height:0;padding:4px 6px;text-decoration:underline}
-.btn.sm{min-height:32px;padding:5px 12px;font-size:13px}
-.btn[disabled]{opacity:.45;pointer-events:none}
-
-/* ---------- carga ---------- */
-.passos{display:flex;gap:6px;margin:0 0 18px;flex-wrap:wrap}
-.passos span{font-size:13px;font-weight:600;padding:6px 12px;border-radius:var(--rp);background:var(--sup);color:var(--apagado);border:1px solid var(--linha)}
-.passos span.on{background:var(--mc);color:#fff;border-color:var(--mc)}
-.passos span.ok{background:var(--ok-t);color:var(--ok);border-color:transparent}
-.painel{background:var(--sup);border-radius:var(--r-tela);box-shadow:var(--s1);border:1px solid var(--linha);padding:24px}
-.solta{border:2px dashed var(--borda);border-radius:var(--r-bloco);padding:44px 20px;text-align:center;transition:border-color var(--t1),background var(--t1);cursor:pointer}
-.solta:hover,.solta.on{border-color:var(--mc);background:#FFF6F6}
-.solta h3{font-size:20px;margin:10px 0 4px}
-.solta p{margin:0;color:var(--grafite);font-size:14px}
-.solta .seta{width:54px;height:54px;border-radius:16px;background:var(--mc);margin:0 auto;display:grid;place-items:center}
-.cols2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
-.bloco{border:1px solid var(--linha);border-radius:var(--r-bloco);padding:16px}
-.bloco h4{font-size:15px;margin-bottom:8px}
-.aviso{border-radius:12px;padding:12px 14px;font-size:14px;margin:10px 0}
-.aviso.w{background:var(--atencao-t);color:#5E3A00}.aviso.r{background:var(--critico-t);color:#7A1612}.aviso.ok{background:var(--ok-t);color:#0C5A28}.aviso.az{background:var(--azul-t);color:#0B4C7D}
-.campo{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;color:var(--grafite)}
-.campo input,.campo select{min-height:42px;padding:8px 12px;border:1.5px solid var(--borda);border-radius:var(--r-ctl);background:var(--sup);font-weight:500;color:var(--tinta)}
-.campo input:focus,.campo select:focus{border-color:var(--azul);outline:none}
-.barra-p{height:10px;border-radius:var(--rp);background:var(--linha);overflow:hidden;margin:14px 0 6px}
-.barra-p i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--mc),var(--mc-2));transition:width var(--t2) var(--ease)}
-.grande{font:700 40px/1 "Space Grotesk";letter-spacing:-.03em}
-
-/* ---------- tabelas (cabem na largura; sem rolagem lateral) ---------- */
-table.t{width:100%;border-collapse:collapse;font-size:13px;table-layout:auto}
-table.t th{text-align:left;font-weight:600;color:var(--apagado);font-size:12px;text-transform:uppercase;letter-spacing:.04em;padding:8px 8px;border-bottom:2px solid var(--linha)}
-table.t td{padding:8px 8px;border-bottom:1px solid var(--linha);vertical-align:top;overflow-wrap:anywhere}
-table.t td.n,table.t th.n{text-align:right;white-space:nowrap}
-table.t tr:hover td{background:#FBF9F9}
-.dif{font-size:12px;font-weight:600}.dif.up{color:var(--ok)}.dif.dn{color:var(--critico)}
-.mini{font-size:12px;color:var(--apagado)}
-table.t td.nw{white-space:nowrap;overflow-wrap:normal}
-table.acc td,table.acc th{padding:8px 5px}table.acc td:first-child{overflow-wrap:normal;min-width:150px}table.acc .btn.lk{padding:2px 0;font-size:12px}
-
-/* ---------- login ---------- */
-.login{position:fixed;inset:0;display:none;grid-template-columns:1.1fr 1fr;background:var(--sup);z-index:50}
+.anel{flex:none;width:48px;height:48px;position:relative}
+.anel svg{width:48px;height:48px;transform:rotate(-90deg)}
+.anel b{position:absolute;inset:0;display:grid;place-items:center;font:700 13px/1 var(--f-num);text-align:center}
+.anel b small{display:block;font:500 9px var(--f-ui);color:var(--ink-3)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:var(--t-sm);margin:0}
+.kv dt{color:var(--ink-3)}.kv dd{margin:0;font-weight:500;overflow-wrap:anywhere}
+.kv dd.mono{font-family:var(--f-mono);font-size:12px}
+.alimenta{font-size:var(--t-xs);color:var(--ink-3)}
+.alimenta b{color:var(--ink-2);font-weight:600}
+/* módulos: lista densa, não mural de cartões */
+.mods{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-3);overflow:hidden}
+.mod{display:grid;grid-template-columns:36px minmax(180px,1.2fr) minmax(200px,1.4fr) auto auto;gap:14px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.mod:first-child{border-top:0}
+.mod:hover{background:var(--surface-2)}
+.mod .ic{width:36px;height:36px;border-radius:var(--r-2);background:var(--mc-red-50);color:var(--mc-red);display:grid;place-items:center}
+.mod .ic svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.mod h3{font:600 var(--t-md)/1.3 var(--f-ui);letter-spacing:0}
+.mod p{margin:1px 0 0;font-size:var(--t-xs);color:var(--ink-3)}
+.mod .le{font-size:var(--t-xs);color:var(--ink-2)}
+.mod .le b{font-family:var(--f-mono);font-weight:500;color:var(--ink)}
+.mod .st{display:flex;gap:6px;justify-content:flex-end}
+/* carga */
+.passos{display:flex;gap:6px;margin:0 0 var(--s-4);flex-wrap:wrap}
+.passos span{font-size:var(--t-xs);font-weight:600;padding:5px 11px;border-radius:var(--r-pill);background:var(--surface);color:var(--ink-3);border:1px solid var(--line)}
+.passos span.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.passos span.ok{background:var(--ok-50);color:var(--ok);border-color:transparent}
+.solta{border:1.5px dashed var(--line-2);border-radius:var(--r-3);padding:44px 20px;text-align:center;transition:border-color var(--d-1),background var(--d-1);cursor:pointer;background:var(--surface-2)}
+.solta:hover,.solta.on{border-color:var(--mc-red);background:var(--mc-red-50)}
+.solta h3{font-size:var(--t-xl);margin:12px 0 4px}
+.solta p{margin:0;color:var(--ink-2);font-size:var(--t-sm)}
+.solta .seta{width:48px;height:48px;border-radius:var(--r-2);background:var(--mc-red);margin:0 auto;display:grid;place-items:center}
+.erro{color:var(--crit);font-size:var(--t-sm);min-height:20px}
+table.acc td,table.acc th{padding:8px 6px}table.acc td:first-child{overflow-wrap:normal;min-width:150px}table.acc .btn.lk{padding:2px 0;font-size:12px}
+/* login: o único momento de marca em tela cheia */
+.login{position:fixed;inset:0;display:none;grid-template-columns:1.05fr 1fr;background:var(--surface);z-index:50}
 .login.on{display:grid}
-.login-arte{background:var(--mc-2);color:#fff;padding:56px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
-.login-arte::before{content:"";position:absolute;width:520px;height:520px;right:-200px;bottom:-200px;background:var(--mc);transform:rotate(45deg);border-radius:60px}
-.login-arte h1{font-size:46px;max-width:460px;position:relative}
-.login-arte p{max-width:420px;opacity:.92;position:relative}
+.login-arte{background:var(--ink);color:#fff;padding:56px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
+.login-arte::before{content:"";position:absolute;width:520px;height:520px;right:-220px;bottom:-220px;background:var(--mc-red);transform:rotate(45deg);border-radius:60px;opacity:.92}
+.login-arte h1{font-size:44px;max-width:460px;position:relative;color:#fff}
+.login-arte p{max-width:420px;opacity:.85;position:relative}
 .login-arte img{width:150px;position:relative}
+.login-arte .mini{color:#fff;opacity:.6;position:relative}
 .login-form{display:flex;align-items:center;justify-content:center;padding:40px}
 .login-form form{width:100%;max-width:360px;display:flex;flex-direction:column;gap:14px}
-.login-form h2{font-size:26px}
-.erro{color:var(--critico);font-size:14px;min-height:20px}
-
-/* ---------- avisos e carregando ---------- */
-.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,30px);opacity:0;background:var(--tinta);color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;max-width:min(640px,92vw);z-index:60;transition:all var(--t2) var(--ease);pointer-events:none;box-shadow:var(--s3)}
-.toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
-.toast.err{background:var(--critico)}
-.vazio{padding:28px;text-align:center;color:var(--apagado)}
-.esqueleto{height:150px;border-radius:var(--r-bloco);background:linear-gradient(90deg,#eee 0,#f7f7f7 40%,#eee 80%);background-size:300% 100%;animation:brilho 1.2s infinite}
-@keyframes brilho{from{background-position:100% 0}to{background-position:0 0}}
-.rod{max-width:1180px;margin:0 auto;padding:0 24px 30px;color:var(--apagado);font-size:12px}
-
-/* ---------- hub: os sistemas abrem dentro da Base Central ---------- */
-.sist{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
-.sis{position:relative;display:flex;flex-direction:column;gap:12px;background:var(--sup);border:1px solid var(--linha);border-radius:var(--r-bloco);padding:18px;transition:border-color var(--t1),transform var(--t1),box-shadow var(--t1)}
-.sis:hover{border-color:var(--mc);transform:translateY(-1px);box-shadow:var(--s2)}
-.sis .t{display:flex;gap:12px;align-items:flex-start}
-.sis .ic{width:42px;height:42px;border-radius:12px;background:var(--mc);color:#fff;display:grid;place-items:center;flex:none}
-.sis .ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.sis.aberta .ic{background:var(--mc-3)}
-.sis h3{font-size:17px}
-.sis p{margin:3px 0 0;font-size:13px;color:var(--grafite)}
-.sis .le{font-size:12.5px;color:var(--grafite);border-top:1px solid var(--linha);padding-top:10px}
-.sis .le b{color:var(--tinta);font-weight:600}
-.sis .pe{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:auto}
-.sis .pe .chip{margin-left:auto}
-.sis a.abre::after{content:"";position:absolute;inset:0;border-radius:var(--r-bloco)}
-.sis .nova,.sis .chip{position:relative;z-index:1}
-.vivo-p{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--verde);margin-right:6px;vertical-align:1px}
-body.modo-app{overflow:hidden}
-body.modo-app main,body.modo-app .rod{display:none}
-body.modo-app .topo-in{max-width:none;padding:10px 16px 0}
-body.modo-app .topo::after{opacity:.35}
-body.modo-app .marca b{font-size:17px}
-body.modo-app .nav{margin-top:10px;overflow-x:auto;scrollbar-width:none;align-items:flex-end}
-body.modo-app .nav a{white-space:nowrap;padding:8px 14px}
-.nav a.volta{opacity:1;font-weight:600;border:1px solid rgba(255,255,255,.35);border-bottom:0;margin-right:6px}
-.ferr{margin-left:auto;display:flex;gap:6px}.ferr[hidden]{display:none}
-.ferr+.eu{margin-left:14px}
-@media (max-width:900px){body.modo-app #euN{display:none}}
-.ferr a,.ferr button{color:#fff;font-size:13px;font-weight:600;padding:6px 12px;border-radius:var(--rp);background:rgba(255,255,255,.14);text-decoration:none;white-space:nowrap;opacity:1}
-.ferr a:hover,.ferr button:hover{background:rgba(255,255,255,.26)}
-#palco{position:fixed;left:0;right:0;bottom:0;top:120px;background:var(--nevoa);display:none}
-body.modo-app #palco{display:block}
-#palco iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff;display:none}
-#palco iframe.on{display:block}
-
+.login-form h2{font-size:var(--t-2xl)}
+.login-form .btn{min-height:42px;font-size:var(--t-md)}
+@media (max-width:980px){.mod{grid-template-columns:36px 1fr auto}.mod .le{grid-column:2/4}.mod .st{grid-column:2/4;justify-content:flex-start}}
 @media (max-width:820px){
-  .login{grid-template-columns:1fr}.login-arte{padding:32px;min-height:220px}.login-arte h1{font-size:32px}
-  .cols2{grid-template-columns:1fr}
-  .cab h1{font-size:25px}
-  .nav{overflow:visible;flex-wrap:wrap}
+  .login{grid-template-columns:1fr}.login-arte{padding:32px;min-height:220px}.login-arte h1{font-size:30px}
   table.t.resp thead{display:none}
-  table.t.resp tr{display:block;border-bottom:1px solid var(--linha);padding:8px 0}
+  table.t.resp tr{display:block;border-bottom:1px solid var(--line);padding:8px 0}
   table.t.resp td{display:flex;justify-content:space-between;gap:10px;border:0;padding:3px 4px;text-align:right}
-  table.t.resp td::before{content:attr(data-r);color:var(--apagado);font-size:12px;text-align:left}
+  table.t.resp td::before{content:attr(data-r);color:var(--ink-3);font-size:12px;text-align:left}
 }
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -226,10 +86,10 @@ body.modo-app #palco{display:block}
   <div class="login-arte">
     <img src="assets/logos/horizontal-branco.png" alt="Metrocasa">
     <div>
-      <h1>Uma base. Todos os sistemas.</h1>
-      <p>Sobe o 118 e o movfin uma vez só, confere antes de publicar e acompanha quem atualizou o quê.</p>
+      <h1>Uma base. Um produto. Todos os sistemas.</h1>
+      <p>As bases sobem uma vez só, e todos os módulos leem delas. Um login, um menu, a mesma linguagem.</p>
     </div>
-    <p class="mini" style="color:#fff;opacity:.8">Base Central · Operações Comerciais</p>
+    <p class="mini">Base Central · Operações Comerciais</p>
   </div>
   <div class="login-form">
     <form onsubmit="event.preventDefault();entra()">
@@ -243,23 +103,28 @@ body.modo-app #palco{display:block}
   </div>
 </section>
 
-<header class="topo">
-  <div class="topo-in">
-    <div class="barra">
-      <a class="marca" href="#/inicio"><img src="assets/logos/casinha-branca.png" alt=""><span><small>Metrocasa</small><b>Base Central</b></span></a>
-      <div class="ferr" id="ferr" hidden></div>
-      <div class="eu" id="eu" hidden><span id="euN"></span><div class="av" id="euA"></div><button onclick="sair()">sair</button></div>
-    </div>
-    <nav class="nav" id="nav" aria-label="Seções"></nav>
+<div class="shell" id="shell" hidden>
+  <aside class="side" aria-label="Menu">
+    <a class="side-marca" href="#/inicio"><img src="assets/logos/casinha.png" alt=""><span><small>Metrocasa</small><b>Base Central</b></span></a>
+    <nav id="nav" aria-label="Seções"></nav>
+    <div class="side-pe" id="eu" hidden><div class="av" id="euA"></div><div class="quem"><b id="euN"></b><span id="euP"></span></div><button onclick="sair()" title="Sai da Base Central e de todos os sistemas">sair</button></div>
+  </aside>
+  <div class="work">
+    <header class="ctx">
+      <button class="menu-bt" onclick="document.body.classList.toggle('menu-on')" aria-label="Abrir menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      <div class="trilha" id="trilha"></div>
+      <div class="frescos" id="frescos"></div>
+      <button class="busca-bt" onclick="abreBusca()" title="Ir para qualquer tela"><span>Ir para…</span><kbd>Ctrl K</kbd></button>
+    </header>
+    <main id="app"><div class="esqueleto"></div></main>
+    <div class="rod mini" id="rod"></div>
   </div>
-</header>
-<main id="app"><div class="esqueleto"></div></main>
-<div id="palco"></div>
-<div class="rod" id="rod"></div>
+</div>
+<div class="cmdk" id="cmdk" onclick="if(event.target===this)fechaBusca()"><div class="cmdk-box" role="dialog" aria-label="Ir para"><input id="cmdkI" placeholder="Ir para… (tela, módulo, base)" autocomplete="off"><ul id="cmdkL"></ul></div></div>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
-const VERSAO='1.6.0';
+const VERSAO='2.0.0';
 const SB={url:'https://jspfqktrbimrarimpzgh.supabase.co',key:'sb_publishable_v5q-FJsZbsufq31dqi3zlA_ddzJQ_f-'};
 const LOTE=2000;
 const $=s=>document.querySelector(s);
@@ -332,18 +197,45 @@ async function inicia(){
   try{EU=await rpc('bc_eu')}catch(e){
     if(e.status===400||e.status===401||/sem_login/.test(e.message)){SES=null;sesSalva();mostraLogin('Sessão expirada. Entre de novo.');return}
     $('#app').innerHTML=`<div class="painel vazio">Não deu para falar com o banco: ${esc(msgErro(e))}<br><br><button class="btn" onclick="inicia()">Tentar de novo</button></div>`;return}
-  $('#eu').hidden=false;$('#euN').textContent=EU.email;$('#euA').textContent=(EU.email||'?').slice(0,1).toUpperCase();
+  $('#shell').hidden=false;$('#eu').hidden=false;$('#euN').textContent=EU.email;$('#euA').textContent=(EU.email||'?').slice(0,1).toUpperCase();
+  $('#euP').textContent=EU.admin?'administrador geral':EU.papel_base?'Base Central: '+EU.papel_base:'';frescos();
   $('#rod').textContent=`Base Central ${VERSAO} · ${EU.admin?'administrador geral':EU.papel_base?'Base Central: '+EU.papel_base:'sem papel na Base Central'}`;
   monta()}
 function monta(){navPadrao();roteia()}
-function navPadrao(){
-  const itens=[['inicio','Início']];if(ehEditor())itens.push(['carga','Atualizar bases']);if(ehLeitor())itens.push(['historico','Histórico']);if(ehAdmin())itens.push(['acessos','Pessoas e acessos']);
-  const r=rotaAtual();$('#nav').innerHTML=itens.map(([k,t])=>`<a href="#/${k}" class="${r[0]===k?'on':''}">${t}</a>`).join('')}
+/* menu lateral: o mesmo para todo o produto. Módulos ainda não integrados abrem separados (marcados) até a fase deles. */
+const TELAS={inicio:['Início','inicio'],carga:['Atualizar bases','upload'],historico:['Histórico','historico'],acessos:['Pessoas e acessos','pessoas']};
+const GRUPOS=[['Carteira e repasse',['tabelao','montagem','esteira-registro','esteira-repasse']],['Financeiro',['cobranca','recompras']],['Pessoas',['academy','acomp']]];
+function navPadrao(){const r=rotaAtual()[0];const S=sistemas();
+  const it=(k,ok)=>ok?`<a class="it${r===k?' on':''}" href="#/${k}">${icone(TELAS[k][1])}<span>${TELAS[k][0]}</span></a>`:'';
+  const mod=s=>`<a class="it" href="${esc(s.url)}" target="_blank" rel="noopener" title="${esc(s.nome)} ainda abre separado; entra no produto na fase dele">${icone(s.codigo)}<span>${esc(curto(s))}</span><span class="tag">↗</span></a>`;
+  let h=it('inicio',true)+'<div class="grupo">Dados</div>'+it('carga',ehEditor())+it('historico',ehLeitor());
+  for(const [g,cods] of GRUPOS){const L=cods.map(c=>S.find(x=>x.codigo===c)).filter(Boolean);if(L.length)h+=`<div class="grupo">${g}</div>`+L.map(mod).join('')}
+  if(ehAdmin())h+='<div class="grupo">Administração</div>'+it('acessos',true);
+  $('#nav').innerHTML=h}
+function marcaNav(){const r=rotaAtual()[0];document.querySelectorAll('#nav a.it').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#/'+r));
+  const t=TELAS[r]?TELAS[r][0]:'Início';$('#trilha').innerHTML=r==='inicio'||!TELAS[r]?'<b>Início</b>':`<span>${r==='acessos'?'Administração':'Dados'}</span><i>/</i><b>${esc(t)}</b>`;
+  document.title=(r==='inicio'?'':t+' · ')+'Base Central · Metrocasa';document.body.classList.remove('menu-on')}
+function frescos(){const F=(EU.fontes||[]).filter(f=>f.situacao==='no_ar');
+  $('#frescos').innerHTML=F.map(f=>{const x=frescor(f);return `<a class="fresco ${x.cls==='ok'?'':x.cls}" href="#/carga/${encodeURIComponent(f.codigo)}" title="${esc(f.nome)} · posição ${dataBR(f.data_base)} · ${x.txt}">${f.codigo==='118'?'118':'movfin'} · ${dataBR(f.data_base).slice(0,5)}</a>`}).join('')}
+/* Ctrl+K: ir para qualquer tela ou módulo */
+function destinos(){const D=[];for(const k in TELAS){if(k==='carga'&&!ehEditor()||k==='historico'&&!ehLeitor()||k==='acessos'&&!ehAdmin())continue;D.push({t:TELAS[k][0],h:'#/'+k,g:'Base Central'})}
+  for(const f of (EU.fontes||[]).filter(f=>f.situacao==='no_ar'&&ehEditor()))D.push({t:'Atualizar '+f.nome,h:'#/carga/'+encodeURIComponent(f.codigo),g:'Base'});
+  for(const s of sistemas())D.push({t:s.nome,h:s.url,g:'abre separado',fora:1});return D}
+let BUSCA=[],BI=0;
+function abreBusca(){$('#cmdk').classList.add('on');$('#cmdkI').value='';filtraBusca();setTimeout(()=>$('#cmdkI').focus(),20)}
+function fechaBusca(){$('#cmdk').classList.remove('on')}
+function filtraBusca(){const q=snake($('#cmdkI').value);BUSCA=destinos().filter(d=>!q||snake(d.t+' '+d.g).includes(q));BI=0;pintaBusca()}
+function pintaBusca(){$('#cmdkL').innerHTML=BUSCA.map((d,i)=>`<li><a href="${esc(d.h)}" class="${i===BI?'on':''}" ${d.fora?'target="_blank" rel="noopener"':''} onclick="fechaBusca()">${esc(d.t)}<small>${esc(d.g)}${d.fora?' ↗':''}</small></a></li>`).join('')||'<li class="vazio">Nada encontrado.</li>'}
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&EU){e.preventDefault();abreBusca();return}
+  if(!$('#cmdk').classList.contains('on'))return;
+  if(e.key==='Escape')fechaBusca();else if(e.key==='ArrowDown'){BI=Math.min(BI+1,BUSCA.length-1);pintaBusca();e.preventDefault()}else if(e.key==='ArrowUp'){BI=Math.max(BI-1,0);pintaBusca();e.preventDefault()}
+  else if(e.key==='Enter'&&BUSCA[BI]){const d=BUSCA[BI];fechaBusca();if(d.fora)window.open(d.h,'_blank','noopener');else location.hash=d.h}});
+document.addEventListener('input',e=>{if(e.target.id==='cmdkI')filtraBusca()});
+document.addEventListener('click',e=>{if(document.body.classList.contains('menu-on')&&!e.target.closest('.side,.menu-bt'))document.body.classList.remove('menu-on')});
 const rotaAtual=()=>(location.hash.replace(/^#\/?/,'')||'inicio').split('/');
 function roteia(){if(!EU)return;const r=rotaAtual();
-  if(r[0]==='app')return abreSistema(decodeURIComponent(r[1]||''));
-  if(document.body.classList.contains('modo-app')){document.body.classList.remove('modo-app');$('#ferr').hidden=true;document.title='Base Central · Metrocasa';navPadrao()}
-  document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#/'+r[0]));
+  if(r[0]==='app'){location.replace('#/inicio');return}
+  marcaNav();window.scrollTo(0,0);
   if(r[0]==='carga'&&ehEditor())return telaCarga(r[1]);
   if(r[0]==='historico'&&ehLeitor())return telaHistorico();
   if(r[0]==='acessos'&&ehAdmin())return telaAcessos();
@@ -368,30 +260,30 @@ function cartaoFonte(f){
       ${f.data_base?`<dt>Posição</dt><dd>${dataBR(f.data_base)}</dd>`:''}
       <dt>${leg?'Atualizada':'Carregada'}</dt><dd>${f.em?dataHoraBR(f.em):'nunca'}${f.por?' · '+esc(String(f.por).split('@')[0]):''}</dd>
       <dt>Linhas</dt><dd>${fmt(f.linhas)}</dd>
-      ${f.arquivo?`<dt>Arquivo</dt><dd>${esc(f.arquivo)}</dd>`:''}
+      ${f.arquivo?`<dt>Arquivo</dt><dd class="mono">${esc(f.arquivo)}</dd>`:''}
     </dl>
     <div class="chips"><span class="chip ${fr.cls}">${fr.txt}</span>${leg?`<span class="chip">${f.origem==='sync'?'sincroniza sozinha':'ainda sobe pelo Tabelão'}</span>`:''}<span class="chip">a cada ${f.frequencia_dias||7} ${(f.frequencia_dias||7)===1?'dia':'dias'}</span></div>
-    <div class="alimenta">Alimenta: <b>${esc(nomesApps(f.usada_em,f.codigo))}</b>${f.situacao==='no_ar'?` <span class="mini">${(LIGADOS[f.codigo]||[]).length?'(✓ já lê daqui; os outros passam a ler na fase 2)':'(passam a ler daqui na fase 2)'}</span>`:''}</div>
-    ${f.situacao==='no_ar'&&ehEditor()?`<div class="pe"><a class="btn sm" href="#/carga/${encodeURIComponent(f.codigo)}">Atualizar</a>${f.carga?`<button class="btn sec sm" onclick="baixaBase('${esc(f.codigo)}')">Baixar base (Excel)</button>`:''}</div>`:''}
+    <div class="alimenta">Alimenta: <b>${esc(nomesApps(f.usada_em,f.codigo))}</b>${f.situacao==='no_ar'&&(f.usada_em||[]).some(a=>!(LIGADOS[f.codigo]||[]).includes(a))?` <span class="mini">(✓ lê daqui; sem ✓ ainda usa cópia própria)</span>`:''}</div>
+    ${f.situacao==='no_ar'&&ehEditor()?`<div class="pe"><a class="btn sec sm" href="#/carga/${encodeURIComponent(f.codigo)}">Atualizar</a>${f.carga?`<button class="btn sec sm" onclick="baixaBase('${esc(f.codigo)}')">Baixar base (Excel)</button>`:''}</div>`:''}
   </div>`}
 function telaInicio(){const F=EU.fontes||[];
   const vivas=F.filter(f=>f.situacao!=='planejada');const ruins=vivas.map(f=>[f,frescor(f)]).filter(([f,x])=>x.cls!=='ok');
   const frase=!F.length?null:ruins.length?{cls:ruins.some(([f,x])=>x.cls==='r')?'r':'w',b:ruins.length===1?`${ruins[0][0].nome} pede atualização`:`${ruins.length} bases pedem atualização`,
-      s:ruins.map(([f,x])=>`${f.nome}: ${x.d==null?'nunca carregada':x.d+' dias'}`).join(' · ')}
+      s:ruins.length===1?(ruins[0][1].d==null?'Nunca foi carregada.':`Posição de ${dataBR(ruins[0][0].data_base||ruins[0][0].em)}, há ${ruins[0][1].d} dias; o esperado é a cada ${ruins[0][0].frequencia_dias||7}.`):ruins.map(([f,x])=>`${f.nome}: ${x.d==null?'nunca carregada':x.d+' dias'}`).join(' · ')}
     :{cls:'',b:'Todas as bases em dia',s:`${vivas.length} bases acompanhadas · ${F.length-vivas.length} planejadas`};
   const nome=(EU.email||'').split('@')[0].split('.')[0];
   $('#app').innerHTML=`<div class="tela">
-    <div class="cab"><div><h1>Olá, ${esc(nome.charAt(0).toUpperCase()+nome.slice(1))}</h1><p>Seus sistemas e as bases da empresa num lugar só. Abra um sistema aqui dentro e troque entre eles pelas abas, sem perder onde parou.</p></div>
+    <div class="cab"><div><h1>Olá, ${esc(nome.charAt(0).toUpperCase()+nome.slice(1))}</h1><p>O que pede atenção nas bases, de quando é cada uma e quais módulos leem delas.</p></div>
       ${ehEditor()?`<div class="acoes"><a class="btn" href="#/carga">Atualizar uma base</a></div>`:''}</div>
-    <h2 class="sec">Sistemas <small>${EU.admin?'como administrador, você vê todos':'os que o seu login abre'}</small></h2>
+    ${frase?`<div class="frase ${frase.cls}"><div><b>${esc(frase.b)}</b><br><span>${esc(frase.s)}</span></div></div>`:''}
+    ${F.length?`<h2 class="sec">Bases <small>anel = dias desde a posição · verde em dia · âmbar pede atualização · vermelho atrasada</small></h2><div class="grade">${F.map(cartaoFonte).join('')}</div>`:''}
+    <h2 class="sec">Módulos <small>${EU.admin?'como administrador, você vê todos':'os que o seu login abre'}</small></h2>
     ${cartoesSistemas()}
-    ${frase?`<h2 class="sec">Bases</h2><div class="frase ${frase.cls}"><div><b>${esc(frase.b)}</b><br><span>${esc(frase.s)}</span></div></div>`:''}
-    ${F.length?`<p class="mini" style="margin:12px 0">verde = em dia · âmbar = pede atualização · vermelho = atrasada</p><div class="grade">${F.map(cartaoFonte).join('')}</div>`:''}
   </div>`}
 
-/* ------------------------------------------------ hub: os sistemas abrem dentro da Base Central
-   Todos ficam em pdr-aqui.github.io (mesma origem): cada sistema roda inteiro num iframe e continua
-   checando a permissão sozinho. Um iframe aberto fica vivo por trás, então trocar de sistema não recarrega. */
+/* ------------------------------------------------ módulos do produto
+   Fase A (09/12/2026): a casca e o design system são únicos; os módulos entram na página um por um
+   (REDESIGN_PRODUTO_UNICO.md, fases B–G). Até lá, cada um abre separado, já logado. */
 const EXTRAS=[ // ferramentas sem login (a extração é carregada na própria página): só aparecem para administrador
   {codigo:'esteira-registro',nome:'Esteira de Registro',descricao:'Carteira em registro por fase, síntese, cartório e responsável',url:'https://pdr-aqui.github.io/esteira-registro/',sem_login:true},
   {codigo:'esteira-repasse',nome:'Esteira de Repasse',descricao:'Esteira de repasse recalculada a partir da extração',url:'https://pdr-aqui.github.io/esteira-repasse/',sem_login:true}];
@@ -402,8 +294,8 @@ const SESSAO_APP={
   cobranca:{k:'cob_sb',v:j=>({email:j.user.email,refresh:j.refresh_token})},
   recompras:{k:'rec_sb',v:j=>({email:j.user.email,refresh:j.refresh_token})},
   montagem:{k:'mon_sb',v:j=>({access_token:j.access_token,refresh_token:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1000,email:j.user.email})}};
-let SEMEANDO=null;const ABERTOS=new Map();
-async function semeiaSessoes(em,se){const cods=(EU.areas||[]).map(a=>a.codigo).filter(c=>SESSAO_APP[c]&&!ABERTOS.has(c));
+let SEMEANDO=null;
+async function semeiaSessoes(em,se){const cods=(EU.areas||[]).map(a=>a.codigo).filter(c=>SESSAO_APP[c]);
   for(const c of cods){try{const j=await sbCall(SB.url+'/auth/v1/token?grant_type=password',{method:'POST',headers:sbH(),body:JSON.stringify({email:em,password:se})});
     localStorage.setItem(SESSAO_APP[c].k,JSON.stringify(SESSAO_APP[c].v(j)))}catch(e){console.warn('sessão do',c,'não criada:',msgErro(e))}}}
 const sistemas=()=>{const A=(EU.areas||[]).filter(a=>a.codigo!=='base'&&a.url);return EU.admin?A.concat(EXTRAS):A};
@@ -414,28 +306,24 @@ const ICONE={tabelao:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="
   montagem:'<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/>',
   academy:'<path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/>',
   acomp:'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
-  esteira:'<rect x="3" y="3" width="6" height="6" rx="1"/><rect x="15" y="15" width="6" height="6" rx="1"/><path d="M6 9v3a3 3 0 0 0 3 3h6"/>'};
+  esteira:'<rect x="3" y="3" width="6" height="6" rx="1"/><rect x="15" y="15" width="6" height="6" rx="1"/><path d="M6 9v3a3 3 0 0 0 3 3h6"/>',
+  inicio:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+  upload:'<path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/>',
+  historico:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  pessoas:'<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/><path d="M18 14c2 .6 3 2.7 3 6"/>'};
 const icone=c=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ICONE[c]||ICONE[c.split('-')[0]]||ICONE.tabelao}</svg>`;
 function leDaBase(c){const F=(EU.fontes||[]).filter(f=>(LIGADOS[f.codigo]||[]).includes(c));
-  return F.length?'Lê da Base Central: '+F.map(f=>`<b>${f.codigo==='118'?'118':'movfin'}</b> de ${dataBR(f.data_base)}`).join(' · '):''}
+  return F.length?'Lê '+F.map(f=>`<b>${f.codigo==='118'?'118':'movfin'} · ${dataBR(f.data_base).slice(0,5)}</b>`).join(' · '):''}
+const FASE={recompras:'B',montagem:'C',cobranca:'D',tabelao:'E','esteira-registro':'F','esteira-repasse':'F',academy:'G',acomp:'G'};
 function cartoesSistemas(){const S=sistemas();
-  if(!S.length)return `<div class="painel vazio">Seu login ainda não tem acesso a nenhum sistema. Peça a um administrador.</div>`;
-  return `<div class="sist">${S.map(s=>{const le=s.sem_login?'Sem login: você carrega a extração na própria página.':leDaBase(s.codigo);const ab=ABERTOS.has(s.codigo);
-    const papel=s.sem_login?'<span class="chip w">sem login</span>':`<span class="chip ${s.papel==='admin'?'mc':s.papel==='editor'?'az':''}">${esc(s.papel_app&&s.papel_app!==s.papel?s.papel_app:s.papel)}</span>`;
-    return `<div class="sis${ab?' aberta':''}"><div class="t"><div class="ic">${icone(s.codigo)}</div><div><h3>${ab?'<span class="vivo-p" title="aberto"></span>':''}${esc(s.nome)}</h3><p>${esc(s.descricao||'')}</p></div></div>
-      ${le?`<div class="le">${le}</div>`:''}
-      <div class="pe"><a class="btn sm abre" href="#/app/${encodeURIComponent(s.codigo)}">${ab?'Voltar para ele':'Abrir aqui'}</a><a class="btn sec sm nova" href="${esc(s.url)}" target="_blank" rel="noopener">Nova aba ↗</a>${papel}</div></div>`}).join('')}</div>`}
-async function abreSistema(c){const s=sistemas().find(x=>x.codigo===c);if(!s){location.hash='#/inicio';return}
-  document.body.classList.add('modo-app');window.scrollTo(0,0);navApp(s);ajustaPalco();document.title=curto(s)+' · Base Central';
-  if(SEMEANDO&&!ABERTOS.has(c))await SEMEANDO;
-  let f=ABERTOS.get(c);if(!f){f=document.createElement('iframe');f.src=s.url;f.title=s.nome;f.setAttribute('allow','clipboard-write; fullscreen');$('#palco').appendChild(f);ABERTOS.set(c,f);navApp(s)}
-  ABERTOS.forEach((x,k)=>x.classList.toggle('on',k===c));try{f.focus()}catch(e){}}
-function navApp(s){
-  $('#nav').innerHTML=`<a href="#/inicio" class="volta">← Início</a>`+sistemas().map(x=>`<a href="#/app/${encodeURIComponent(x.codigo)}" class="${x.codigo===s.codigo?'on':''}">${ABERTOS.has(x.codigo)&&x.codigo!==s.codigo?'<span class="vivo-p"></span>':''}${esc(curto(x))}</a>`).join('');
-  $('#ferr').innerHTML=`<button type="button" onclick="recarregaSistema('${esc(s.codigo)}')" title="Recarrega só este sistema">↻ Recarregar</button><a href="${esc(s.url)}" target="_blank" rel="noopener" title="Abre ${esc(s.nome)} numa aba só dele">Nova aba ↗</a>`;$('#ferr').hidden=false}
-function recarregaSistema(c){const f=ABERTOS.get(c);if(!f)return;try{f.contentWindow.location.reload()}catch(e){f.src=f.src}}
-function ajustaPalco(){if(document.body.classList.contains('modo-app'))$('#palco').style.top=$('.topo').getBoundingClientRect().bottom+'px'}
-window.addEventListener('resize',ajustaPalco);
+  if(!S.length)return `<div class="painel vazio">Seu login ainda não tem acesso a nenhum módulo. Peça a um administrador.</div>`;
+  return `<div class="mods">${S.map(s=>{const le=s.sem_login?'Sem login: a extração é carregada na própria página.':leDaBase(s.codigo);
+    const papel=s.sem_login?'<span class="chip">sem login</span>':`<span class="chip ${s.papel==='admin'?'mc':s.papel==='editor'?'az':''}">${esc(s.papel_app&&s.papel_app!==s.papel?s.papel_app:s.papel)}</span>`;
+    return `<div class="mod"><div class="ic">${icone(s.codigo)}</div><div><h3>${esc(s.nome)}</h3><p>${esc(s.descricao||'')}</p></div>
+      <div class="le">${le||'<span class="mini">Não lê bases da Base Central.</span>'}</div>
+      <div class="st">${papel}<span class="chip w" title="Entra dentro desta página na fase ${FASE[s.codigo]||'—'} do redesign">integra na fase ${FASE[s.codigo]||'—'}</span></div>
+      <a class="btn sec sm" href="${esc(s.url)}" target="_blank" rel="noopener">Abrir ↗</a></div>`}).join('')}</div>`}
+
 
 /* ------------------------------------------------ leitura do arquivo */
 let INFO_CARGA=null; // colunas esperadas por fonte (bc_cargas)
@@ -694,7 +582,7 @@ async function telaAcessos(){
         <label class="campo">Papel na Base Central<select id="ap"><option value="leitor">leitor</option><option value="editor">editor</option><option value="admin">admin</option></select></label>
         <button class="btn" onclick="salvaAcesso(false)">Liberar</button><button class="btn sec" onclick="salvaAcesso(true)">Remover</button>
       </div><datalist id="emails">${P.map(p=>`<option value="${esc(p.email)}">`).join('')}</datalist></div>
-    <h2 class="sec">${fmt(P.length)} pessoas com acesso a algum sistema <small>vermelho = admin · azul = edita · cinza = consulta</small></h2>
+    <h2 class="sec">${fmt(P.length)} pessoas com acesso a algum sistema <small>preto = admin · azul = edita · cinza = consulta</small></h2>
     <div class="painel"><table class="t resp acc"><thead><tr><th>Pessoa</th>${areas.map(a=>`<th>${CURTO_AREA[a]}</th>`).join('')}<th>Último login</th></tr></thead><tbody>
       ${P.map(p=>{const [u,dom]=String(p.email).split('@');return `<tr><td data-r="Pessoa" title="${esc(p.email)}"><b>${esc(u)}</b>${dom&&dom!=='metrocasa.com.br'?`<span class="mini">@${esc(dom)}</span>`:''}
         <div>${p.admin?'<span class="chip mc">admin geral</span> ':''}${p.ativo?'':'<span class="chip r">bloqueada</span> '}<button class="btn lk mini" onclick='alternaAdmin(${JSON.stringify(p.email)},${!p.admin})'>${p.admin?'tirar admin geral':'tornar admin geral'}</button></div></td>
