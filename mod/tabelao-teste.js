@@ -536,12 +536,12 @@ function kpis(){const L=contaNiv(F),ab=F.filter(u=>TRAT_ABERTA.has(tratSit(u))).
   $('#kp').innerHTML='<span class="kpl">Filtrar por gravidade</span>'+NIV.map(nv=>`<div class="kq ${s&&s.size===1&&s.has(nv)?'on':''}" onclick="TB.addFiltro('crit','${nv}')" title="filtrar"><span class="lv ${nv}"></span>${NIVTX[nv]} <b style="color:${COR[nv]}">${fmt(L[nv])}</b></div>`).join('')+
    `<div class="kq" onclick="TB.addFiltro('trat',['Pendente · sem tratativa','Corrigida, mas o alerta continua'])" title="pendências sem tratativa"><span class="dot" style="background:var(--tb-crit);border-color:var(--tb-crit)"></span>Sem tratativa <b>${fmt(ab)}</b></div>`+
    (SELD?`<div class="kq on" onclick="TB.limpaSeld()">Somente: ${({novas:'novas pendências',piores:'pioraram',resol:'resolvidas'})[QD]} (${fmt(F.length)}) ×</div>`:'')}
-const TC=[['emp','Empreendimento','1.45fr','e0'],['un','Unid.','.85fr','e0'],
- ['ana','Status','1fr','a'],['cliA','Cliente','1.2fr','a'],
+const TC=[['emp','Empreendimento','1.4fr','e0'],['un','Unid.','.8fr','e0'],['crit','Gravidade · alerta','1.9fr','c'],
+ ['ana','Status','.95fr','a'],['cliA','Cliente','1.2fr','a'],
  ['e','Situação · finalidade','1.3fr','e'],['venda','Venda','.7fr','e'],['cliE','Cliente','1.2fr','e'],
  ['m','Situação','1fr','m'],['cliM','Cliente','1.15fr','m'],
- ['cli','Mesmo cliente?','1fr','c'],['crit','Alerta · tratativa','1.6fr','c']];
-const GRP=[['',2,''],['Anapro',2,'g-a'],['118 · UAU',3,'g-e'],['Movfin',2,'g-m'],['Conclusão',2,'g-c']];
+ ['cli','Mesmo comprador?','1fr','c']];
+const GRP=[['',3,''],['Anapro',2,'g-a'],['118 · UAU',3,'g-e'],['Movfin',2,'g-m'],['Comprador',1,'g-c']];
 const RH=38;
 function cab(){document.documentElement.style.setProperty('--gc',TC.map(t=>t[2]).join(' '));
   $('#th').innerHTML=GRP.map(([t,s,c])=>`<div class="gp ${c}" style="--s:${s};${t?'':'border-color:transparent'}">${t}</div>`).join('')+
@@ -554,11 +554,12 @@ const clsCli=c=>/^MESMO NOME/.test(c)?'PROVÁVEL':/^MESMO/.test(c)?'MESMO':/^PRO
 function ttag(u){const t=TRAT.get(u.ch);if(!t)return '';const s=tratSit(u);const c=s==='Corrigida, mas o alerta continua'?'volta':t.status;return `<span class="tt ${c}" title="${esc(s+(t.nota?' · '+t.nota:'')+' · '+t.por)}">${esc(s==='Corrigida, mas o alerta continua'?'corrigida?':TS[t.status][0].toLowerCase())}</span>`}
 function linha(u,i){return `<div class="tr ${u.crit}${SELU===u?' sel':''}" style="top:${i*RH}px" onclick="TB.abre(${i})">
   <div class="emp" title="${esc(u.emp)}">${esc(u.emp)}</div><div class="un">${esc(u.un)}<span class="sub" title="${esc(u.andar+' · '+u.tip)}">${esc(u.andar.replace(' andar','').replace('Térreo','térreo'))} · ${esc(u.tip)}</span></div>
+  <div title="${esc(u.alTxt.join(' · '))}"><span class="cr ${u.crit}">${u.crit}</span>${ttag(u)}<span class="sub">${esc(u.alTxt[0]||(u.crit==='ESTOQUE'?'sem venda':'sistemas batem'))}${u.alTxt.length>1?' (+'+(u.alTxt.length-1)+')':''}</span></div>
   <div>${plA(u.a_grupo)}</div><div title="${esc(u.a_cliente)}">${esc(u.a_cliente||'')}</div>
   <div title="${esc(u.e_finalidade||'')}">${plE(u.e_situacao)}${(u.e_n_vig||0)>1?' <span class="pl d">'+u.e_n_vig+'×</span>':''}<span class="sub">${esc(u.e_finalidade||'')}</span></div><div>${u.e_num_venda?esc(u.e_num_venda)+'<span class="sub">'+dBR(u.e_data_venda)+'</span>':''}</div><div title="${esc(u.e_cliente)}">${esc(u.e_cliente||'')}</div>
   <div>${plM(u.m_situacao)}<span class="sub" title="${esc(u.m_sintese)}">${esc(u.m_sintese||'')}</span></div><div title="${esc(u.m_cliente)}">${esc(u.m_cliente||'')}</div>
   <div class="cl ${clsCli(u.cli)}" title="${esc(u.cli)}">${esc(u.cli)}</div>
-  <div title="${esc(u.alTxt.join(' · '))}"><span class="cr ${u.crit}">${u.crit}</span>${ttag(u)}<span class="sub">${esc(u.alTxt[0]||'')}${u.alTxt.length>1?' (+'+(u.alTxt.length-1)+')':''}</span></div></div>`}
+  </div>`}
 function desenha(){if(TAB!=='un')return;const tb=$('#tb');$('#sp').style.height=(F.length*RH)+'px';
   if(!F.length){tb.querySelectorAll('.tr').forEach(e=>e.remove());if(!tb.querySelector('.vz'))tb.insertAdjacentHTML('beforeend','<div class="vz"><h4>Nenhuma unidade com esses filtros</h4><p>Tire algum filtro à esquerda ou limpe todos.</p><button class="btn" onclick="TB.limpa()">Limpar filtros</button></div>');return}
   tb.querySelector('.vz')?.remove();
@@ -630,11 +631,11 @@ function htmlRelatorio(imp){const n=F.length,c=f=>F.filter(f).length;
    <p class="leit">${leitura()}</p>
    <div class="rk">${k.map(([cl,v,t])=>`<div class="k" style="--c:${cl}"><b>${fmt(v)}<small>${pc(v,n,1)}</small></b><span>${t}</span></div>`).join('')}</div>
    <div class="rg"><div class="rs"><h4>Alertas</h4><table class="rt"><thead><tr><th>Alerta</th><th>Nível</th><th>Unidades</th></tr></thead><tbody>${alL.map(([cc,v])=>{const [nv,t]=AL[cc];return `<tr><td>${esc(t)}<br><small style="margin:0">${esc(AL[cc][3])}</small></td><td><span class="cr ${nv}">${nv}</span></td><td><b>${fmt(v)}</b><small>${pc(v,n)}</small></td></tr>`}).join('')||'<tr><td colspan="3">Nenhum alerta.</td></tr>'}</tbody></table></div>
-   ${tabCruz('Tratativa × criticidade',cruz(F.filter(u=>u.pend||TRAT.get(u.ch)),u=>tratSit(u),u=>u.crit,oc))}</div>`;
+   ${tabCruz('Tratativa × gravidade',cruz(F.filter(u=>u.pend||TRAT.get(u.ch)),u=>tratSit(u),u=>u.crit,oc))}</div>`;
   const p12=`<div class="rg" style="margin-top:14px">${tabCruz('Status Anapro × situação 118',cruz(F,u=>u.ag,u=>u.es))}${tabCruz('Situação 118 × situação movfin',cruz(F,u=>u.es,u=>u.ms))}</div>
-   <div class="rg" style="margin-top:14px">${tabCruz('Mesmo cliente? × criticidade',cruz(F,u=>u.cli,u=>u.crit,oc))}${tabCruz('Tipologia × criticidade',cruz(F,u=>u.tip,u=>u.crit,oc))}</div>`;
-  const p15=`<div class="rg" style="margin-top:14px">${tabCruz('Região × criticidade',cruz(F,u=>u.c_regiao||'—',u=>u.crit,oc))}${tabCruz('Andar × criticidade',cruz(F,u=>u.andar,u=>u.crit,oc),imp?30:60)}</div>`;
-  const p2=`${cab('Por empreendimento')}${tabCruz('Empreendimento × criticidade',cruz(F,u=>u.emp,u=>u.crit,oc),imp?38:200)}`;
+   <div class="rg" style="margin-top:14px">${tabCruz('Mesmo comprador? × gravidade',cruz(F,u=>u.cli,u=>u.crit,oc))}${tabCruz('Tipologia × gravidade',cruz(F,u=>u.tip,u=>u.crit,oc))}</div>`;
+  const p15=`<div class="rg" style="margin-top:14px">${tabCruz('Região × gravidade',cruz(F,u=>u.c_regiao||'—',u=>u.crit,oc))}${tabCruz('Andar × gravidade',cruz(F,u=>u.andar,u=>u.crit,oc),imp?30:60)}</div>`;
+  const p2=`${cab('Por empreendimento')}${tabCruz('Empreendimento × gravidade',cruz(F,u=>u.emp,u=>u.crit,oc),imp?38:200)}`;
   return imp?`<div class="pg">${p1}</div><div class="pg">${cab('Cruzamentos')}${p12}</div><div class="pg">${cab('Região e andar')}${p15}</div><div class="pg">${p2}</div>`:p1+p12+p15+'<div style="height:14px"></div>'+p2}
 const baseTxt=()=>['anapro','erp118','movfin','cadastro'].map(f=>{const c=(INFO.cargas||[]).find(x=>x.fonte===f&&x.status==='ativa');return `${{anapro:'Anapro',erp118:'118',movfin:'movfin',cadastro:'cadastro'}[f]} ${c?c.em:'—'}`}).join(' · ');
 function abreRelatorio(){abreMd('Relatório da seleção',`<button class="btn sec sm" onclick="TB.imprime()">Imprimir / PDF</button> <button class="btn sm" onclick="TB.exporta()">Exportar Excel</button>`,htmlRelatorio(false))}
@@ -650,9 +651,9 @@ function ajuda(){abreMd('Como ler o Inventário','',`<div class="rg"><div>
   <div><h4 style="font-family:'Space Grotesk';margin-bottom:6px">Alertas, do mais grave ao mais leve</h4><table class="rt"><tbody>${Object.values(AL).sort((x,y)=>ORD[x[0]]-ORD[y[0]]).map(([n,t,s,a])=>`<tr><td style="text-align:left"><span class="cr ${n}">${n}</span> <b>${esc(t)}</b><br><span style="color:var(--tb-graf)">${esc(s)}</span><br><em style="font-style:normal">O que fazer:</em> ${esc(a)}</td></tr>`).join('')}</tbody></table></div></div>`)}
 
 /* ------------------------------------------------ exportação */
-const EXP=[['Empreendimento','emp'],['Unidade','un'],['Bloco',u=>u.blocoT],['Andar','andar'],['Final','final'],['Tipologia','tip'],['Presença','presenca'],['Criticidade','crit'],['Alertas',u=>u.alTxt.join(' | ')],['Detalhe dos alertas',u=>u.al.map(a=>a[2]).filter(Boolean).join(' | ')],['O que fazer',u=>u.alC.map(c=>AL[c][3]).join(' | ')],
+const EXP=[['Empreendimento','emp'],['Unidade','un'],['Bloco',u=>u.blocoT],['Andar','andar'],['Final','final'],['Tipologia','tip'],['Presença','presenca'],['Gravidade','crit'],['Alertas',u=>u.alTxt.join(' | ')],['Detalhe dos alertas',u=>u.al.map(a=>a[2]).filter(Boolean).join(' | ')],['O que fazer',u=>u.alC.map(c=>AL[c][3]).join(' | ')],
  ['Tratativa',u=>tratSit(u)],['Tratativa · nota',u=>(TRAT.get(u.ch)||{}).nota||''],['Tratativa · por',u=>(TRAT.get(u.ch)||{}).por||''],['Tratativa · em',u=>(TRAT.get(u.ch)||{}).em||''],
- ['Mesmo cliente?','cli'],['Anapro × 118',u=>u.cmp.ae||''],['118 × movfin',u=>u.cmp.em||''],['Anapro × movfin',u=>u.cmp.am||''],
+ ['Mesmo comprador?','cli'],['Anapro × 118',u=>u.cmp.ae||''],['118 × movfin',u=>u.cmp.em||''],['Anapro × movfin',u=>u.cmp.am||''],
  ['Anapro · status','a_status'],['Anapro · grupo','a_grupo'],['Anapro · estágio','a_estagio'],['Anapro · cliente','a_cliente'],['Anapro · data venda','a_data_venda'],['Anapro · preço venda','a_preco_venda'],['Anapro · classificação','a_classif'],['Anapro · tipologia','a_tipologia'],['Anapro · equipe','a_equipe'],['Anapro · corretor','a_corretor'],['Anapro · linhas','a_n'],
  ['118 · situação','e_situacao'],['118 · StatusVenda','e_status_venda'],['118 · Finalidade','e_finalidade'],['118 · StatusEscritura','e_status_escritura'],['118 · nº venda','e_num_venda'],['118 · contrato (obra+venda)','e_contrato'],['118 · cliente','e_cliente'],['118 · CPF','e_cpf'],['118 · data venda',u=>dBR(u.e_data_venda)],['118 · valor venda','e_valor_venda'],['118 · tipo venda','e_tipo_venda'],['118 · carteira','e_carteira'],['118 · vendas (total)','e_n_reg'],['118 · vendas vigentes','e_n_vig'],['118 · vigentes (detalhe)','e_vendas_vigentes'],
  ['Movfin · situação','m_situacao'],['Movfin · fase','m_fase'],['Movfin · síntese','m_sintese'],['Movfin · status','m_status'],['Movfin · data status','m_data_status'],['Movfin · cliente','m_cliente'],['Movfin · CPF','m_cpf'],['Movfin · 2º comprador','m_segundo'],['Movfin · banco','m_banco'],['Movfin · contrato CRM','m_contrato_crm'],['Movfin · mesmo contrato do 118?',u=>u.m_n?(u.m_via_contrato?'sim':'não'):''],['Movfin · contrato financ.','m_contrato_fin'],['Movfin · data minuta','m_data_minuta'],['Movfin · data retirada','m_data_retirada'],['Movfin · registros','m_n'],['Observação do vínculo','obs_vinculo'],
