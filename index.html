@@ -127,7 +127,7 @@ table.acc td,table.acc th{padding:8px 6px}table.acc td:first-child{overflow-wrap
 <div class="toast" id="toast" role="status"></div>
 
 <script>
-const VERSAO='2.1.1';
+const VERSAO='2.2.0';
 const SB={url:'https://jspfqktrbimrarimpzgh.supabase.co',key:'sb_publishable_v5q-FJsZbsufq31dqi3zlA_ddzJQ_f-'};
 const LOTE=2000;
 const $=s=>document.querySelector(s);
@@ -307,7 +307,7 @@ let SEMEANDO=null;
 async function semeiaSessoes(em,se){const cods=(EU.areas||[]).map(a=>a.codigo).filter(c=>SESSAO_APP[c]);
   for(const c of cods){try{const j=await sbCall(SB.url+'/auth/v1/token?grant_type=password',{method:'POST',headers:sbH(),body:JSON.stringify({email:em,password:se})});
     localStorage.setItem(SESSAO_APP[c].k,JSON.stringify(SESSAO_APP[c].v(j)))}catch(e){console.warn('sessão do',c,'não criada:',msgErro(e))}}}
-const sistemas=()=>{const A=(EU.areas||[]).filter(a=>a.codigo!=='base'&&a.url);return EU.admin?A.concat(EXTRAS):A};
+const sistemas=()=>{const A=(EU.areas||[]).filter(a=>a.codigo!=='base'&&a.url);return EU.admin?A.concat(EXTRAS.filter(x=>!A.some(a=>a.codigo===x.codigo))):A};
 const curto=s=>({tabelao:'Tabelão',cobranca:'Cobrança',recompras:'Recompras',montagem:'Registros',academy:'Academy',acomp:'Acompanhamento'})[s.codigo]||s.nome;
 const ICONE={tabelao:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/>',
   cobranca:'<circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18"/><path d="M7 6h1v4"/>',
@@ -338,10 +338,10 @@ function cartoesSistemas(){const S=sistemas();
    Cada módulo é mod/<codigo>.js (+ .css), gerado em modulos/build_<codigo>.py a partir da fonte dele.
    Carrega na primeira visita, monta numa <section data-mod> e fica vivo ao trocar de tela.
    Recebe o contexto da casca: sessão (rpc), avisos, sair, título e a tela pedida na rota. */
-const INTEGRADOS={recompras:{grupo:'Financeiro',ver:'2.1.0'}};
+const INTEGRADOS={recompras:{grupo:'Financeiro',ver:'2.1.0'},'esteira-registro':{grupo:'Carteira e repasse',ver:'2.2.0'}};
 const MOD_API={},MOD_CARGA={},MOD_TIT={};
 function trilhaMod(c){const t=MOD_TIT[c]||'';const s=sistemas().find(x=>x.codigo===c)||{nome:c};
-  $('#trilha').innerHTML=`<span>${esc(INTEGRADOS[c].grupo)}</span><i>/</i><b>${esc(curto(s))}</b>`;document.title=`${t?t+' · ':''}${curto(s)} · Base Central`}
+  $('#trilha').innerHTML=`<span>${esc(INTEGRADOS[c].grupo)}</span><i>/</i><b>${esc(curto(s))}</b>`;document.title=`${t&&t!==curto(s)?t+' · ':''}${curto(s)} · Base Central`}
 const carregaJs=src=>new Promise((ok,erro)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=()=>erro(new Error('não carregou '+src));document.head.appendChild(e)});
 const carregaCss=href=>{if(!document.querySelector(`link[href="${href}"]`)){const l=document.createElement('link');l.rel='stylesheet';l.href=href;document.head.appendChild(l)}};
 function mostraModulo(c){$('#app').hidden=!!c;document.querySelectorAll('#mods>.mod-raiz').forEach(x=>x.hidden=x.dataset.mod!==c)}
