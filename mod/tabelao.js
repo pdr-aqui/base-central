@@ -6,7 +6,7 @@ RAIZ.innerHTML="\n<header class=\"hd\">\n  <button class=\"btn sec sm fbtn\" onc
 {const pr=RAIZ.querySelector('#prt');const v=document.getElementById('prt');if(v&&v!==pr)v.remove();document.body.appendChild(pr)}
 const TELAS={"ov": ["Visão geral"], "un": ["Unidades"], "em": ["Empreendimentos"]};
 const TB=window.TB={};
-const VERSAO='2.5.0';
+const VERSAO='2.6.0';
 const SB={url:'https://jspfqktrbimrarimpzgh.supabase.co',key:'sb_publishable_v5q-FJsZbsufq31dqi3zlA_ddzJQ_f-'};
 const $=s=>RAIZ.querySelector(s)||document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -30,7 +30,7 @@ const sesSalva=()=>{};
 let _ren=null;function sbRenova(){return _ren||(_ren=_sbRenova().finally(()=>_ren=null))}
 async function _sbRenova(){const j=await sbCall(SB.url+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:sbH(),body:JSON.stringify({refresh_token:SES.refresh})});SES.access=j.access_token;SES.refresh=j.refresh_token;sesSalva()}
 async function rpc(fn,args={}){return CTX.rpc(fn,args)}
-const msgErro=e=>/use_base_central/.test(e.message)?'O 118 e o movfin agora sobem na Base Central (pdr-aqui.github.io/base-central).':/sem_permissao/.test(e.message)?'Seu login ainda não tem acesso ao Tabelão. Peça ao administrador.':/somente_admin/.test(e.message)?'Só o administrador pode fazer isso.':/somente_editor/.test(e.message)?'Seu acesso é só de consulta. Peça ao administrador o papel de editor para registrar tratativas.':/sem_login_supabase/.test(e.message)?'Esse e-mail não tem login no Supabase (Authentication → Users → Add user).':/nao_pode_rebaixar/.test(e.message)?'Você não pode tirar o seu próprio acesso de admin.':/visao_de_outra_pessoa/.test(e.message)?'Essa visão é de outra pessoa; salve uma cópia com outro nome.':/Invalid login|invalid_grant/i.test(e.message)?'E-mail ou senha incorretos.':/Failed to fetch|NetworkError/i.test(e.message)?'Sem conexão com o banco. Confira a internet e tente de novo.':/statement timeout|canceling statement/i.test(e.message)?'O banco demorou demais para responder. Tente de novo em instantes.':/Could not find the function/i.test(e.message)?'O banco ainda não tem esta função (atualização pendente).':e.message;
+const msgErro=e=>/use_base_central/.test(e.message)?'As bases (118, movfin, Anapro e cadastro) agora sobem na Base Central (pdr-aqui.github.io/base-central).':/sem_permissao/.test(e.message)?'Seu login ainda não tem acesso ao Tabelão. Peça ao administrador.':/somente_admin/.test(e.message)?'Só o administrador pode fazer isso.':/somente_editor/.test(e.message)?'Seu acesso é só de consulta. Peça ao administrador o papel de editor para registrar tratativas.':/sem_login_supabase/.test(e.message)?'Esse e-mail não tem login no Supabase (Authentication → Users → Add user).':/nao_pode_rebaixar/.test(e.message)?'Você não pode tirar o seu próprio acesso de admin.':/visao_de_outra_pessoa/.test(e.message)?'Essa visão é de outra pessoa; salve uma cópia com outro nome.':/Invalid login|invalid_grant/i.test(e.message)?'E-mail ou senha incorretos.':/Failed to fetch|NetworkError/i.test(e.message)?'Sem conexão com o banco. Confira a internet e tente de novo.':/statement timeout|canceling statement/i.test(e.message)?'O banco demorou demais para responder. Tente de novo em instantes.':/Could not find the function/i.test(e.message)?'O banco ainda não tem esta função (atualização pendente).':e.message;
 function gate(m){load(false);RAIZ.innerHTML=`<div class="painel vazio" style="margin:24px">${esc(m||'Seu login ainda não tem acesso ao Tabelão. Peça a um administrador.')}</div>`}
 async function entra(){const em=$('#ge').value.trim(),se=$('#gs').value;if(!em||!se){$('#gm').textContent='Informe e-mail e senha.';return}
   $('#gg').disabled=true;$('#gm').textContent='';
@@ -635,14 +635,14 @@ function exporta(){if(!window.XLSX){toast('Biblioteca do Excel ainda carregando,
   const nmA='Tabelao_'+isoD(HOJE)+'_'+String(n)+'_unid.xlsx';XLSX.writeFile(wb,nmA);toast('<b>Exportado</b> '+nmA)}
 
 /* ------------------------------------------------ admin: bases e acessos */
-// 118 e movfin sobem uma vez na Base Central (desde 09/12/2026); o Tabelão lê de lá e é refeito na publicação
-const BC='';const NA_BASE={erp118:'118',movfin:'movfin'};
+// 118 e movfin (desde 09/12/2026) e Anapro e cadastro (desde 10/12/2026) sobem uma vez na Base Central; o Tabelão lê de lá e é refeito na publicação
+const BC='';const NA_BASE={erp118:'118',movfin:'movfin',anapro:'anapro',cadastro:'cadastro'};
 const FONTES=[['anapro','Anapro','Aba "Tabelao de Unidades - Anapro" baixada do Google Sheets (.xlsx ou .csv)'],['erp118','ERP 118','Relatório 118 (ex.: 11831.xlsx), aba Consulta1'],['movfin','Movimentação financeira','MOVIMENTAÇÃO FINANCEIRA.xlsx, 1ª aba'],['cadastro','Cadastro de empreendimentos','Planilha EMPREENDIMENTOS baixada do Google Sheets (.xlsx, aba BASE) ou só a aba BASE em .csv']];
 function abreAdmin(){const ult=f=>(INFO.cargas||[]).find(c=>c.fonte===f&&c.status==='ativa');
   const loc=/^(127\.0\.0\.1|localhost)$/.test(location.hostname);
   abreMd('Bases e acessos','',`<div class="up">${FONTES.map(([f,t,d])=>{const u=ult(f);const di=u?dias(u.em):null;return `<div class="upc"><h5>${t}</h5><p>${d}<br><b>No banco:</b> ${u?`${fmt(u.linhas)} linhas · ${esc(u.arquivo||'')} · ${u.em} · ${esc(u.por||'')} <span class="tag ${di<=7?'k':di<=30?'w':'r'}">${di} dia(s)</span>`:'nenhuma carga'}</p>${NA_BASE[f]?`<p class="note" style="margin:6px 0">Sobe uma vez na <b>Base Central</b>, que já refaz o tabelão ao publicar.</p><a class="btn sm" href="${BC}#/carga/${NA_BASE[f]}">Atualizar na Base Central</a>`:`<input type="file" id="f_${f}" accept=".xlsx,.xls,.csv"><button class="btn sm" onclick="TB.enviaFonte('${f}')">Enviar e atualizar o tabelão</button>`}</div>`}).join('')}</div>
-   <p class="note">Anapro e cadastro sobem aqui; 118 e movfin, na Base Central. Cada envio substitui a base anterior inteira daquela fonte e refaz o tabelão para todo mundo. As linhas originais ficam guardadas no banco com o número da linha da planilha. As tratativas não se perdem: ficam ligadas a empreendimento + unidade.</p>
-   ${loc?`<div class="frm"><button class="btn sec sm" onclick="TB.cargaLocal()">Carga inicial a partir da pasta _carga (só no computador do Pedro)</button><button class="btn sec sm" onclick="TB.reconstroi()">Só refazer o tabelão</button></div>`:`<div class="frm"><button class="btn sec sm" onclick="TB.reconstroi()">Só refazer o tabelão</button></div>`}
+   <p class="note">As quatro bases sobem na Base Central. Cada envio substitui a base anterior inteira daquela fonte e refaz o tabelão para todo mundo. As linhas originais ficam guardadas no banco com o número da linha da planilha. As tratativas não se perdem: ficam ligadas a empreendimento + unidade.</p>
+   ${loc?`<div class="frm"><button class="btn sec sm" onclick="TB.reconstroi()">Só refazer o tabelão</button></div>`:`<div class="frm"><button class="btn sec sm" onclick="TB.reconstroi()">Só refazer o tabelão</button></div>`}
    <h4 style="font-family:'Space Grotesk';color:var(--tb-vinho);margin:18px 0 6px">Últimos envios</h4>
    <table class="rt"><thead><tr><th>Fonte</th><th>Arquivo</th><th>Linhas</th><th>Status</th><th>Quando</th><th>Por</th></tr></thead><tbody>${(INFO.cargas||[]).map(c=>`<tr><td>${c.fonte}${c.origem==='base'?' · Base Central':''}</td><td>${esc(c.arquivo||'')}</td><td>${fmt(c.linhas)}</td><td>${c.status}</td><td>${c.em}</td><td>${esc(c.por||'')}</td></tr>`).join('')}</tbody></table>
    <h4 style="font-family:'Space Grotesk';color:var(--tb-vinho);margin:18px 0 6px">De-para de empreendimentos</h4>
@@ -777,7 +777,7 @@ function limpaBusca(){Q='';QTXT='';$('#q').value='';tudo()}
 function limpaSeld(){SELD=null;tudo()}
 function tiraChip(k,v){SEL[k].delete(v);if(!SEL[k].size)delete SEL[k];tudo()}
 
-Object.assign(TB,{$,aba,abre,abreAdmin,abreRelatorio,addFiltro,ajuda,apagaVisao,aplicaPreset,aplicaVisaoSel,cargaLocal,confirmaVisao,copiaLink,enviaFonte,exporta,fFac,fechaDr,fechaMd,flagVisao,gerenciaVisao,imprime,invFac,limpa,limpaBusca,limpaFac,limpaPer,limpaSeld,marca,marcaTrat,mostraDelta,navDr,ordEm,porCol,recarrega,reconstroi,salvaAcesso,salvaDepara,salvarVisao,setFiltro,setPer,tiraChip,todosFac,togBlk,togFac,togGrp,htmlRelatorio});
+Object.assign(TB,{$,aba,abre,abreAdmin,abreRelatorio,addFiltro,ajuda,apagaVisao,aplicaPreset,aplicaVisaoSel,confirmaVisao,copiaLink,enviaFonte,exporta,fFac,fechaDr,fechaMd,flagVisao,gerenciaVisao,imprime,invFac,limpa,limpaBusca,limpaFac,limpaPer,limpaSeld,marca,marcaTrat,mostraDelta,navDr,ordEm,porCol,recarrega,reconstroi,salvaAcesso,salvaDepara,salvarVisao,setFiltro,setPer,tiraChip,todosFac,togBlk,togFac,togGrp,htmlRelatorio});
 for(const k of ['U','F','INFO','TAB'])Object.defineProperty(TB,k,{get:()=>eval(k)});
 function abreLink(){const lk=leLink();if(!lk)return;aplicaEstado(lk);VATUAL='link compartilhado';VID=null;VSNAP=null;history.replaceState(null,'','#/tabelao');TAB=lk.t||'un';tudo();aba(TAB)}
 return {ir(v){if(TELAS[v]){if(v!==TAB)aba(v);else desenha()}else if(/^v=/.test(v))abreLink()},telas:TELAS};

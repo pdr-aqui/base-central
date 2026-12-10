@@ -62,7 +62,13 @@ const BCMOV=['Empreendimento','Unidade','Numero_Contrato_CRM','Nome','Fase','Sta
 async function leBC(){const K=keys();const r=await rpc('rec_bc',{p_keys:[...K]});
   const obj=(cols,a)=>Object.fromEntries(cols.map((c,i)=>[c,a[i]??'']));
   const vira=(f,cols,mapa)=>f?{rows:f.rows.map(a=>mapa(obj(cols,a))).filter(x=>K.has(x.k)),em:f.em,origem:`Base Central · ${f.arquivo||''} (carga ${f.carga})`}:null;
-  const t=vira(r.t118,BC118,map118),m=vira(r.mov,BCMOV,mapMov);if(t)SRC.t118=t;if(m)SRC.mov=m;return {t118:!!t,mov:!!m}}
+  const t=vira(r.t118,BC118,map118),m=vira(r.mov,BCMOV,mapMov);if(t)SRC.t118=t;if(m)SRC.mov=m;
+  // SLA de fases e de sínteses (10/12/2026): linhas com o cabeçalho original, na ordem do arquivo; as colunas novas (extras) vão ao fim
+  const sla=f=>{if(!f||!f.carga)return null;const C=f.cols||[];const H=C.map(c=>c[1]);
+    const L=(f.rows||[]).map(o=>{const x=Object.fromEntries(C.map(([c,rt])=>[rt,o[c]??'']));if(o.extras)for(const[k,v]of Object.entries(o.extras)){if(!H.includes(k))H.push(k);x[k]=v??''}return x});
+    return {rows:slaRows(L,H),em:f.em,origem:`Base Central · ${f.arquivo||''} (carga ${f.carga})`}};
+  const sf=sla(r.slaf),ss=sla(r.slas);if(sf)SRC.slaf=sf;if(ss)SRC.slas=ss;
+  return {t118:!!t,mov:!!m,slaf:!!sf,slas:!!ss}}
 function dth(x){if(x==null||x==='')return '';if(x instanceof Date){if(isNaN(x)||x.getFullYear()<2000)return '';const p=n=>String(n).padStart(2,'0');return `${x.getFullYear()}-${p(x.getMonth()+1)}-${p(x.getDate())}T${p(x.getHours())}:${p(x.getMinutes())}`}
   if(typeof x==='number'){return dth(new Date(Math.round((x-25569)*864e5)+new Date().getTimezoneOffset()*6e4))}
   const s=String(x).trim();let m=s.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);if(m)return +m[1]<2000?'':`${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}`;
@@ -119,7 +125,7 @@ function aplicaBanco(d){DBI=d;
   const vazio=!Object.keys(d.fontes||{}).length&&!(d.ajustes||[]).length;if(vazio)return;   // banco ainda sem carga: segue com a fotografia
   SNAP.aj=(d.ajustes||[]).map(a=>({ch:a.ch,campo:a.campo,valor:a.valor,obs:a.obs,por:a.por,em:a.em}));AJL=[]}
 async function lerBanco(){aplicaBanco(await rpc('rec_ler'));
-  try{await leBC()}catch(e){toast('<b>Não foi possível ler o 118 e o movfin da Base Central</b>'+esc(msgErro(e))+(SRC.t118.rows.length?' Mostrando a última cópia guardada no painel.':''),'err',9000)}try{const c=await rpc('rec_config');if(c.url_atual)URL_ATUAL=c.url_atual;if(c.url_hist)URL_HIST=c.url_hist}catch(e){}}
+  try{await leBC()}catch(e){toast('<b>Não foi possível ler as bases da Base Central (118, movfin e SLA)</b>'+esc(msgErro(e))+(SRC.t118.rows.length?' Mostrando a última cópia guardada no painel.':''),'err',9000)}try{const c=await rpc('rec_config');if(c.url_atual)URL_ATUAL=c.url_atual;if(c.url_hist)URL_HIST=c.url_hist}catch(e){}}
 const msgErro=e=>/sem_login_supabase/.test(e.message)?'Esse e-mail ainda não tem login no Supabase. Crie em Authentication → Users → Add user.':/nao_pode_rebaixar/.test(e.message)?'Você não pode tirar o seu próprio acesso de admin.':/sem_permissao/.test(e.message)?'Seu login não tem acesso ao painel de recompras.':/somente_leitura/.test(e.message)?'Seu acesso é só de leitura.':/Invalid login|invalid_grant/i.test(e.message)?'E-mail ou senha incorretos.':/Failed to fetch|NetworkError/i.test(e.message)?'Sem conexão com o banco.':e.message;
 async function entraBanco(){const em=$('#dbe').value.trim(),se=$('#dbs').value;if(!em||!se){toast('<b>Informe e-mail e senha</b>','info');return}
   $('#dbgo').disabled=true;try{await sbEntrar(em,se);await lerBanco();tudo();toast('<b>Conectado ao banco</b>As bases e os ajustes agora vêm do Supabase.')}
@@ -207,8 +213,9 @@ async function leXlsx(file){
   sync(true,'lendo '+file.name+'…');dropState('busy',`Lendo <b>${esc(file.name)}</b> · ${(file.size/1048576).toLocaleString('pt-BR',{maximumFractionDigits:1})} MB`);await new Promise(r=>setTimeout(r,60));
   try{const wb=XLSX.read(await file.arrayBuffer(),{cellDates:true,dense:true});let feito=false;const K=keys();
     for(const sn of wb.SheetNames){const ws=wb.Sheets[sn];const rows=XLSX.utils.sheet_to_json(ws,{defval:''});if(!rows.length)continue;const H=Object.keys(rows[0]);
-      if(ONLINE&&((H.includes('Obra_Ven')&&H.includes('Num_Ven'))||(H.includes('Numero_Contrato_CRM')&&H.includes('DataRetirada')))){
-        toast(`<b>O 118 e o movfin agora vêm da Base Central</b>Publique o arquivo lá (<a href="${BC_URL}#/carga">abrir a Base Central</a>) e recarregue este painel.`,'info',9000);dropState('','');feito=true;break}
+      const HN0=H.map(h=>nk(h)),ehSla=HN0.includes('FASE')&&HN0.includes('SINTESE')&&(HN0.includes('ENTREVISTA')||HN0.some(h=>h.startsWith('SINTESENEGOCIA')));
+      if(ONLINE&&((H.includes('Obra_Ven')&&H.includes('Num_Ven'))||(H.includes('Numero_Contrato_CRM')&&H.includes('DataRetirada'))||ehSla)){
+        toast(`<b>${ehSla?'O SLA agora vem':'O 118 e o movfin agora vêm'} da Base Central</b>Publique o arquivo lá (<a href="${BC_URL}#/carga">abrir a Base Central</a>) e recarregue este painel.`,'info',9000);dropState('','');feito=true;break}
       if(H.includes('Obra_Ven')&&H.includes('Num_Ven')){
         const out=rows.map(map118).filter(x=>K.has(x.k));
         SRC.t118={rows:out,em:agoraBR(),origem:'upload: '+file.name};await IDB.set('t118',SRC.t118);gravaFonte('t118',SRC.t118);toast(`<b>118 atualizado</b>${n0(rows.length)} linhas lidas, ${n0(out.length)} das unidades de recompra.`);dropState('ok',`<b>118</b> atualizado com ${esc(file.name)} · ${n0(out.length)} linhas das unidades`);feito=true;break}

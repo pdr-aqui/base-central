@@ -173,7 +173,7 @@ body.so-um .so-um-eu span{overflow:hidden;text-overflow:ellipsis;white-space:now
 <div class="toast" id="toast" role="status"></div>
 
 <script>
-const VERSAO='2.9.0';
+const VERSAO='2.10.0';
 const SB={url:'https://jspfqktrbimrarimpzgh.supabase.co',key:'sb_publishable_v5q-FJsZbsufq31dqi3zlA_ddzJQ_f-'};
 const LOTE=2000;
 const $=s=>document.querySelector(s);
@@ -187,10 +187,17 @@ const dataHoraBR=s=>s?dataBR(s)+(String(s).length>10?' '+String(s).slice(11,16):
 const diasDesde=s=>{if(!s)return null;const d=new Date(String(s).slice(0,10)+'T12:00:00');return Math.max(0,Math.floor((Date.now()-d)/864e5))};
 const NOMES_AREA={base:'Base Central',tabelao:'Tabelão',cobranca:'Cobrança',recompras:'Recompras','esteira-registro':'Esteira de Registro','esteira-repasse':'Esteira de Repasse',academy:'Academy',acomp:'Acompanhamento'};
 // sistemas que já leem daqui (fase 2) e como cada um é refeito depois de publicar uma base
-const LIGADOS={'118':['tabelao','cobranca','recompras'],movfin:['tabelao','cobranca','recompras']};
+const LIGADOS={'118':['tabelao','cobranca','recompras'],movfin:['tabelao','cobranca','recompras','esteira-repasse'],anapro:['tabelao'],cadastro:['tabelao'],
+  rotina_fiador:['cobranca'],sla_fases:['recompras'],sla_sinteses:['recompras'],registro:['esteira-registro']};
 /* apps ligados que não se refazem ao publicar: usam a base nova na próxima atualização deles */
-const NA_PROXIMA={cobranca:{'118':'A Cobrança usa este 118 na próxima atualização dela: o admin sobe só a rotina fiador do mês.',movfin:'A Cobrança aprende os contratos novos deste movfin na próxima atualização dela.'},
-  recompras:{'118':'O Recompras já mostra este 118 para quem abrir ou recarregar o painel.',movfin:'O Recompras já mostra este movfin para quem abrir ou recarregar o painel.'}};
+const NA_PROXIMA={cobranca:{'118':'A Cobrança usa este 118 quando o admin dela recalcular a base (Cobrança › Base e acessos › Processar).',movfin:'A Cobrança aprende os contratos novos deste movfin quando o admin dela recalcular a base.',
+    rotina_fiador:'A Cobrança usa esta rotina quando o admin dela recalcular a base (Cobrança › Base e acessos › Processar). O 118 também vem daqui: não precisa subir nada lá.'},
+  recompras:{'118':'O Recompras já mostra este 118 para quem abrir ou recarregar o painel.',movfin:'O Recompras já mostra este movfin para quem abrir ou recarregar o painel.',
+    sla_fases:'O Recompras já mostra este SLA para quem abrir ou recarregar o painel.',sla_sinteses:'O Recompras já mostra este SLA para quem abrir ou recarregar o painel.'},
+  'esteira-repasse':{movfin:'A Esteira de Repasse já abre com este movfin para todo mundo.'},
+  'esteira-registro':{registro:'A Esteira de Registro já abre com este relatório para todo mundo.'}};
+/* onde o admin do sistema refaz a conta com a base nova (botão na tela "Pronto") */
+const RECALCULA={cobranca:['#/cobranca/admin','Recalcular a Cobrança']};
 const REFAZ={tabelao:{fn:'bc_refaz_tabelao',etapas:['de-para do 118','de-para do movfin','Anapro','118','movfin','fechando','cadastro de empreendimentos']}};
 const CURTO_AREA={base:'Base',tabelao:'Tabelão',cobranca:'Cobrança',recompras:'Recompras','esteira-registro':'Est. Registro','esteira-repasse':'Est. Repasse',academy:'Academy',acomp:'Acomp.'};
 const PAPEL_TXT={admin:'admin',editor:'editor',leitor:'leitor'};
@@ -268,8 +275,8 @@ function marcaNav(){const r=rotaAtual()[0];document.querySelectorAll('#nav a.it'
   if(INTEGRADOS[r]){document.body.classList.remove('menu-on');return}
   const t=TELAS[r]?TELAS[r][0]:'Início';$('#trilha').innerHTML=r==='inicio'||!TELAS[r]?'<b>Base Central</b>':`<span>Base Central</span><i>/</i><b>${r==='acessos'?'Administração':r==='vendas'?'Comercial':'Dados'}</b>`;
   document.title=(r==='inicio'?'':t+' · ')+'Base Central · Metrocasa';document.body.classList.remove('menu-on')}
-function frescos(){const F=(EU.fontes||[]).filter(f=>f.situacao==='no_ar');
-  const ROT={'118':'118',movfin:'movfin',vendas:'vendas',vendas_hist:'histórico'};
+const ROT={'118':'118',movfin:'movfin',vendas:'vendas',vendas_hist:'histórico',anapro:'Anapro',cadastro:'cadastro',rotina_fiador:'rotina fiador',sla_fases:'SLA fases',sla_sinteses:'SLA sínteses',registro:'registro'};
+function frescos(){const F=(EU.fontes||[]).filter(f=>f.situacao==='no_ar'&&(['118','movfin','vendas'].includes(f.codigo)||frescor(f).cls!=='ok'));
   $('#frescos').innerHTML=F.map(f=>{const x=frescor(f);const sinc=f.origem==='sync';return `<a class="fresco ${x.cls==='ok'?'':x.cls}${sinc&&f.sync_erro?' w':''}" href="${sinc?'#/vendas':'#/carga/'+encodeURIComponent(f.codigo)}" title="${esc(f.nome)} · ${sinc?'conferida '+dataHoraBR(f.conferida):'posição '+dataBR(f.data_base)} · ${x.txt}">${ROT[f.codigo]||esc(f.codigo)} · ${sinc&&f.codigo==='vendas'?String(f.conferida||'').slice(11,16)||dataBR(f.data_base).slice(0,5):dataBR(f.data_base).slice(0,5)}</a>`}).join('')}
 /* Ctrl+K: ir para qualquer tela ou módulo */
 function destinos(){const D=[];for(const k in TELAS){if(unico()||k==='carga'&&!ehEditor()||(k==='historico'||k==='vendas')&&!ehLeitor()||k==='acessos'&&!ehAdmin())continue;D.push({t:TELAS[k][0],h:'#/'+k,g:'Base Central'})}
@@ -373,7 +380,7 @@ const ICONE={tabelao:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="
   pessoas:'<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/><path d="M18 14c2 .6 3 2.7 3 6"/>'};
 const icone=c=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ICONE[c]||ICONE[c.split('-')[0]]||ICONE.tabelao}</svg>`;
 function leDaBase(c){const F=(EU.fontes||[]).filter(f=>(LIGADOS[f.codigo]||[]).includes(c));
-  return F.length?'Lê '+F.map(f=>`<b>${f.codigo==='118'?'118':'movfin'} · ${dataBR(f.data_base).slice(0,5)}</b>`).join(' · '):''}
+  return F.length?'Lê '+F.map(f=>`<b>${ROT[f.codigo]||esc(f.codigo)} · ${f.data_base?dataBR(f.data_base).slice(0,5):'—'}</b>`).join(' · '):''}
 const FASE={recompras:'B',cobranca:'D',tabelao:'E','esteira-registro':'F','esteira-repasse':'F',academy:'G',acomp:'G'};
 function cartoesSistemas(){const S=sistemas();
   if(!S.length)return `<div class="painel vazio">Seu login ainda não tem acesso a nenhum módulo. Peça a um administrador.</div>`;
@@ -389,7 +396,7 @@ function cartoesSistemas(){const S=sistemas();
    Cada módulo é mod/<codigo>.js (+ .css), gerado em modulos/build_<codigo>.py a partir da fonte dele.
    Carrega na primeira visita, monta numa <section data-mod> e fica vivo ao trocar de tela.
    Recebe o contexto da casca: sessão (rpc), avisos, sair, título e a tela pedida na rota. */
-const INTEGRADOS={tabelao:{grupo:'Carteira e repasse',ver:'2.4.0'},academy:{grupo:'Pessoas',ver:'2.5.0'},acomp:{grupo:'Pessoas',ver:'2.5.0'},recompras:{grupo:'Financeiro',ver:'2.1.0'},'esteira-registro':{grupo:'Carteira e repasse',ver:'2.2.0'},'esteira-repasse':{grupo:'Carteira e repasse',ver:'2.7.0'},cobranca:{grupo:'Financeiro',ver:'2.7.0'}};
+const INTEGRADOS={tabelao:{grupo:'Carteira e repasse',ver:'2.10.0'},academy:{grupo:'Pessoas',ver:'2.5.0'},acomp:{grupo:'Pessoas',ver:'2.5.0'},recompras:{grupo:'Financeiro',ver:'2.10.0'},'esteira-registro':{grupo:'Carteira e repasse',ver:'2.10.0'},'esteira-repasse':{grupo:'Carteira e repasse',ver:'2.10.0'},cobranca:{grupo:'Financeiro',ver:'2.10.0'}};
 const MOD_API={},MOD_CARGA={},MOD_TIT={};
 function trilhaMod(c){const t=MOD_TIT[c]||'';const s=sistemas().find(x=>x.codigo===c)||{nome:c};
   $('#trilha').innerHTML=unico()?`<a class="marca-mini" href="#/${c}"><img src="assets/logos/casinha.png" alt="Metrocasa"><b>${esc(s.nome||curto(s))}</b></a>`:`<span>${esc(INTEGRADOS[c].grupo)}</span><i>/</i><b>${esc(curto(s))}</b>`;document.title=`${t&&t!==curto(s)?t+' · ':''}${curto(s)} · Base Central`}
@@ -398,7 +405,7 @@ const carregaCss=href=>{if(!document.querySelector(`link[href="${href}"]`)){cons
 function mostraModulo(c){$('#app').hidden=!!c;document.querySelectorAll('#mods>.mod-raiz').forEach(x=>x.hidden=x.dataset.mod!==c)}
 async function abreModulo(c,vista){mostraModulo(c);
   trilhaMod(c);
-  if(MOD_API[c]){if(vista)MOD_API[c].ir(vista);return}
+  if(MOD_API[c]){if(MOD_API[c].aoMostrar)MOD_API[c].aoMostrar();if(vista)MOD_API[c].ir(vista);return}
   if(!MOD_CARGA[c])MOD_CARGA[c]=(async()=>{
     const raiz=document.createElement('section');raiz.className='mod-raiz';raiz.dataset.mod=c;raiz.innerHTML='<div class="esqueleto"></div>';$('#mods').appendChild(raiz);mostraModulo(c);
     const v='?v='+INTEGRADOS[c].ver;carregaCss(`mod/${c}.css${v}`);await carregaJs(`mod/${c}.js${v}`);const M=MODULOS[c];
@@ -406,7 +413,8 @@ async function abreModulo(c,vista){mostraModulo(c);
     if(SEMEANDO)await SEMEANDO;
     const s=sistemas().find(x=>x.codigo===c);
     MOD_API[c]=M.montar(raiz,{email:EU.email,rpc,sair,token:async r=>{if(r||!SES.access)await sbRenova();return SES.access},toast:(h,err)=>toast(h,err),vista:()=>rotaAtual()[0]===c?(rotaAtual()[1]||''):'',
-      titulo:(t,v)=>{MOD_TIT[c]=t;if(rotaAtual()[0]===c)trilhaMod(c)}})})()
+      titulo:(t,v)=>{MOD_TIT[c]=t;if(rotaAtual()[0]===c)trilhaMod(c)},
+      fonte:f=>fonteDe(f),linhas:linhasBase,gravaBase:gravaBaseModulo})})()
       .catch(e=>{MOD_CARGA[c]=null;const r=document.querySelector(`#mods>[data-mod="${c}"]`);if(r)r.innerHTML=`<div class="painel vazio">Não deu para abrir o módulo: ${esc(e.message)}<br><br><button class="btn" onclick="location.reload()">Tentar de novo</button></div>`});
   await MOD_CARGA[c]}
 
@@ -419,24 +427,45 @@ function celula(c){if(!c)return null;
   if(c.t==='b')return c.v?'SIM':'NÃO';if(c.t==='e')return null;
   const v=c.v;return v===undefined||v===null?null:String(v)}
 async function hashArquivo(buf){try{const h=await crypto.subtle.digest('SHA-256',buf);return [...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('')}catch(e){return null}}
-/* devolve {aba, linhas[{linha, coluna:texto, extras:{}}], reconhecidas, faltando[], extras[]} */
-function leArquivo(fonte,buf,abaPref){
-  const cols=INFO_CARGA.colunas[fonte]||[];const porSnake=new Map(cols.map(([c,r])=>[snake(r),c])),exato=new Map(cols.map(([c,r])=>[String(r).trim(),c]));
-  const wb=XLSX.read(buf,{type:'array',cellNF:true,cellDates:false,dense:false});
-  const aba=abaPref&&wb.SheetNames.includes(abaPref)?abaPref:wb.SheetNames[0];const ws=wb.Sheets[aba];
-  if(!ws||!ws['!ref'])throw new Error('A aba '+aba+' está vazia.');
-  const rg=XLSX.utils.decode_range(ws['!ref']);const head=[];
-  for(let c=rg.s.c;c<=rg.e.c;c++){const x=ws[XLSX.utils.encode_cell({r:rg.s.r,c})];head.push(x?String(x.v).trim():'')}
-  const usados=new Set();const extrasNomes=[];
-  const idx=head.map(h=>{if(!h)return null;let c=exato.get(h)||porSnake.get(snake(h));
-    if(c&&usados.has(c))c=porSnake.has(snake(h)+'_2')&&!usados.has(c+'_2')?c+'_2':null;
+/* CSV (Google Sheets baixa com vírgula; o Excel em português grava com ponto e vírgula): devolve as linhas como listas de texto */
+function leCsv(buf){let t;try{t=new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch(e){t=new TextDecoder('windows-1252').decode(buf)}
+  t=t.replace(/^﻿/,'');const l1=t.slice(0,t.search(/\r?\n|$/));const sep=(l1.match(/;/g)||[]).length>(l1.match(/,/g)||[]).length?';':(l1.match(/\t/g)||[]).length>(l1.match(/,/g)||[]).length?'\t':',';
+  const L=[];let row=[],f='',q=false;
+  for(let i=0;i<t.length;i++){const ch=t[i];
+    if(q){if(ch==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=ch;continue}
+    if(ch==='"'&&f===''){q=true;continue}
+    if(ch===sep){row.push(f);f='';continue}
+    if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;row.push(f);L.push(row);row=[];f='';continue}
+    f+=ch}
+  if(f!==''||row.length){row.push(f);L.push(row)}
+  return L}
+/* cabeçalho -> coluna do catálogo. Rótulo repetido (o cadastro tem duas "EMPREEND/UNID") vale pela posição: a 1ª vai para a 1ª coluna, a 2ª para a seguinte */
+function mapaCabecalho(cols,head){const usados=new Set();const extrasNomes=[];
+  const idx=head.map(h=>{if(!h)return null;const sh=snake(h);
+    const c=(cols.find(([c,r])=>!usados.has(c)&&String(r).trim()===h)||cols.find(([c,r])=>!usados.has(c)&&snake(r)===sh)||cols.find(([c])=>!usados.has(c)&&c===sh)||[])[0];
     if(c){usados.add(c);return {c}}extrasNomes.push(h);return {x:h}});
+  return {idx,usados,extrasNomes}}
+/* devolve {aba, linhas[{linha, coluna:texto, extras:{}}], reconhecidas, faltando[], extras[]} */
+function leArquivo(fonte,buf,abaPref,nome){
+  const cols=INFO_CARGA.colunas[fonte]||[];let aba,grade;
+  if(/\.csv$/i.test(nome||'')){aba='CSV';const L=leCsv(buf);grade={off:0,head:(L[0]||[]).map(h=>String(h).trim()),n:L.length,cel:(r,c)=>{const v=(L[r]||[])[c];return v==null?null:String(v)}}}
+  else{const wb=XLSX.read(buf,{type:'array',cellNF:true,cellDates:false,dense:false});
+    const cab=ws=>{if(!ws||!ws['!ref'])return null;const rg=XLSX.utils.decode_range(ws['!ref']);const h=[];for(let c=rg.s.c;c<=rg.e.c;c++){const x=ws[XLSX.utils.encode_cell({r:rg.s.r,c})];h.push(x?String(x.v).trim():'')}return {rg,h}};
+    // a aba combinada para a base; se não existir, a que tem mais colunas reconhecidas (a rotina fiador tem uma aba Resumo antes da Cliente)
+    if(abaPref&&wb.SheetNames.includes(abaPref))aba=abaPref;
+    else{let melhor=-1;for(const n of wb.SheetNames){const k=cab(wb.Sheets[n]);if(!k)continue;const r=mapaCabecalho(cols,k.h).usados.size;if(r>melhor){melhor=r;aba=n}}if(aba==null)aba=wb.SheetNames[0]}
+    const ws=wb.Sheets[aba];const k=cab(ws);if(!k)throw new Error('A aba '+aba+' está vazia.');
+    grade={off:k.rg.s.r,head:k.h,n:k.rg.e.r-k.rg.s.r+1,cel:(r,c)=>celula(ws[XLSX.utils.encode_cell({r:k.rg.s.r+r,c:k.rg.s.c+c})])}}
+  const {idx,usados,extrasNomes}=mapaCabecalho(cols,grade.head);
+  // CSV montado a partir de uma carga antiga do Tabelão traz "linha_planilha": vale como número da linha
+  const iLin=grade.head.findIndex(h=>snake(h)==='linha_planilha');if(iLin>=0)idx[iLin]=null;
   const linhas=[];
-  for(let r=rg.s.r+1;r<=rg.e.r;r++){const o={linha:r+1};let tem=false,ex=null;
-    for(let c=rg.s.c;c<=rg.e.c;c++){const m=idx[c-rg.s.c];if(!m)continue;const v=celula(ws[XLSX.utils.encode_cell({r,c})]);if(v===null||v.trim()==='')continue;
+  for(let r=1;r<grade.n;r++){const o={linha:grade.off+r+1};let tem=false,ex=null;
+    for(let c=0;c<grade.head.length;c++){const m=idx[c];if(!m)continue;const v=grade.cel(r,c);if(v===null||v.trim()==='')continue;
       tem=true;if(m.c)o[m.c]=v;else{(ex||(ex={}))[m.x]=v}}
+    if(iLin>=0){const n=parseInt(grade.cel(r,iLin));if(n)o.linha=n}
     if(ex)o.extras=ex;if(tem)linhas.push(o)}
-  return {aba,linhas,reconhecidas:usados.size,esperadas:cols.length,faltando:cols.filter(([c])=>!usados.has(c)).map(([c,r])=>r),extras:extrasNomes}}
+  return {aba,linhas,reconhecidas:usados.size,esperadas:cols.length,faltando:cols.filter(([c])=>!usados.has(c)).map(([c,r])=>r),extras:extrasNomes.filter(h=>snake(h)!=='linha_planilha')}}
 
 /* ------------------------------------------------ atualizar bases */
 let CARGA=null; // {fonte, arquivo, buf, hash, L, dataBase, etapa}
@@ -461,7 +490,7 @@ async function telaCarga(codigo){
         <div class="seta"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg></div>
         <h3>Solte aqui o arquivo, ou clique para escolher</h3>
         <p>${esc(f.como_obter||'')}</p>
-        <input type="file" id="arq" accept=".xlsx,.xls" class="sr">
+        <input type="file" id="arq" accept=".xlsx,.xls,.csv" class="sr">
       </label>
       <p class="mini" style="margin-top:12px">Hoje no banco: ${f.carga?`${fmt(f.linhas)} linhas · ${esc(f.arquivo||'')} · posição ${dataBR(f.data_base)} · carregada em ${dataHoraBR(f.em)}`:'nenhuma carga ainda'}.</p>
     </div></div>`;
@@ -471,22 +500,29 @@ async function telaCarga(codigo){
   ['dragleave','drop'].forEach(t=>z.addEventListener(t,e=>{e.preventDefault();z.classList.remove('on')}));
   z.addEventListener('drop',e=>{const fl=e.dataTransfer.files[0];if(fl)recebeArquivo(fl)})}
 async function recebeArquivo(file){
-  if(!/\.xlsx?$/i.test(file.name)){toast('Envie o arquivo em Excel (.xlsx).',1);return}
+  if(!/\.(xlsx?|csv)$/i.test(file.name)){toast('Envie o arquivo em Excel (.xlsx) ou CSV.',1);return}
   const f=fonteDe(CARGA.fonte);
   $('#app').querySelector('.painel').innerHTML=`<h3>Lendo ${esc(file.name)}…</h3><p class="mini">${fmt(Math.round(file.size/1024))} KB · arquivos grandes levam alguns segundos.</p><div class="barra-p"><i style="width:35%"></i></div>`;
   await new Promise(r=>setTimeout(r,40));
   try{const buf=await file.arrayBuffer();const hash=await hashArquivo(buf);
     await new Promise(r=>setTimeout(r,20));
-    const L=leArquivo(CARGA.fonte,buf,CARGA.aba);
+    const L=leArquivo(CARGA.fonte,buf,CARGA.aba,file.name);
     Object.assign(CARGA,{arquivo:file.name,hash,L,dataBase:isoDia(new Date(file.lastModified||Date.now()))});
     conferencia(f)}
   catch(e){toast('<b>Não deu para ler o arquivo:</b> '+esc(e.message),1);telaCarga(CARGA.fonte)}}
+const AMOSTRA={'118':[['empreendimento','Empreendimento'],['unid','Unid'],['num_ven','Venda'],['statusvenda','Status'],['finalidade','Finalidade'],['data_ven','Data venda']],
+  movfin:[['empreendimento','Empreendimento'],['unidade','Unidade'],['numero_contrato_crm','Contrato'],['fase','Fase'],['sintese','Síntese'],['datastatus','Data status']],
+  anapro:[['empreendimento','Empreendimento'],['unidade','Unidade'],['status','Status'],['estagio_contrato','Estágio'],['cliente_s','Cliente'],['data_da_venda_reserva','Venda/reserva']],
+  cadastro:[['produto','Produto'],['empreend_unid','Empreend./unid.'],['zunidade','zUnidade'],['tipo_unidade','Tipo'],['especial','Especial'],['data_de_entrega','Entrega']],
+  rotina_fiador:[['nome_empreendimento','Empreendimento'],['numero_contrato','Contrato'],['nome_mutuario','Mutuário'],['dias_de_atraso','Dias de atraso'],['valor_da_parcela','Parcela'],['data_de_lancamento','Lançamento']],
+  sla_fases:[['no_contrato','Contrato'],['empreendimento','Empreendimento'],['unidade','Unidade'],['fase','Fase'],['sintese','Síntese'],['data_status','Data status']],
+  sla_sinteses:[['no_contrato','Contrato'],['empreendimento','Empreendimento'],['unidade','Unidade'],['fase','Fase'],['sintese','Síntese'],['data_historico','Data histórico']],
+  registro:[['numero_contrato_crm','Contrato'],['empreendimento','Empreendimento'],['unidade','Unidade'],['fase','Fase'],['sintese','Síntese'],['dataretirada','Retirada']]};
 function conferencia(f){const L=CARGA.L;const n=L.linhas.length;const ant=f.carga?f.linhas:null;
   const dif=ant?(n-ant)/ant:null;const queda=dif!=null&&dif<-CARGA.queda;const mesmo=f.hash&&CARGA.hash&&f.hash===CARGA.hash;
   const naoE=L.reconhecidas<Math.max(3,L.esperadas*2/3);
   const ok=n>0&&!naoE;
-  const amostraCols=CARGA.fonte==='118'?[['empreendimento','Empreendimento'],['unid','Unid'],['num_ven','Venda'],['statusvenda','Status'],['finalidade','Finalidade'],['data_ven','Data venda']]
-    :[['empreendimento','Empreendimento'],['unidade','Unidade'],['numero_contrato_crm','Contrato'],['fase','Fase'],['sintese','Síntese'],['datastatus','Data status']];
+  const amostraCols=AMOSTRA[CARGA.fonte]||[['empreendimento','Empreendimento'],['unidade','Unidade']];
   CARGA.forcar=false;
   $('#app').innerHTML=`<div class="tela"><div class="cab"><div><h1>Conferência · ${esc(f.nome)}</h1><p>Confira antes de publicar. Ao confirmar, esta passa a ser a versão oficial da base para todo mundo.</p></div><div class="acoes"><a class="btn sec" href="#/carga/${encodeURIComponent(CARGA.fonte)}">Trocar arquivo</a></div></div>
     ${passos(3)}
@@ -536,6 +572,36 @@ async function enviaCarga(){const f=fonteDe(CARGA.fonte);const L=CARGA.L;const d
     EU=await rpc('bc_eu');INFO_CARGA=null;telaPronto(f,r)}
   catch(e){CARGA.enviando=false;if(id)rpc('bc_carga_descartar',{p_carga:id}).catch(()=>{});
     $('#app').querySelector('.painel').innerHTML=`<div class="aviso r"><b>O envio não foi concluído.</b> ${esc(msgErro(e))}<br>A base que já estava no banco continua valendo; nada foi publicado.</div><div style="display:flex;gap:10px"><button class="btn" onclick="conferencia(fonteDe(CARGA.fonte))">Tentar de novo</button><a class="btn sec" href="#/inicio">Voltar ao início</a></div>`}}
+/* ------------------------------------------------ bases lidas e gravadas pelos módulos (Esteiras) */
+// linhas da carga ativa, em páginas, só com as colunas pedidas: {carga, arquivo, data_base, em, por, rotulos, rows}
+async function linhasBase(fonte,cols,prog){let off=0,meta=null;const rows=[];
+  for(;;){const r=await rpcInsiste('bc_linhas',{p_fonte:fonte,p_cols:cols||null,p_carga:meta?meta.carga:null,p_offset:off,p_limit:5000});
+    if(!r||r.carga==null)return null;
+    if(!meta)meta=r;for(const x of r.rows)rows.push(x);off+=r.rows.length;prog&&prog(off,meta.linhas);
+    if(r.rows.length<5000)break}
+  meta.rows=rows;return meta}
+// o módulo leu o arquivo (ou a colagem) do jeito dele; aqui o mesmo arquivo entra como carga da base, com as mesmas
+// conferências da tela Atualizar (colunas, linhas, mesmo arquivo, queda de linhas). arq = {nome, buf, data}. Lança Error com o motivo.
+async function gravaBaseModulo(fonte,arq,op={}){
+  const f=fonteDe(fonte);if(!f)throw new Error('fonte_invalida');
+  if(!(f.pode||ehEditor()))return {ok:false,motivo:'sem_permissao'};
+  if(!INFO_CARGA||!(INFO_CARGA.colunas||{})[fonte])INFO_CARGA=await rpc('bc_cargas',{p_limite:1});
+  const meta=(INFO_CARGA.fontes||[]).find(x=>x.codigo===fonte)||{};
+  const hash=await hashArquivo(arq.buf);
+  if(f.hash&&hash&&f.hash===hash)return {ok:true,mesmo:true,linhas:f.linhas};
+  const L=leArquivo(fonte,arq.buf,meta.aba||null,arq.nome);
+  if(!L.linhas.length||L.reconhecidas<Math.max(3,L.esperadas*2/3))return {ok:false,motivo:'nao_reconhecido',L};
+  const ant=f.carga?f.linhas:null;const n=L.linhas.length;
+  if(ant&&n<ant*(1-(meta.queda_maxima||.2))&&!op.forcar)return {ok:false,motivo:'queda',n,ant};
+  const prog=op.prog||(()=>{});let id=null;
+  try{id=await rpc('bc_carga_iniciar',{p_fonte:fonte,p_arquivo:arq.nome,p_aba:L.aba,p_hash:hash,p_data_base:arq.data||isoDia(new Date()),p_faltando:L.faltando,p_extras:L.extras});
+    for(let i=0;i<n;i+=LOTE){await rpcInsiste('bc_carga_lote',{p_carga:id,p_linhas:L.linhas.slice(i,i+LOTE)});prog(90*Math.min(i+LOTE,n)/n,'Gravando na Base Central')}
+    prog(93,'Conferindo no banco');
+    const r=await rpc('bc_carga_concluir',{p_carga:id,p_forcar:!!op.forcar});id=null;
+    r.refeitos=await refazLigados(fonte,(p,t)=>prog(p,t));
+    EU=await rpc('bc_eu');INFO_CARGA=null;try{frescos()}catch(e){}
+    return Object.assign({ok:true},r)}
+  catch(e){if(id)rpc('bc_carga_descartar',{p_carga:id}).catch(()=>{});throw new Error(msgErro(e))}}
 // depois de publicar: refaz os sistemas que leem esta base. A base já está publicada; uma falha aqui não desfaz nada.
 async function refazLigados(fonte,prog){const out=[];
   for(const a of (LIGADOS[fonte]||[])){const R=REFAZ[a];if(!R)continue;
@@ -547,6 +613,7 @@ async function refazManual(fonte,bt){bt.disabled=true;bt.textContent='Atualizand
   const ruim=r.filter(x=>!x.ok);bt.textContent=ruim.length?'Tentar de novo':'Atualizado';bt.disabled=!ruim.length;
   toast(ruim.length?'<b>Não terminou:</b> '+esc(ruim.map(x=>x.erro).join(' · ')):'<b>Pronto.</b> '+esc(r.map(x=>NOMES_AREA[x.app]).join(', '))+' atualizado.',!!ruim.length)}
 const ROT_RESUMO={linhas:'Linhas',empreendimentos:'Empreendimentos',unidades:'Unidades',vendas:'Vendas (obra + número)',contratos:'Contratos',cpfs:'CPFs distintos',
+  valor_total:'Valor das parcelas (R$)',lancamento_max:'Último lançamento',
   vendas_validadas:'Vendas validadas',contrato_max:'Contrato mais recente',mes_vigente_max:'Último mês vigente',
   data_ven_max:'Venda mais recente',datacad_max:'Cadastro mais recente',datastatus_max:'Última movimentação',dataretirada_max:'Última retirada'};
 function tabelaResumo(novo,velho){if(!novo)return '';
@@ -561,14 +628,14 @@ function tabelaResumo(novo,velho){if(!novo)return '';
     for(const k of top){A[k]=A0[k]||0;B[k]=B0[k]||0}
     if(resto.length){const kk=`demais (${resto.length})`;A[kk]=resto.reduce((s,k)=>s+(A0[k]||0),0);B[kk]=resto.reduce((s,k)=>s+(B0[k]||0),0)}
     const ks=Object.keys(A);
-    grp=`<h4 style="margin:20px 0 6px;font-size:15px">Por ${gk==='por_statusvenda'?'status da venda':/^por_estagio/.test(gk)?'estágio':'fase'}</h4><table class="t"><thead><tr><th></th><th class="n">Antes</th><th class="n">Agora</th><th class="n">Diferença</th></tr></thead><tbody>${ks.map(k=>{const x=(A[k]||0)-(B[k]||0);
+    grp=`<h4 style="margin:20px 0 6px;font-size:15px">Por ${({por_statusvenda:'status da venda',por_status:'status',por_tipo_unidade:'tipo de unidade',por_nome_empreendimento:'empreendimento'})[gk]||(/^por_estagio/.test(gk)?'estágio':'fase')}</h4><table class="t"><thead><tr><th></th><th class="n">Antes</th><th class="n">Agora</th><th class="n">Diferença</th></tr></thead><tbody>${ks.map(k=>{const x=(A[k]||0)-(B[k]||0);
       return `<tr><td>${esc(k)}</td><td class="n">${velho?fmt(B[k]||0):'—'}</td><td class="n"><b>${fmt(A[k]||0)}</b></td><td class="n">${velho&&x?`<span class="dif ${x>0?'up':'dn'}">${x>0?'+':''}${fmt(x)}</span>`:''}</td></tr>`}).join('')}</tbody></table>`}
   return `<table class="t"><thead><tr><th></th><th class="n">Antes</th><th class="n">Agora</th><th class="n">Diferença</th></tr></thead><tbody>${lin}</tbody></table>${grp}`}
 function avisoRefeitos(f,L){const ok=L.filter(x=>x.ok),ruim=L.filter(x=>!x.ok);
   const outros=(f.usada_em||[]).filter(a=>!(LIGADOS[f.codigo]||[]).includes(a)).map(a=>NOMES_AREA[a]||a);
   return (ok.length?`<div class="aviso ok" style="margin-top:18px"><b>${esc(ok.map(x=>NOMES_AREA[x.app]).join(', '))} já ${ok.length>1?'estão':'está'} com esta base.</b> Ninguém precisa subir o arquivo de novo lá.</div>`:'')
     +(ruim.length?`<div class="aviso w" style="margin-top:18px"><b>A base foi publicada, mas o ${esc(ruim.map(x=>NOMES_AREA[x.app]).join(', '))} não terminou de atualizar.</b> ${esc(ruim[0].erro)}<br><button class="btn sm" style="margin-top:8px" onclick="refazManual('${esc(f.codigo)}',this)">Atualizar de novo</button></div>`:'')
-    +(LIGADOS[f.codigo]||[]).filter(a=>NA_PROXIMA[a]&&NA_PROXIMA[a][f.codigo]).map(a=>`<div class="aviso az" style="margin-top:18px">${esc(NA_PROXIMA[a][f.codigo])}</div>`).join('')
+    +(LIGADOS[f.codigo]||[]).filter(a=>NA_PROXIMA[a]&&NA_PROXIMA[a][f.codigo]).map(a=>`<div class="aviso az" style="margin-top:18px">${esc(NA_PROXIMA[a][f.codigo])}${RECALCULA[a]&&(EU.areas||[]).some(x=>x.codigo===a&&x.papel_app==='admin'||EU.admin&&x.codigo===a)?`<br><a class="btn sm" style="margin-top:8px" href="${RECALCULA[a][0]}">${esc(RECALCULA[a][1])}</a>`:''}</div>`).join('')
     +(outros.length?`<div class="aviso az" style="margin-top:18px">${esc(outros.join(', '))} ainda ${outros.length>1?'têm':'tem'} o envio próprio; ${outros.length>1?'passam':'passa'} a ler esta base na fase 2.</div>`:'')}
 function telaPronto(f,r){
   $('#app').innerHTML=`<div class="tela"><div class="cab"><div><h1>${esc(f.nome)} atualizado</h1><p>${fmt(r.linhas)} linhas publicadas como versão oficial, posição ${dataBR(CARGA.dataBase)}. A carga ficou registrada no histórico com o seu nome.</p></div><div class="acoes"><a class="btn" href="#/inicio">Ir para o início</a></div></div>

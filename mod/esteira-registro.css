@@ -224,7 +224,7 @@
 [data-mod="esteira-registro"] .er-cab{align-items:flex-end}
 [data-mod="esteira-registro"] .er-cab .ref{color:var(--ink-3);font-size:var(--t-sm)} [data-mod="esteira-registro"] .er-cab .ref b{color:var(--ink);font-weight:600}
 [data-mod="esteira-registro"] .er-cab .acoes{align-items:center}
-[data-mod="esteira-registro"] .er-cab #msg{flex-basis:100%;text-align:right;min-height:0}[data-mod="esteira-registro"] .er-cab #msg:empty{display:none}
+[data-mod="esteira-registro"] .er-cab #msg,[data-mod="esteira-registro"] .er-cab #bcMsg{flex-basis:100%;text-align:right;min-height:0}[data-mod="esteira-registro"] .er-cab #msg:empty,[data-mod="esteira-registro"] .er-cab #bcMsg:empty{display:none}
 [data-mod="esteira-registro"] .pastebox{max-width:none;margin:0 0 var(--s-4)}
 [data-mod="esteira-registro"] .er-page{padding:0;overflow:hidden}
 [data-mod="esteira-registro"] .er-page>.body{padding:24px 28px 32px}

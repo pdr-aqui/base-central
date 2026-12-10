@@ -2,7 +2,7 @@
 window.MODULOS=window.MODULOS||{};
 MODULOS["esteira-repasse"]={libs:['mod/lib/xlsx-0.20.3.js'],css:'mod/esteira-repasse.css',
 montar(RAIZ,CTX){
-RAIZ.innerHTML="\n<div class=\"cab rp-cab nao-imprime\"><div><h1>Esteira de Repasse</h1><p>Recalculada a partir da extração (conteúdo da aba COLAR AQUI)</p></div><div class=\"acoes\"><label class=\"hint\" title=\"Filtra apenas as assinaturas por mês. A esteira ativa não depende do mês.\">Mês das assinaturas <input type=\"month\" id=\"mes\" class=\"mes\"></label>\n  <button class=\"btn\" onclick=\"RP.openPaste()\">Colar dados</button>\n  <button class=\"btn sec\" onclick=\"RP.abreArquivo()\">Abrir extração (.xlsx/.csv)</button>\n  <button class=\"btn sec\" onclick=\"RP.toggleMO()\">Tipo de demanda</button>\n  <input type=\"file\" id=\"file\" accept=\".xlsx,.xlsm,.csv,.txt\" style=\"display:none\">\n  <button class=\"btn sec\" id=\"printBtn\" onclick=\"RP.doPrint()\" style=\"display:none\">Imprimir / PDF</button><span id=\"status\" class=\"msg\"></span></div></div>\n<div id=\"pasteWrap\" class=\"pastebox nao-imprime\" style=\"display:none\">\n  <textarea id=\"paste\" placeholder=\"Cole aqui os dados da extração (o mesmo conteúdo que você cola na aba COLAR AQUI). Pode ser direto do Excel.\"></textarea>\n  <div style=\"margin-top:8px\">\n    <button class=\"btn\" onclick=\"RP.genPaste()\">Gerar relatório</button>\n    <button class=\"btn sec\" onclick=\"RP.closePaste()\">Cancelar</button>\n    <span class=\"hint\">Copie as células no Excel (Ctrl+C) e cole aqui (Ctrl+V). Funciona com ou sem a linha de cabeçalho.</span>\n  </div>\n</div>\n\n<div id=\"moPanel\" class=\"mopanel nao-imprime\" style=\"display:none\">\n  <h3>Tipo de demanda por empreendimento</h3>\n  <div class=\"mohint\">Todos os produtos (tabela embutida + cadastrados). Troque o tipo de demanda na lista — a coluna <b>Padrão</b> mostra a classificação original; linhas alteradas ficam destacadas e o <b>↺</b> volta ao padrão. As mudanças refletem na hora em todos os indicadores. Fica salvo neste computador.</div>\n  <div class=\"motools\"><input id=\"moFind\" placeholder=\"🔎 filtrar empreendimento…\" oninput=\"RP.renderMO()\"><label class=\"hint\"><input type=\"checkbox\" id=\"moOnlyChg\" onchange=\"RP.renderMO()\"> só alterados</label><span id=\"moInfo\" class=\"hint\"></span></div>\n  <div class=\"mowrap\" id=\"moRows\"></div>\n  <div class=\"mosub\">Novos empreendimentos <span class=\"mtag\">cadastro</span></div>\n  <div class=\"mohint\">Empreendimento que ainda não está na lista embutida? Cadastre aqui informando o <b>nome exatamente como aparece na coluna Empreendimento da extração</b>, a <b>chave</b> (nome curto que aparece nos relatórios — se deixar em branco, é gerada automaticamente) e o tipo de demanda. Ele passa a existir nas seleções acima e a ser classificado imediatamente.</div>\n  <div id=\"neRows\"></div>\n  <button class=\"moadd\" onclick=\"RP.neAdd()\">+ cadastrar novo empreendimento</button>\n  <div class=\"mosub\">Fases cadastradas <span class=\"mtag\">cadastro</span></div>\n  <div class=\"mohint\">Fases que vieram na extração e não estavam na tabela embutida. A categoria escolhida aqui (ou no quadro <b>Qualidade da Base</b>) define em qual etapa a fase entra. O <b>×</b> tira a classificação e a fase volta a ficar fora do relatório.</div>\n  <div id=\"fnRows\"></div>\n</div>\n\n<div class=\"page\" id=\"report\">\n  <div class=\"drop\" id=\"drop\">\n    <div class=\"big\">📋</div>\n    <h3>Cole ou abra a extração de repasse</h3>\n    <p>Forneça <b>apenas os dados da COLAR AQUI</b> — colando (Ctrl+V) ou por arquivo <b>.xlsx / .csv</b>.<br>\n    Toda a lógica (fases, momentos, filtros, tabelas) já está embutida: o relatório é calculado na hora.</p>\n  </div>\n</div>\n\n";
+RAIZ.innerHTML="\n<div class=\"cab rp-cab nao-imprime\"><div><h1>Esteira de Repasse</h1><p>Recalculada a partir da extração (conteúdo da aba COLAR AQUI)</p></div><div class=\"acoes\"><label class=\"hint\" title=\"Filtra apenas as assinaturas por mês. A esteira ativa não depende do mês.\">Mês das assinaturas <input type=\"month\" id=\"mes\" class=\"mes\"></label>\n  <button class=\"btn\" onclick=\"RP.openPaste()\">Colar dados</button>\n  <button class=\"btn sec\" onclick=\"RP.abreArquivo()\">Abrir extração (.xlsx/.csv)</button>\n  <button class=\"btn sec\" onclick=\"RP.toggleMO()\">Tipo de demanda</button>\n  <input type=\"file\" id=\"file\" accept=\".xlsx,.xlsm,.csv,.txt\" style=\"display:none\">\n  <button class=\"btn sec\" id=\"printBtn\" onclick=\"RP.doPrint()\" style=\"display:none\">Imprimir / PDF</button><span id=\"status\" class=\"msg\"></span><span id=\"bcMsg\" class=\"msg\"></span></div></div>\n<div id=\"pasteWrap\" class=\"pastebox nao-imprime\" style=\"display:none\">\n  <textarea id=\"paste\" placeholder=\"Cole aqui os dados da extração (o mesmo conteúdo que você cola na aba COLAR AQUI). Pode ser direto do Excel.\"></textarea>\n  <div style=\"margin-top:8px\">\n    <button class=\"btn\" onclick=\"RP.genPaste()\">Gerar relatório</button>\n    <button class=\"btn sec\" onclick=\"RP.closePaste()\">Cancelar</button>\n    <span class=\"hint\">Copie as células no Excel (Ctrl+C) e cole aqui (Ctrl+V). Funciona com ou sem a linha de cabeçalho.</span>\n  </div>\n</div>\n\n<div id=\"moPanel\" class=\"mopanel nao-imprime\" style=\"display:none\">\n  <h3>Tipo de demanda por empreendimento</h3>\n  <div class=\"mohint\">Todos os produtos (tabela embutida + cadastrados). Troque o tipo de demanda na lista — a coluna <b>Padrão</b> mostra a classificação original; linhas alteradas ficam destacadas e o <b>↺</b> volta ao padrão. As mudanças refletem na hora em todos os indicadores. Fica salvo neste computador.</div>\n  <div class=\"motools\"><input id=\"moFind\" placeholder=\"🔎 filtrar empreendimento…\" oninput=\"RP.renderMO()\"><label class=\"hint\"><input type=\"checkbox\" id=\"moOnlyChg\" onchange=\"RP.renderMO()\"> só alterados</label><span id=\"moInfo\" class=\"hint\"></span></div>\n  <div class=\"mowrap\" id=\"moRows\"></div>\n  <div class=\"mosub\">Novos empreendimentos <span class=\"mtag\">cadastro</span></div>\n  <div class=\"mohint\">Empreendimento que ainda não está na lista embutida? Cadastre aqui informando o <b>nome exatamente como aparece na coluna Empreendimento da extração</b>, a <b>chave</b> (nome curto que aparece nos relatórios — se deixar em branco, é gerada automaticamente) e o tipo de demanda. Ele passa a existir nas seleções acima e a ser classificado imediatamente.</div>\n  <div id=\"neRows\"></div>\n  <button class=\"moadd\" onclick=\"RP.neAdd()\">+ cadastrar novo empreendimento</button>\n  <div class=\"mosub\">Fases cadastradas <span class=\"mtag\">cadastro</span></div>\n  <div class=\"mohint\">Fases que vieram na extração e não estavam na tabela embutida. A categoria escolhida aqui (ou no quadro <b>Qualidade da Base</b>) define em qual etapa a fase entra. O <b>×</b> tira a classificação e a fase volta a ficar fora do relatório.</div>\n  <div id=\"fnRows\"></div>\n</div>\n\n<div class=\"page\" id=\"report\">\n  <div class=\"drop\" id=\"drop\">\n    <div class=\"big\">📋</div>\n    <h3>Cole ou abra a extração de repasse</h3>\n    <p>Forneça <b>apenas os dados da COLAR AQUI</b> — colando (Ctrl+V) ou por arquivo <b>.xlsx / .csv</b>.<br>\n    Toda a lógica (fases, momentos, filtros, tabelas) já está embutida: o relatório é calculado na hora.</p>\n  </div>\n</div>\n\n";
 const XLSX=window.XLSX_0203;
 const RP=window.RP={};
 return (function(){
@@ -1181,9 +1181,11 @@ function closePaste(){$id("pasteWrap").style.display="none";}
 let RAWROWS=null, LASTLABEL="";   // guarda a extração para re-filtrar por mês sem recarregar
 
 function processRows(rows, label){
+  const bcA=BC_ARQ; BC_ARQ=null;
   RAWROWS=rows; LASTLABEL=label;
   recompute();
   closePaste();
+  BC_VISTA=false; if(bcA) bcGrava(bcA);
 }
 
 function recompute(){
@@ -1240,7 +1242,7 @@ function genPaste(){
   const txt=$id("paste").value;
   if(!T(txt)){ setStatus("Cole os dados primeiro.","err"); return; }
   busy("Processando os dados colados…");
-  setTimeout(()=>{ try{ processRows(parseDelimited(txt),"dados colados"); }catch(e){ fail(e); } }, 50);
+  setTimeout(()=>{ try{ BC_ARQ={nome:"colagem.csv",buf:new TextEncoder().encode(txt).buffer,data:bcDia(Date.now())}; processRows(parseDelimited(txt),"dados colados"); }catch(e){ fail(e); } }, 50);
 }
 
 function handleFile(file){
@@ -1249,6 +1251,7 @@ function handleFile(file){
   const asText = name.endsWith(".csv") || name.endsWith(".txt");
   const rd=new FileReader();
   rd.onload=e=>setTimeout(()=>{ try{
+    BC_ARQ={nome:file.name.replace(/\.txt$/i,".csv"),buf:asText?new TextEncoder().encode(String(e.target.result)).buffer:e.target.result,data:bcDia(file.lastModified)};
     let rows;
     if(asText){ rows=parseDelimited(String(e.target.result)); }
     else {
@@ -1354,9 +1357,48 @@ function abreArquivo(){ $id("file").click(); }
 
 window.addEventListener("afterprint",function(){ document.body.classList.remove("rp-prt"); });
 
-Object.assign(RP,{abreArquivo,buildData,closePaste,computeRecs,doPrint,fnSet,genPaste,handleFile,moSetTipoEmp,neAdd,neAddRaw,neDel,neSet,openPaste,parseDelimited,processRows,recompute,refPicker,renderMO,toggleMO,vnAdd,vnApply,vnDel,vnSetCons,vnSetMom,vnSetQtd,vnToggle});
+// ======================= BASE CENTRAL =======================
+const BC_FONTE="movfin", BC_COLS=["numero_contrato_crm","empreendimento","consultoria","dataassinatura","fase","status"];
+let BC_CARGA=null, BC_ARQ=null, BC_VISTA=false, BC_LENDO=false;
+const bcDia=t=>{ const d=new Date(Math.min(t||Date.now(),Date.now())); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
+const bcQuando=s=>s?s.slice(8,10)+"/"+s.slice(5,7)+" às "+s.slice(11,16):"";
+function bcAviso(t,cls){ const m=$id("bcMsg"); if(m){ m.textContent=t||""; m.className="msg "+(cls||""); } }
+async function bcAbre(){
+  const f=CTX.fonte(BC_FONTE); if(!f||!f.carga||f.carga===BC_CARGA||BC_LENDO) return;
+  if(RAWROWS && !BC_VISTA) return;     // há um arquivo deste computador na tela: não troca sozinha
+  BC_LENDO=true; if(!RAWROWS) busy("Abrindo o movfin da Base Central…"); bcAviso("Abrindo o movfin gravado na Base Central…");
+  try{
+    const m=await CTX.linhas(BC_FONTE,BC_COLS,(n,t)=>bcAviso("Abrindo o movfin gravado na Base Central… "+Math.round(100*n/Math.max(t,1))+"%"));
+    if(!m){ bcAviso(""); return; }
+    RAWROWS=[m.rotulos].concat(m.rows); LASTLABEL=m.arquivo+" › Base Central";
+    BC_CARGA=m.carga; BC_VISTA=true;
+    recompute();
+    bcAviso("movfin da Base Central · gravado em "+bcQuando(m.em)+" por "+String(m.por||"").split("@")[0],"ok");
+  }catch(e){ bcAviso("Não deu para abrir o movfin da Base Central: "+e.message,"err"); }
+  finally{ BC_LENDO=false; }
+}
+async function bcGrava(a,forcar){
+  const f=CTX.fonte(BC_FONTE);
+  if(!f||!f.pode){ bcAviso("Lido só neste navegador. Para gravar na Base Central (e todo mundo ver), peça o papel de editor da Esteira de Repasse.","err"); return; }
+  bcAviso("Gravando na Base Central…");
+  try{
+    const r=await CTX.gravaBase(BC_FONTE,a,{forcar:!!forcar,prog:(p,t)=>bcAviso(t+"… "+Math.round(p)+"%")});
+    if(r.ok&&r.mesmo){ BC_CARGA=f.carga; BC_VISTA=true; bcAviso("Este arquivo é o mesmo movfin que já está gravado na Base Central.","ok"); return; }
+    if(!r.ok&&r.motivo==="queda"){
+      if(confirm("A extração nova tem "+fmt(r.n)+" linhas; o movfin gravado na Base Central tem "+fmt(r.ant)+". Gravar mesmo assim?")) return bcGrava(a,true);
+      bcAviso("Lido só neste navegador: não foi gravado na Base Central (tem menos linhas que o atual).","err"); return; }
+    if(!r.ok&&r.motivo==="nao_reconhecido"){ bcAviso("Lido só neste navegador: para gravar na Base Central, suba o arquivo da Movimentação Financeira ou cole com a linha de títulos.","err"); return; }
+    if(!r.ok){ bcAviso("Lido só neste navegador: sem permissão para gravar na Base Central.","err"); return; }
+    BC_CARGA=r.carga; BC_VISTA=true;
+    const ruim=(r.refeitos||[]).filter(x=>!x.ok);
+    bcAviso("Gravado na Base Central: "+fmt(r.linhas)+" linhas. Quem abrir a esteira (e o Tabelão, a Cobrança e o Recompras) já usa este movfin."+(ruim.length?" O Tabelão não terminou de atualizar: "+ruim[0].erro:""),ruim.length?"err":"ok");
+  }catch(e){ bcAviso("Lido só neste navegador: não gravou na Base Central ("+e.message+").","err"); }
+}
+
+Object.assign(RP,{abreArquivo,bcAbre,bcGrava,buildData,closePaste,computeRecs,doPrint,fnSet,genPaste,handleFile,moSetTipoEmp,neAdd,neAddRaw,neDel,neSet,openPaste,parseDelimited,processRows,recompute,refPicker,renderMO,toggleMO,vnAdd,vnApply,vnDel,vnSetCons,vnSetMom,vnSetQtd,vnToggle});
 Object.defineProperty(RP,'DATA',{get:()=>DATA});Object.defineProperty(RP,'RAWROWS',{get:()=>RAWROWS});
 CTX.titulo('Esteira de Repasse');
-return {ir(){},telas:{}};
+bcAbre();
+return {ir(){},aoMostrar(){bcAbre()},telas:{}};
 })();
 }};

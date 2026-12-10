@@ -2,7 +2,7 @@
 window.MODULOS=window.MODULOS||{};
 MODULOS["esteira-registro"]={libs:['mod/lib/xlsx-0.20.3.js'],css:'mod/esteira-registro.css',
 montar(RAIZ,CTX){
-RAIZ.innerHTML="\n\n<div class=\"cab er-cab\"><div><h1>Esteira de Registro</h1><p>Carteira em registro por fase, síntese, cartório e responsável</p><div class=\"ref\">Referência <b id=\"hdrRef\">—</b> · <span id=\"hdrSrc\">sem base carregada</span></div></div><div class=\"acoes\"><button class=\"btn\" onclick=\"ER.$id('fileIn').click()\">Subir extração (.xlsx / .csv)</button>\n  <input id=\"fileIn\" type=\"file\" accept=\".xlsx,.xls,.xlsm,.csv,.txt\" hidden onchange=\"ER.onFile(this)\">\n  <button class=\"btn sec\" onclick=\"ER.togglePaste(true)\">Colar extração</button>\n  <label class=\"inl\">Mês de referência <input id=\"refMonth\" type=\"month\" onchange=\"ER.onRef()\"></label>\n  <button class=\"btn sec noprint\" id=\"btnExportList\" onclick=\"ER.exportList()\" disabled>Exportar lista (Excel)</button>\n  <button class=\"btn sec noprint\" id=\"btnPdf\" onclick=\"ER.gerarPdf()\" disabled title=\"Abre a impressão: escolha Salvar como PDF. A4 retrato.\">Gerar PDF (A4)</button></div><span id=\"msg\" class=\"msg\"></span></div>\n<div class=\"pastebox\" id=\"pasteBox\" hidden>\n  <div class=\"hint\" style=\"margin-bottom:6px\">Cole a extração do <b>RELATÓRIO REGISTRO</b> copiada do Excel, <b>com a linha de títulos</b> (Numero_Contrato_CRM, Empreendimento, Fase, Sintese, DataRetirada…).</div>\n  <textarea id=\"pasteArea\" placeholder=\"Cole aqui (Ctrl+V)…\"></textarea>\n  <div style=\"margin-top:8px;display:flex;gap:8px\">\n    <button class=\"btn\" onclick=\"ER.onPaste()\">Gerar esteira</button>\n    <button class=\"btn sec\" onclick=\"ER.togglePaste(false)\">Cancelar</button>\n  </div>\n</div>\n\n<div class=\"painel er-page\"><div class=\"body\" id=\"out\">\n    <div class=\"empty\">\n      <h2>Carregue a extração para montar a esteira</h2>\n      <div>A tela recalcula tudo a partir do relatório de registro, sem fórmula nem planilha auxiliar.</div>\n      <ol>\n        <li><b>Subir extração</b>: o arquivo .xlsx exportado (aba RELATORIO REGISTRO) ou um .csv.</li>\n        <li>Ou <b>Colar extração</b>: selecione no Excel com a linha de títulos e cole.</li>\n        <li>Confira o <b>mês de referência</b>: os registrados contam pela DataRetirada do mês.</li>\n      </ol>\n    </div>\n  </div>\n</div>\n\n<div id=\"pdoc\" aria-hidden=\"true\"></div>\n\n";
+RAIZ.innerHTML="\n\n<div class=\"cab er-cab\"><div><h1>Esteira de Registro</h1><p>Carteira em registro por fase, síntese, cartório e responsável</p><div class=\"ref\">Referência <b id=\"hdrRef\">—</b> · <span id=\"hdrSrc\">sem base carregada</span></div></div><div class=\"acoes\"><button class=\"btn\" onclick=\"ER.$id('fileIn').click()\">Subir extração (.xlsx / .csv)</button>\n  <input id=\"fileIn\" type=\"file\" accept=\".xlsx,.xls,.xlsm,.csv,.txt\" hidden onchange=\"ER.onFile(this)\">\n  <button class=\"btn sec\" onclick=\"ER.togglePaste(true)\">Colar extração</button>\n  <label class=\"inl\">Mês de referência <input id=\"refMonth\" type=\"month\" onchange=\"ER.onRef()\"></label>\n  <button class=\"btn sec noprint\" id=\"btnExportList\" onclick=\"ER.exportList()\" disabled>Exportar lista (Excel)</button>\n  <button class=\"btn sec noprint\" id=\"btnPdf\" onclick=\"ER.gerarPdf()\" disabled title=\"Abre a impressão: escolha Salvar como PDF. A4 retrato.\">Gerar PDF (A4)</button></div><span id=\"msg\" class=\"msg\"></span><span id=\"bcMsg\" class=\"msg\"></span></div>\n<div class=\"pastebox\" id=\"pasteBox\" hidden>\n  <div class=\"hint\" style=\"margin-bottom:6px\">Cole a extração do <b>RELATÓRIO REGISTRO</b> copiada do Excel, <b>com a linha de títulos</b> (Numero_Contrato_CRM, Empreendimento, Fase, Sintese, DataRetirada…).</div>\n  <textarea id=\"pasteArea\" placeholder=\"Cole aqui (Ctrl+V)…\"></textarea>\n  <div style=\"margin-top:8px;display:flex;gap:8px\">\n    <button class=\"btn\" onclick=\"ER.onPaste()\">Gerar esteira</button>\n    <button class=\"btn sec\" onclick=\"ER.togglePaste(false)\">Cancelar</button>\n  </div>\n</div>\n\n<div class=\"painel er-page\"><div class=\"body\" id=\"out\">\n    <div class=\"empty\">\n      <h2>Carregue a extração para montar a esteira</h2>\n      <div>A tela recalcula tudo a partir do relatório de registro, sem fórmula nem planilha auxiliar.</div>\n      <ol>\n        <li><b>Subir extração</b>: o arquivo .xlsx exportado (aba RELATORIO REGISTRO) ou um .csv.</li>\n        <li>Ou <b>Colar extração</b>: selecione no Excel com a linha de títulos e cole.</li>\n        <li>Confira o <b>mês de referência</b>: os registrados contam pela DataRetirada do mês.</li>\n      </ol>\n    </div>\n  </div>\n</div>\n\n<div id=\"pdoc\" aria-hidden=\"true\"></div>\n\n";
 {const p=RAIZ.querySelector('#pdoc');const v=document.querySelector('body>#pdoc');if(v)v.remove();document.body.appendChild(p)}
 const XLSX=window.XLSX_0203;
 const ER=window.ER={};
@@ -344,15 +344,17 @@ function onRef(){ if(BASE) run(); }
 function setMeta(v){ const n=v===""?"":Math.max(0,Math.round(+v)); lsSet("registro.meta."+DATA.refYM,n); run(); }
 function setOverride(inp){ const k=NK(inp.dataset.emp), v=T(inp.value); if(v) OVERRIDE[k]=v; else delete OVERRIDE[k]; lsSet(OV_KEY,OVERRIDE); run(); }
 function load(rows,fonte){
-  try{ ingest(rows,fonte); run(); setMsg("Base carregada: "+fmt(BASE.recs.length)+" contratos lidos · "+fmt(DATA.carteira)+" na carteira.",true); togglePaste(false); }
+  const bcA=BC_ARQ; BC_ARQ=null;
+  try{ ingest(rows,fonte); run(); setMsg("Base carregada: "+fmt(BASE.recs.length)+" contratos lidos · "+fmt(DATA.carteira)+" na carteira.",true); togglePaste(false); BC_VISTA=false; if(bcA) bcGrava(bcA); }
   catch(e){ setMsg(e.message,false); }
 }
-function onPaste(){ const t=$id("pasteArea").value; if(!T(t)){ setMsg("Cole a extração antes de gerar.",false); return; } load(parseDelimited(t),"colagem"); }
+function onPaste(){ const t=$id("pasteArea").value; if(!T(t)){ setMsg("Cole a extração antes de gerar.",false); return; } BC_ARQ={nome:"colagem.csv",buf:new TextEncoder().encode(t).buffer,data:bcDia(Date.now())}; load(parseDelimited(t),"colagem"); }
 function onFile(inp){
   const f=inp.files&&inp.files[0]; if(!f) return; setMsg("Lendo "+f.name+"…",true);
   const rd=new FileReader();
   rd.onload=e=>{
     try{
+      BC_ARQ={nome:f.name.replace(/\.txt$/i,".csv"),buf:e.target.result,data:bcDia(f.lastModified)};
       if(/\.(csv|txt)$/i.test(f.name)){ load(parseDelimited(new TextDecoder("utf-8").decode(e.target.result)),f.name); return; }
       const wb=XLSX.read(new Uint8Array(e.target.result),{type:"array",cellDates:true});
       // prefere a aba RELATORIO REGISTRO; senão, a 1ª aba com a linha de títulos
@@ -538,10 +540,49 @@ window.addEventListener("afterprint",()=>{ if(!document.body.classList.contains(
 
 (function init(){ const d=new Date(); $id("refMonth").value=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"); })();
 
-Object.assign(ER,{$id,buildPdf,clearFilters,compute,exportList,gerarPdf,ingest,onFile,onPaste,onRef,renderList,setMeta,setOverride,togglePaste});
+// ======================= BASE CENTRAL =======================
+const BC_FONTE="registro";
+let BC_CARGA=null, BC_ARQ=null, BC_VISTA=false, BC_LENDO=false;
+const bcDia=t=>{ const d=new Date(Math.min(t||Date.now(),Date.now())); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
+const bcQuando=s=>s?s.slice(8,10)+"/"+s.slice(5,7)+" às "+s.slice(11,16):"";
+function bcAviso(t,cls){ const m=$id("bcMsg"); if(m){ m.textContent=t||""; m.className="msg "+(cls||""); } }
+async function bcAbre(){
+  const f=CTX.fonte(BC_FONTE); if(!f||!f.carga||f.carga===BC_CARGA||BC_LENDO) return;
+  if(BASE && !BC_VISTA) return;        // há um arquivo deste computador na tela: não troca sozinha
+  BC_LENDO=true; bcAviso("Abrindo o relatório gravado na Base Central…");
+  try{
+    const m=await CTX.linhas(BC_FONTE,null,(n,t)=>bcAviso("Abrindo o relatório gravado na Base Central… "+Math.round(100*n/Math.max(t,1))+"%"));
+    if(!m){ bcAviso(""); return; }
+    ingest([m.rotulos].concat(m.rows), m.arquivo+" › Base Central");
+    if(m.em) BASE.carregada=new Date(m.em);
+    BC_CARGA=m.carga; BC_VISTA=true; run();
+    setMsg("Base carregada: "+fmt(BASE.recs.length)+" contratos lidos · "+fmt(DATA.carteira)+" na carteira.",true);
+    bcAviso("Relatório da Base Central · gravado em "+bcQuando(m.em)+" por "+String(m.por||"").split("@")[0],"ok");
+  }catch(e){ bcAviso("Não deu para abrir o relatório da Base Central: "+e.message,"err"); }
+  finally{ BC_LENDO=false; }
+}
+async function bcGrava(a,forcar){
+  const f=CTX.fonte(BC_FONTE);
+  if(!f||!f.pode){ bcAviso("Lido só neste navegador. Para gravar na Base Central (e todo mundo ver), peça o papel de editor da Esteira de Registro.","err"); return; }
+  bcAviso("Gravando na Base Central…");
+  try{
+    const r=await CTX.gravaBase(BC_FONTE,a,{forcar:!!forcar,prog:(p,t)=>bcAviso(t+"… "+Math.round(p)+"%")});
+    if(r.ok&&r.mesmo){ BC_CARGA=f.carga; BC_VISTA=true; bcAviso("Este arquivo é o mesmo que já está gravado na Base Central.","ok"); return; }
+    if(!r.ok&&r.motivo==="queda"){
+      if(confirm("O relatório novo tem "+fmt(r.n)+" linhas; o gravado na Base Central tem "+fmt(r.ant)+". Gravar mesmo assim?")) return bcGrava(a,true);
+      bcAviso("Lido só neste navegador: não foi gravado na Base Central (tem menos linhas que o atual).","err"); return; }
+    if(!r.ok&&r.motivo==="nao_reconhecido"){ bcAviso("Lido só neste navegador: o arquivo não tem as colunas do relatório de registro, então não foi gravado na Base Central.","err"); return; }
+    if(!r.ok){ bcAviso("Lido só neste navegador: sem permissão para gravar na Base Central.","err"); return; }
+    BC_CARGA=r.carga; BC_VISTA=true;
+    bcAviso("Gravado na Base Central: "+fmt(r.linhas)+" linhas. Quem abrir a esteira já vê este relatório.","ok");
+  }catch(e){ bcAviso("Lido só neste navegador: não gravou na Base Central ("+e.message+").","err"); }
+}
+
+Object.assign(ER,{$id,bcAbre,bcGrava,buildPdf,clearFilters,compute,exportList,gerarPdf,ingest,onFile,onPaste,onRef,renderList,setMeta,setOverride,togglePaste});
 Object.defineProperty(ER,'LIST_LIMIT',{get:()=>LIST_LIMIT,set:v=>{LIST_LIMIT=v}});
 Object.defineProperty(ER,'DATA',{get:()=>DATA});Object.defineProperty(ER,'BASE',{get:()=>BASE});
 CTX.titulo('Esteira de Registro');
-return {ir(){},telas:{}};
+bcAbre();
+return {ir(){},aoMostrar(){bcAbre()},telas:{}};
 })();
 }};
