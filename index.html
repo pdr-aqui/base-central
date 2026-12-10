@@ -55,6 +55,8 @@
 .solta h3{font-size:var(--t-xl);margin:12px 0 4px}
 .solta p{margin:0;color:var(--ink-2);font-size:var(--t-sm)}
 .solta .seta{width:48px;height:48px;border-radius:var(--r-2);background:var(--mc-red);margin:0 auto;display:grid;place-items:center}
+.mods-host{width:100%;padding:var(--s-6) var(--s-6) var(--s-8)}.mods-host:empty{display:none}.mod-raiz[hidden]{display:none}
+@media (max-width:980px){.mods-host{padding:var(--s-5) var(--s-4) var(--s-8)}}
 .erro{color:var(--crit);font-size:var(--t-sm);min-height:20px}
 table.acc td,table.acc th{padding:8px 6px}table.acc td:first-child{overflow-wrap:normal;min-width:150px}table.acc .btn.lk{padding:2px 0;font-size:12px}
 /* login: o único momento de marca em tela cheia */
@@ -117,6 +119,7 @@ table.acc td,table.acc th{padding:8px 6px}table.acc td:first-child{overflow-wrap
       <button class="busca-bt" onclick="abreBusca()" title="Ir para qualquer tela"><span>Ir para…</span><kbd>Ctrl K</kbd></button>
     </header>
     <main id="app"><div class="esqueleto"></div></main>
+    <div id="mods" class="mods-host"></div>
     <div class="rod mini" id="rod"></div>
   </div>
 </div>
@@ -124,7 +127,7 @@ table.acc td,table.acc th{padding:8px 6px}table.acc td:first-child{overflow-wrap
 <div class="toast" id="toast" role="status"></div>
 
 <script>
-const VERSAO='2.0.0';
+const VERSAO='2.1.0';
 const SB={url:'https://jspfqktrbimrarimpzgh.supabase.co',key:'sb_publishable_v5q-FJsZbsufq31dqi3zlA_ddzJQ_f-'};
 const LOTE=2000;
 const $=s=>document.querySelector(s);
@@ -207,20 +210,24 @@ const TELAS={inicio:['Início','inicio'],carga:['Atualizar bases','upload'],hist
 const GRUPOS=[['Carteira e repasse',['tabelao','montagem','esteira-registro','esteira-repasse']],['Financeiro',['cobranca','recompras']],['Pessoas',['academy','acomp']]];
 function navPadrao(){const r=rotaAtual()[0];const S=sistemas();
   const it=(k,ok)=>ok?`<a class="it${r===k?' on':''}" href="#/${k}">${icone(TELAS[k][1])}<span>${TELAS[k][0]}</span></a>`:'';
-  const mod=s=>`<a class="it" href="${esc(s.url)}" target="_blank" rel="noopener" title="${esc(s.nome)} ainda abre separado; entra no produto na fase dele">${icone(s.codigo)}<span>${esc(curto(s))}</span><span class="tag">↗</span></a>`;
+  const mod=s=>INTEGRADOS[s.codigo]?`<a class="it${r===s.codigo?' on':''}" href="#/${s.codigo}">${icone(s.codigo)}<span>${esc(curto(s))}</span></a>`
+    :`<a class="it" href="${esc(s.url)}" target="_blank" rel="noopener" title="${esc(s.nome)} ainda abre separado; entra no produto na fase dele">${icone(s.codigo)}<span>${esc(curto(s))}</span><span class="tag">↗</span></a>`;
   let h=it('inicio',true)+'<div class="grupo">Dados</div>'+it('carga',ehEditor())+it('historico',ehLeitor());
   for(const [g,cods] of GRUPOS){const L=cods.map(c=>S.find(x=>x.codigo===c)).filter(Boolean);if(L.length)h+=`<div class="grupo">${g}</div>`+L.map(mod).join('')}
   if(ehAdmin())h+='<div class="grupo">Administração</div>'+it('acessos',true);
   $('#nav').innerHTML=h}
 function marcaNav(){const r=rotaAtual()[0];document.querySelectorAll('#nav a.it').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#/'+r));
-  const t=TELAS[r]?TELAS[r][0]:'Início';$('#trilha').innerHTML=r==='inicio'||!TELAS[r]?'<b>Início</b>':`<span>${r==='acessos'?'Administração':'Dados'}</span><i>/</i><b>${esc(t)}</b>`;
+  if(INTEGRADOS[r]){document.body.classList.remove('menu-on');return}
+  const t=TELAS[r]?TELAS[r][0]:'Início';$('#trilha').innerHTML=r==='inicio'||!TELAS[r]?'<b>Base Central</b>':`<span>Base Central</span><i>/</i><b>${r==='acessos'?'Administração':'Dados'}</b>`;
   document.title=(r==='inicio'?'':t+' · ')+'Base Central · Metrocasa';document.body.classList.remove('menu-on')}
 function frescos(){const F=(EU.fontes||[]).filter(f=>f.situacao==='no_ar');
   $('#frescos').innerHTML=F.map(f=>{const x=frescor(f);return `<a class="fresco ${x.cls==='ok'?'':x.cls}" href="#/carga/${encodeURIComponent(f.codigo)}" title="${esc(f.nome)} · posição ${dataBR(f.data_base)} · ${x.txt}">${f.codigo==='118'?'118':'movfin'} · ${dataBR(f.data_base).slice(0,5)}</a>`}).join('')}
 /* Ctrl+K: ir para qualquer tela ou módulo */
 function destinos(){const D=[];for(const k in TELAS){if(k==='carga'&&!ehEditor()||k==='historico'&&!ehLeitor()||k==='acessos'&&!ehAdmin())continue;D.push({t:TELAS[k][0],h:'#/'+k,g:'Base Central'})}
   for(const f of (EU.fontes||[]).filter(f=>f.situacao==='no_ar'&&ehEditor()))D.push({t:'Atualizar '+f.nome,h:'#/carga/'+encodeURIComponent(f.codigo),g:'Base'});
-  for(const s of sistemas())D.push({t:s.nome,h:s.url,g:'abre separado',fora:1});return D}
+  for(const s of sistemas()){if(INTEGRADOS[s.codigo]){D.push({t:s.nome,h:'#/'+s.codigo,g:INTEGRADOS[s.codigo].grupo});const api=MOD_API[s.codigo];
+      if(api)for(const v in api.telas)D.push({t:`${curto(s)} · ${api.telas[v][0]}`,h:`#/${s.codigo}/${v}`,g:INTEGRADOS[s.codigo].grupo})}
+    else D.push({t:s.nome,h:s.url,g:'abre separado',fora:1})}return D}
 let BUSCA=[],BI=0;
 function abreBusca(){$('#cmdk').classList.add('on');$('#cmdkI').value='';filtraBusca();setTimeout(()=>$('#cmdkI').focus(),20)}
 function fechaBusca(){$('#cmdk').classList.remove('on')}
@@ -235,7 +242,9 @@ document.addEventListener('click',e=>{if(document.body.classList.contains('menu-
 const rotaAtual=()=>(location.hash.replace(/^#\/?/,'')||'inicio').split('/');
 function roteia(){if(!EU)return;const r=rotaAtual();
   if(r[0]==='app'){location.replace('#/inicio');return}
-  marcaNav();window.scrollTo(0,0);
+  marcaNav();
+  if(INTEGRADOS[r[0]]&&sistemas().some(x=>x.codigo===r[0]))return abreModulo(r[0],r[1]);
+  mostraModulo(null);window.scrollTo(0,0);
   if(r[0]==='carga'&&ehEditor())return telaCarga(r[1]);
   if(r[0]==='historico'&&ehLeitor())return telaHistorico();
   if(r[0]==='acessos'&&ehAdmin())return telaAcessos();
@@ -321,9 +330,34 @@ function cartoesSistemas(){const S=sistemas();
     const papel=s.sem_login?'<span class="chip">sem login</span>':`<span class="chip ${s.papel==='admin'?'mc':s.papel==='editor'?'az':''}">${esc(s.papel_app&&s.papel_app!==s.papel?s.papel_app:s.papel)}</span>`;
     return `<div class="mod"><div class="ic">${icone(s.codigo)}</div><div><h3>${esc(s.nome)}</h3><p>${esc(s.descricao||'')}</p></div>
       <div class="le">${le||'<span class="mini">Não lê bases da Base Central.</span>'}</div>
-      <div class="st">${papel}<span class="chip w" title="Entra dentro desta página na fase ${FASE[s.codigo]||'—'} do redesign">integra na fase ${FASE[s.codigo]||'—'}</span></div>
-      <a class="btn sec sm" href="${esc(s.url)}" target="_blank" rel="noopener">Abrir ↗</a></div>`}).join('')}</div>`}
+      <div class="st">${papel}${INTEGRADOS[s.codigo]?'<span class="chip ok">no produto</span>':`<span class="chip w" title="Entra dentro desta página na fase ${FASE[s.codigo]||'—'} do redesign">integra na fase ${FASE[s.codigo]||'—'}</span>`}</div>
+      ${INTEGRADOS[s.codigo]?`<a class="btn sec sm" href="#/${s.codigo}">Abrir</a>`:`<a class="btn sec sm" href="${esc(s.url)}" target="_blank" rel="noopener">Abrir ↗</a>`}</div>`}).join('')}</div>`}
 
+
+/* ------------------------------------------------ módulos dentro da página
+   Cada módulo é mod/<codigo>.js (+ .css), gerado em modulos/build_<codigo>.py a partir da fonte dele.
+   Carrega na primeira visita, monta numa <section data-mod> e fica vivo ao trocar de tela.
+   Recebe o contexto da casca: sessão (rpc), avisos, sair, título e a tela pedida na rota. */
+const INTEGRADOS={recompras:{grupo:'Financeiro',ver:'2.1.0'}};
+const MOD_API={},MOD_CARGA={},MOD_TIT={};
+function trilhaMod(c){const t=MOD_TIT[c]||'';const s=sistemas().find(x=>x.codigo===c)||{nome:c};
+  $('#trilha').innerHTML=`<span>${esc(INTEGRADOS[c].grupo)}</span><i>/</i><b>${esc(curto(s))}</b>`;document.title=`${t?t+' · ':''}${curto(s)} · Base Central`}
+const carregaJs=src=>new Promise((ok,erro)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=()=>erro(new Error('não carregou '+src));document.head.appendChild(e)});
+const carregaCss=href=>{if(!document.querySelector(`link[href="${href}"]`)){const l=document.createElement('link');l.rel='stylesheet';l.href=href;document.head.appendChild(l)}};
+function mostraModulo(c){$('#app').hidden=!!c;document.querySelectorAll('#mods>.mod-raiz').forEach(x=>x.hidden=x.dataset.mod!==c)}
+async function abreModulo(c,vista){mostraModulo(c);
+  trilhaMod(c);
+  if(MOD_API[c]){if(vista)MOD_API[c].ir(vista);return}
+  if(!MOD_CARGA[c])MOD_CARGA[c]=(async()=>{
+    const raiz=document.createElement('section');raiz.className='mod-raiz';raiz.dataset.mod=c;raiz.innerHTML='<div class="esqueleto"></div>';$('#mods').appendChild(raiz);mostraModulo(c);
+    const v='?v='+INTEGRADOS[c].ver;carregaCss(`mod/${c}.css${v}`);await carregaJs(`mod/${c}.js${v}`);const M=MODULOS[c];
+    for(const l of M.libs||[])await carregaJs(l);
+    if(SEMEANDO)await SEMEANDO;
+    const s=sistemas().find(x=>x.codigo===c);
+    MOD_API[c]=M.montar(raiz,{email:EU.email,rpc,sair,toast:(h,err)=>toast(h,err),vista:()=>rotaAtual()[0]===c?(rotaAtual()[1]||''):'',
+      titulo:(t,v)=>{MOD_TIT[c]=t;if(rotaAtual()[0]===c)trilhaMod(c)}})})()
+      .catch(e=>{MOD_CARGA[c]=null;const r=document.querySelector(`#mods>[data-mod="${c}"]`);if(r)r.innerHTML=`<div class="painel vazio">Não deu para abrir o módulo: ${esc(e.message)}<br><br><button class="btn" onclick="location.reload()">Tentar de novo</button></div>`});
+  await MOD_CARGA[c]}
 
 /* ------------------------------------------------ leitura do arquivo */
 let INFO_CARGA=null; // colunas esperadas por fonte (bc_cargas)
