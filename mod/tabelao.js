@@ -6,7 +6,7 @@ RAIZ.innerHTML="\n<header class=\"hd\">\n  <nav class=\"nav\" id=\"tbnav\">\n   
 {const pr=RAIZ.querySelector('#prt');const v=document.getElementById('prt');if(v&&v!==pr)v.remove();document.body.appendChild(pr)}
 const TELAS={"ov": ["Visão geral"], "un": ["Unidades"], "em": ["Empreendimentos"]};
 const TB=window.TB={};
-const VERSAO='2.15.0';
+const VERSAO='2.16.0';
 const SB={url:'https://jspfqktrbimrarimpzgh.supabase.co',key:'sb_publishable_v5q-FJsZbsufq31dqi3zlA_ddzJQ_f-'};
 const $=s=>RAIZ.querySelector(s)||document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -678,21 +678,31 @@ function ajuda(){abreMd('Como ler o Inventário','',`<div class="rg"><div>
 /* visão macro (só no overview, pedido do Pedro 10/12): se algum sistema confirma a venda, a unidade está vendida;
    o que fica de fora vira "a verificar". As telas do inventário continuam com os alertas detalhados. */
 const POSC=[['Vendida','#5C0A10','confirmada nos sistemas ou venda recente'],
- ['Em aprovação','#C98088','em aprovação no Anapro, sem 118 nem movfin'],['Disponível','#C41420','à venda no Anapro'],['Venda suspensa','#E9C6C9','venda suspensa no Anapro'],
- ['Permuta','#6B6065','unidade de permuta no Anapro'],['Fora de venda','#A99FA3','fora de venda no Anapro, sem cliente nos sistemas'],['A verificar','#922F39','só no Anapro há +'+VS_DIAS+' dias, ou fora do Anapro']];
-const VORI=[['V118','venda ativa no 118','normal ou quitada'],['VMOV','Anapro + movfin','com processo no movfin; 118 a lançar'],['VREC','venda recente no Anapro','até '+VS_DIAS+' dias: prazo normal de lançamento no 118'],['VFV','fora de venda com cliente','cliente no 118 e no movfin']];
+ ['Em aprovação','#C98088','em aprovação no Anapro, proposta na planilha'],['Disponível','#C41420','à venda no Anapro'],['Venda suspensa','#E9C6C9','venda suspensa no Anapro'],
+ ['Permuta','#6B6065','unidade de permuta no Anapro'],['Fora de venda','#A99FA3','fora de venda no Anapro, sem cliente nos sistemas'],['A verificar','#922F39','só no Anapro, proposta presa ou fora do Anapro']];
+const VORI=[['V118','venda ativa no 118','normal ou quitada'],['VMOV','Anapro + movfin','com processo no movfin; 118 a lançar'],['VBV','venda na base de vendas','validada na planilha, sem distrato; 118 a lançar'],['VREC','venda recente no Anapro','até '+VS_DIAS+' dias: prazo normal de lançamento no 118'],['VFV','fora de venda com cliente','cliente no 118 e no movfin']];
 const movAtivo=u=>!!u.m_n&&u.m_situacao!=='DISTRATO';
+/* base de vendas (planilha, base.mv_vendas) cruzada no banco por tab_vendas_cruz, só para vendida/em aprovação no Anapro sem 118:
+   [emp, un, 'tipo|origem|estágio' da mesma unidade, 'EMP UNID' de venda validada do mesmo cliente em outra unidade] */
+let VCZ=null,VCZ_EM=0,VCZ_P=null;
+function carregaCruz(forca){if(VCZ_P&&!forca&&Date.now()-VCZ_EM<15*60e3)return VCZ_P;
+  VCZ_P=rpc('tab_vendas_cruz').then(R=>{VCZ=new Map(R.map(([e,un,m,o])=>{const x=(m||'').split('|');return [e+' · '+un,{t:m?x[0]:null,org:m?x[1]:null,est:m?x[2]:null,outra:o||null}]}));VCZ_EM=Date.now();return VCZ})
+    .catch(()=>{VCZ_P=null;return VCZ});return VCZ_P}
 const vRecente=u=>{const a=u.dt.a;if(!a)return false;if(CORTE&&a>CORTE)return true;const d=dias(a);return d!==null&&d<=VS_DIAS};
 function posMac(u){const g=u.a_grupo||'',s=(u.a_status||'').trim().toUpperCase();
-  if(u.e_travada)return 'V118';if(u.fvCli)return 'VFV';if(/VENDIDA|EM PROCESSO/.test(g)&&movAtivo(u))return 'VMOV';if(/VENDIDA/.test(g)&&vRecente(u))return 'VREC';
-  if(/EM PROCESSO/.test(g))return 'APR';if(/VENDIDA/.test(g))return 'VER';
+  if(u.e_travada)return 'V118';if(u.fvCli)return 'VFV';
+  if(/VENDIDA|EM PROCESSO/.test(g)){const ap=/EM PROCESSO/.test(g);if(movAtivo(u))return 'VMOV';
+    const z=VCZ&&VCZ.get(u.ch);if(z&&z.t==='venda'&&(z.org==='atual'||(!(+u.e_n_reg)&&u.m_situacao!=='DISTRATO')))return 'VBV';
+    if(!ap&&vRecente(u))return 'VREC';
+    if(VCZ&&z){if(!z.t&&z.outra)return 'VPR';if(z.t==='descartada')return 'VDS';if(ap&&!z.t)return 'APN'}
+    return ap?'APR':'VER'}
   if(s==='DISPONÍVEL')return 'DISP';if(s==='VENDA SUSPENSA')return 'SUSP';if(/PERMUTA/.test(g))return 'PERM';if(/BLOQUEADA/.test(g))return 'FORA';return 'SEM'}
-const MACN={V118:'Vendida',VMOV:'Vendida',VREC:'Vendida',VFV:'Vendida',APR:'Em aprovação',DISP:'Disponível',SUSP:'Venda suspensa',PERM:'Permuta',FORA:'Fora de venda',VER:'A verificar',SEM:'A verificar'};
+const MACN={V118:'Vendida',VMOV:'Vendida',VBV:'Vendida',VREC:'Vendida',VFV:'Vendida',APR:'Em aprovação',VPR:'A verificar',VDS:'A verificar',APN:'A verificar',DISP:'Disponível',SUSP:'Venda suspensa',PERM:'Permuta',FORA:'Fora de venda',VER:'A verificar',SEM:'A verificar'};
 const posCom=u=>MACN[posMac(u)];
 /* problemas macro: cada unidade entra no primeiro que bater */
 const MACP=[
  ['DUP','Risco de venda em duplicidade','Venda ativa no 118 e a unidade à venda ou fora do Anapro, ou duas vendas ativas no 118.','Bloquear a unidade no Anapro ou cancelar no 118 a venda que não vale.',u=>u.alC.some(c=>c==='TD'||c==='TF'||c==='VV')],
- ['VER','Venda que só existe no Anapro','Vendida no Anapro há mais de '+VS_DIAS+' dias, sem venda ativa no 118 e sem processo no movfin.','Lançar a venda no 118 ou corrigir o status no Anapro.',u=>posMac(u)==='VER'],
+ ['VER','Venda ou proposta que só existe no Anapro','Vendida ou em aprovação no Anapro sem venda ativa no 118, sem processo no movfin e sem venda validada na base de vendas: vendida há mais de '+VS_DIAS+' dias, proposta de cliente que comprou outra unidade, proposta descartada na planilha ou sem registro nela.','Lançar a venda no 118 ou liberar/corrigir a unidade no Anapro.',u=>['VER','VPR','VDS','APN'].includes(posMac(u))],
  ['DIV','118 e movfin não batem','Venda cancelada no 118 com repasse ativo, distrato no movfin com venda ativa no 118, distrato pendente com a unidade à venda, venda antiga esquecida ou permuta com venda não confirmada.','Acertar o 118 ou o movfin para contarem a mesma história.',u=>u.alC.some(c=>['DV','VA','DP','TM'].includes(c))||(u.alC.includes('RC')&&posCom(u)!=='Vendida')],
  ['CLI','Comprador diferente','O comprador não é a mesma pessoa entre os sistemas e não dá para confirmar que é a mesma venda (recompra e transferência assistida não entram).','Conferir o contrato e corrigir o sistema que está errado.',u=>u.alC.some(c=>c==='CD'||c==='NC')],
  ['CAD','Cadastro ou processo incompleto','Unidade fora do Anapro, ou venda CEF ativa no 118 sem processo no movfin.','Incluir a unidade no Anapro ou abrir o processo no movfin.',u=>posMac(u)==='SEM'||u.alC.some(c=>c==='CF'||c==='CS')]];
@@ -700,9 +710,9 @@ const probMac=u=>{for(const p of MACP)if(p[4](u))return p[0];return null};
 /* relação fechada: cada unidade em uma só linha (posição) e uma só coluna (situação); linhas e colunas somam o total */
 const SITS=['Sem diferença','Só diferença de prazo','Com problema'];
 const sitMac=u=>probMac(u)?'Com problema':(u.al.length?'Só diferença de prazo':'Sem diferença');
-const SUBN={V118:'Venda ativa no 118',VMOV:'Anapro + movfin (118 a lançar)',VREC:'Venda recente no Anapro (até '+VS_DIAS+' dias)',VFV:'Fora de venda com cliente no 118 e movfin',
- DISP:'Disponível',SUSP:'Venda suspensa',PERM:'Permuta',APR:'Em aprovação',FORA:'Fora de venda',VER:'Vendida só no Anapro há +'+VS_DIAS+' dias',SEM:'Fora do Anapro'};
-const GRPS=[['Vendida',['V118','VMOV','VREC','VFV']],['Estoque à venda',['DISP','SUSP']],['Permuta',['PERM']],['Em aprovação',['APR']],['Fora de venda',['FORA']],['A verificar',['VER','SEM']]];
+const SUBN={V118:'Venda ativa no 118',VMOV:'Anapro + movfin (118 a lançar)',VBV:'Venda validada na base de vendas (118 a lançar)',VREC:'Venda recente no Anapro (até '+VS_DIAS+' dias)',VFV:'Fora de venda com cliente no 118 e movfin',
+ DISP:'Disponível',SUSP:'Venda suspensa',PERM:'Permuta',APR:'Em aprovação com proposta na base de vendas',FORA:'Fora de venda',VER:'Vendida só no Anapro há +'+VS_DIAS+' dias',VPR:'Proposta presa: cliente comprou outra unidade',VDS:'Proposta descartada na base de vendas',APN:'Em aprovação sem registro na base de vendas',SEM:'Fora do Anapro'};
+const GRPS=[['Vendida',['V118','VMOV','VBV','VREC','VFV']],['Estoque à venda',['DISP','SUSP']],['Permuta',['PERM']],['Em aprovação',['APR']],['Fora de venda',['FORA']],['A verificar',['VER','VPR','VDS','APN','SEM']]];
 function relFechada(A){const PM=new Map(A.map(u=>[u,posMac(u)])),SM=new Map(A.map(u=>[u,sitMac(u)]));
   const lin=(rot,nv,F)=>[rot,nv,F.length,...SITS.map(x=>F.filter(u=>SM.get(u)===x).length)];const L=[];
   for(const [g,cs] of GRPS){L.push(lin(g,0,A.filter(u=>cs.includes(PM.get(u)))));if(cs.length>1)for(const c of cs)L.push(lin(SUBN[c],1,A.filter(u=>PM.get(u)===c)))}
@@ -739,19 +749,19 @@ function htmlOverview(){
   const pTop=MACP.map(p=>[p[1],pb(p[0])]).sort((a,b)=>b[1]-a[1])[0]||['',0];
   folha('Inventário de unidades · posição '+data,'Como estão as nossas unidades',`
    <div class="capa"><h1>Inventário de Unidades</h1>
-    <div class="totb"><div class="tn">${fmt(n)}<small>unidades no inventário</small></div><div class="te"><b>${emps} empreendimentos</b> · sem vagas e lojas · Anapro × 118 × movfin<br>
+    <div class="totb"><div class="tn">${fmt(n)}<small>unidades no inventário</small></div><div class="te"><b>${emps} empreendimentos</b> · sem vagas e lojas · Anapro × 118 × movfin × base de vendas<br>
      = <b>${fmt(vend)}</b> vendidas + <b>${fmt(est)}</b> estoque + <b>${fmt(perm)}</b> permuta + <b>${fmt(apr+fora)}</b> aprovação/fora de venda + <b>${fmt(ver)}</b> a verificar</div></div></div>
-   <div class="kpis k5">${kpi(fmt(vend),pc(vend,n),'confirmadas nos sistemas','Vendidas')}${kpi(fmt(est),pc(est,n,1),'disponível '+fmt(disp)+' · suspensa '+fmt(susp),'Estoque à venda')}${kpi(fmt(perm),pc(perm,n,1),'permuta no Anapro','Permuta')}${kpi(fmt(apr+fora),pc(apr+fora,n,1),'em aprovação '+fmt(apr)+' · fora de venda '+fmt(fora),'Aprovação e fora de venda')}${kpi(fmt(ver),pc(ver,n,1),'vendida só no Anapro ou fora do Anapro','A verificar',1)}</div>
+   <div class="kpis k5">${kpi(fmt(vend),pc(vend,n),'confirmadas nos sistemas','Vendidas')}${kpi(fmt(est),pc(est,n,1),'disponível '+fmt(disp)+' · suspensa '+fmt(susp),'Estoque à venda')}${kpi(fmt(perm),pc(perm,n,1),'permuta no Anapro','Permuta')}${kpi(fmt(apr+fora),pc(apr+fora,n,1),'em aprovação '+fmt(apr)+' · fora de venda '+fmt(fora),'Aprovação e fora de venda')}${kpi(fmt(ver),pc(ver,n,1),'só no Anapro, proposta presa ou fora do Anapro','A verificar',1)}</div>
    <h3>Posição das unidades <span>visão macro: vale o que os sistemas confirmam</span></h3>
    <div class="stk">${POSC.filter(([k])=>pq(k)).map(([k,c])=>{const w=100*pq(k)/n;return `<i style="flex:${pq(k)};background:${c}">${w>=7?`<b>${fmt(pq(k))}</b> ${pc(pq(k),n)}`:''}</i>`}).join('')}</div>
    <table class="t pos"><thead><tr><th class="rot">Posição</th><th>Unidades<br><u>qtd · %</u></th><th class="l" style="width:30%"></th><th class="l">Critério</th></tr></thead><tbody>
     ${POSC.map(([k,c,d])=>`<tr><th class="rot"><i class="dot" style="background:${c}"></i>${k}</th><td>${vq(pq(k),n,1)}</td><td class="l"><div class="br"><i style="width:${(100*pq(k)/lmax).toFixed(1)}%;background:${c}"></i></div></td><td class="l nt">${d}</td></tr>`+(k==='Vendida'?VORI.map(([o,t,cr])=>`<tr class="sub"><th class="rot">· ${t}</th><td>${vq(po(o),n,1)}</td><td></td><td class="l nt">${esc(cr)}</td></tr>`).join(''):'')).join('')}
     <tr class="tot"><th class="rot">Total</th><td>${vq(n,n)}</td><td></td><td></td></tr></tbody></table>
-   <div class="cols2"><div><h3>Onde está o estoque <span>10 empreendimentos com mais unidades à venda</span></h3>
+   <div class="cols2"><div><h3>Onde está o estoque <span>8 empreendimentos com mais unidades à venda</span></h3>
     <table class="t"><thead><tr><th class="rot">Empreendimento</th><th>Estoque<br><u>qtd · % do estoque</u></th><th>Disponível</th><th>Suspensa</th><th>% das unid.<br><u>do empreend.</u></th></tr></thead><tbody>
-    ${estE.slice(0,10).map(([e,q])=>{const F=A.filter(u=>u.emp===e);const d=F.filter(u=>posCom(u)==='Disponível').length;return `<tr><th class="rot">${esc(curtoEmp(e))}</th><td>${vq(q,est)}</td><td>${fmt(d)}</td><td>${fmt(q-d)}</td><td>${pc(q,totE.get(e))}</td></tr>`}).join('')}
-    <tr class="tot"><th class="rot">10 maiores</th><td>${vq(estE.slice(0,10).reduce((a,b)=>a+b[1],0),est)}</td><td></td><td></td><td></td></tr></tbody></table></div>
-    <div class="leit"><b>Leitura.</b> ${pc(vend,n)} das unidades estão vendidas e ${pc(nOk,n,1)} estão sem problema entre Anapro, 118 e movfin. O estoque está em ${fmt(estE.length)} empreendimentos; os 10 maiores concentram ${pc(estE.slice(0,10).reduce((a,b)=>a+b[1],0),est)} dele. ${nProb?`Das ${fmt(nProb)} unidades com problema, o principal é "${esc(pTop[0])}" (${fmt(pTop[1])}).`:'Nenhuma unidade com problema entre os sistemas.'}</div></div>`);
+    ${estE.slice(0,8).map(([e,q])=>{const F=A.filter(u=>u.emp===e);const d=F.filter(u=>posCom(u)==='Disponível').length;return `<tr><th class="rot">${esc(curtoEmp(e))}</th><td>${vq(q,est)}</td><td>${fmt(d)}</td><td>${fmt(q-d)}</td><td>${pc(q,totE.get(e))}</td></tr>`}).join('')}
+    <tr class="tot"><th class="rot">8 maiores</th><td>${vq(estE.slice(0,8).reduce((a,b)=>a+b[1],0),est)}</td><td></td><td></td><td></td></tr></tbody></table></div>
+    <div class="leit"><b>Leitura.</b> ${pc(vend,n)} das unidades estão vendidas e ${pc(nOk,n,1)} estão sem problema entre Anapro, 118 e movfin. O estoque está em ${fmt(estE.length)} empreendimentos; os 8 maiores concentram ${pc(estE.slice(0,8).reduce((a,b)=>a+b[1],0),est)} dele. ${nProb?`Das ${fmt(nProb)} unidades com problema, o principal é "${esc(pTop[0])}" (${fmt(pTop[1])}).`:'Nenhuma unidade com problema entre os sistemas.'}</div></div>`);
 
   /* 1b · relação fechada */
   const RF=relFechada(A),PR=[...conta(A,u=>u.presenca||'—')].sort((a,b)=>b[1]-a[1]);
@@ -767,7 +777,7 @@ function htmlOverview(){
    <h3>Em quais sistemas a unidade aparece</h3>
    <table class="t"><thead><tr><th class="rot">Sistemas</th><th>Unidades<br><u>qtd · %</u></th></tr></thead><tbody>
     ${PR.map(([k,q])=>`<tr><th class="rot">${esc(k)}</th><td>${vq(q,n,1)}</td></tr>`).join('')}<tr class="tot"><th class="rot">Total</th><td>${vq(n,n)}</td></tr></tbody></table>
-   <p class="nota">Cada unidade está em uma única posição e em uma única situação. Sem diferença = Anapro, 118 e movfin batem. Só diferença de prazo = o sistema ainda não acompanhou (venda recente não lançada no 118, Anapro em aprovação ou fora de venda com venda no 118). Com problema = algum dos problemas da última página. A relação unidade por unidade sai no botão "Baixar relação (Excel)" do overview.</p>`);
+   <p class="nota">Cada unidade está em uma única posição e em uma única situação. Sem diferença = Anapro, 118 e movfin batem. Só diferença de prazo = o sistema ainda não acompanhou (venda recente não lançada no 118, Anapro em aprovação ou fora de venda com venda no 118). Base de vendas cruzada em ${VCZ_EM?new Date(VCZ_EM).toLocaleString('pt-BR').slice(0,17):'— (não carregou)'}. Com problema = algum dos problemas da última página. A relação unidade por unidade sai no botão "Baixar relação (Excel)" do overview.</p>`);
 
   /* 2 · carteira vendida */
   const V=A.filter(u=>posCom(u)==='Vendida'),nv=V.length,cef=V.filter(u=>tipoV(u)==='CEF').length,dir=V.filter(u=>tipoV(u)==='DIRETO').length;
@@ -786,14 +796,14 @@ function htmlOverview(){
    <h3>Etapa do repasse <span>movfin</span></h3>${tipoCol(msK.map(k=>[k,V.filter(u=>u.ms===k)]),'Etapa no movfin')}
    <div class="cols2"><div><h3>Situação no 118</h3>${tipoCol(stK.map(k=>[k,V.filter(u=>sit(u)===k)]),'Situação')}</div>
     <div><h3>Status da escritura no 118</h3><table class="t"><thead><tr><th class="rot">Escritura</th><th>Vendidas<br><u>qtd · %</u></th></tr></thead><tbody>${esK.map(k=>`<tr><th class="rot">${esc(k)}</th><td>${vq(ES.get(k),nv,1)}</td></tr>`).join('')}<tr class="tot"><th class="rot">Total</th><td>${vq(nv,nv)}</td></tr></tbody></table></div></div>
-   <p class="nota">Vendida (visão macro) = venda ativa no 118 (normal ou quitada, inclusive distrato pendente ou retomada) · ou vendida/em aprovação no Anapro com processo no movfin · ou vendida no Anapro há até ${VS_DIAS} dias (prazo normal de lançamento no 118) · ou fora de venda no Anapro com cliente no 118 e no movfin. CEF/direto pelo 118; sem venda no 118, pela classificação do Anapro. No inventário há ${fmt(rec)} unidades com recompra e ${fmt(ta)} com transferência assistida.</p>`);
+   <p class="nota">Vendida (visão macro) = venda ativa no 118 (normal ou quitada, inclusive distrato pendente ou retomada) · ou vendida/em aprovação no Anapro com processo no movfin · ou com venda validada na base de vendas (planilha) e sem distrato no 118 ou no movfin · ou vendida no Anapro há até ${VS_DIAS} dias (prazo normal de lançamento no 118) · ou fora de venda no Anapro com cliente no 118 e no movfin. CEF/direto pelo 118; sem venda no 118, pela classificação do Anapro. No inventário há ${fmt(rec)} unidades com recompra e ${fmt(ta)} com transferência assistida.</p>`);
 
   /* 3 · região, tipologia, entrega */
   folha('Distribuição','Região, tipologia e ano de entrega',`
    <h3>Por região</h3>${tabGrupo('Região',u=>u.c_regiao||'— sem cadastro')}
    <h3>Por tipologia</h3>${tabGrupo('Tipologia',u=>u.tip)}
    <h3>Por ano de entrega <span>pelo cadastro de empreendimentos</span></h3>${tabGrupo('Entrega',u=>{const a=anoEntrega(u.c_entrega);return a==='—'?'— sem data':a},(a,b)=>String(a).localeCompare(String(b)))}
-   <p class="nota">% do total = participação no inventário; nas demais colunas, % da própria linha. Estoque = disponível + venda suspensa no Anapro, sem venda ativa no 118. A verificar = vendida só no Anapro há mais de ${VS_DIAS} dias, ou fora do Anapro.</p>`);
+   <p class="nota">% do total = participação no inventário; nas demais colunas, % da própria linha. Estoque = disponível + venda suspensa no Anapro, sem venda ativa no 118. A verificar = vendida só no Anapro há mais de ${VS_DIAS} dias, proposta presa no Anapro (cliente comprou outra unidade, proposta descartada ou sem registro na base de vendas) ou fora do Anapro.</p>`);
 
   /* 4 · por empreendimento */
   const E=[...conta(A,u=>u.emp).keys()].map(e=>{const F=A.filter(u=>u.emp===e),c=f=>F.filter(f).length;
@@ -859,17 +869,20 @@ table.t{width:100%;border-collapse:collapse;font-size:8.2pt;font-variant-numeric
 .leit{background:var(--xrosa);border-left:.8mm solid var(--xvinho);padding:3mm 3.4mm;font-size:8.4pt;line-height:1.5;margin-top:9mm}
 .nota{font-size:7pt;color:var(--xgraf);line-height:1.45;margin-top:2.6mm}
 @media print{body{background:#fff}.barra{display:none}.folha{margin:0;box-shadow:none;height:296.5mm}.folha:last-child{page-break-after:auto}}`;
-function abreOverview(){if(!U.length){toast('O inventário ainda não carregou.');return}
+async function abreOverview(){if(!U.length){toast('O inventário ainda não carregou.');return}
   const w=window.open('','_blank');if(!w){toast('O navegador bloqueou a nova aba. Libere pop-ups para este site e tente de novo.',1);return}
+  try{w.document.write('<p style="font:14px Inter,sans-serif;padding:24px">Cruzando com a base de vendas…</p>')}catch(e){}
+  await carregaCruz();if(!VCZ)toast('Não consegui ler a base de vendas; o overview sai sem esse cruzamento.',1);
   const fonte=new URL('assets/fonts',location.href).href,data=String(INFO.reconstruido_em||'').slice(0,10).split('/').reverse().join('-');
   w.document.open();w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Inventario_Overview_${data}</title><style>${CSS_OV.replaceAll('FONTE',fonte)}</style></head><body>
     <div class="barra"><span>Overview do inventário · ${fmt(U.length)} unidades, sem vagas e lojas</span><button onclick="window.print()">Salvar em PDF</button><span>no diálogo, escolha "Salvar como PDF"</span><button id="bxl">Baixar relação (Excel)</button></div>${htmlOverview()}</body></html>`);w.document.close();
   const b=w.document.getElementById('bxl');if(b)b.onclick=()=>exportaOverview()}
 /* Excel do overview: todas as unidades, posição macro, relação fechada */
-function exportaOverview(){if(!window.XLSX){toast('Biblioteca do Excel ainda carregando, tente de novo.',1);return}
+async function exportaOverview(){if(!window.XLSX){toast('Biblioteca do Excel ainda carregando, tente de novo.',1);return}
+  await carregaCruz();
   const A=U,n=A.length,wb=XLSX.utils.book_new(),data=String(INFO.reconstruido_em||'').slice(0,10);
   const RF=relFechada(A),pct=(q,b)=>b?q/b:0;
-  const r0=[['Inventário de Unidades · relação fechada'],['Posição',data],['Gerado em',new Date().toLocaleString('pt-BR')],['Bases',baseTxt()],[],
+  const r0=[['Inventário de Unidades · relação fechada'],['Posição',data],['Gerado em',new Date().toLocaleString('pt-BR')],['Bases',baseTxt()],['Base de vendas cruzada em',VCZ_EM?new Date(VCZ_EM).toLocaleString('pt-BR'):'não carregou'],[],
    ['Do banco ao inventário','Unidades'],['Unidades cruzadas (Anapro, 118, movfin e cadastro)',n+VAGAS_FORA],['(−) vagas e lojas',VAGAS_FORA],['(=) Unidades no inventário',n],[],
    ['Posição','Unidades','% do total',...SITS],...RF.map(r=>[(r[1]===1?'   · ':'')+r[0],r[2],pct(r[2],n),r[3],r[4],r[5]]),[],
    ['Em quais sistemas a unidade aparece','Unidades','% do total'],...[...new Map(A.map(u=>[u.presenca||'—',0]))].map(([k])=>{const q=A.filter(u=>(u.presenca||'—')===k).length;return [k,q,pct(q,n)]}).sort((a,b)=>b[1]-a[1]),['Total',n,1]];
@@ -880,6 +893,7 @@ function exportaOverview(){if(!window.XLSX){toast('Biblioteca do Excel ainda car
   const rows=A.map(u=>{const pm=posMac(u),pb=probMac(u);return {'Empreendimento':u.emp,'Unidade':u.un,'Região':u.c_regiao||'','Tipologia':u.tip,'Posição':GN[pm],'Detalhe da posição':SUBN[pm],
     'Situação entre os sistemas':sitMac(u),'Problema':pb?PN[pb]:'','Em quais sistemas':u.presenca||'','Anapro · status':u.a_status||'','Anapro · data venda':u.a_data_venda||'','Anapro · cliente':u.a_cliente||'',
     '118 · situação':u.e_situacao||'','118 · nº venda':u.e_num_venda||'','118 · cliente':u.e_cliente||'','Movfin · situação':u.m_situacao||'','Movfin · cliente':u.m_cliente||'',
+    ...(z=>({'Base de vendas · mesma unidade':z&&z.t?[z.t==='venda'?'venda validada':z.t==='pre_venda'?'proposta':z.t,z.org==='atual'?'base atual':'histórico',z.est].filter(Boolean).join(' · '):'','Base de vendas · cliente comprou':z&&z.outra||''}))(VCZ&&VCZ.get(u.ch)),
     'Marca':u.marca||'','Alertas do inventário':u.alTxt.join(' | ')}});
   const ordP=Object.fromEntries(GRPS.flatMap(([,cs])=>cs).map((c,i)=>[SUBN[c],i]));
   rows.sort((a,b)=>ordP[a['Detalhe da posição']]-ordP[b['Detalhe da posição']]||a['Empreendimento'].localeCompare(b['Empreendimento'])||a['Unidade'].localeCompare(b['Unidade']));
@@ -993,7 +1007,7 @@ async function historico(){if(!INFO.versao||!U.length||UVER!==INFO.versao)return
 let UVER=null,RECOMP=new Map(),VAGAS_FORA=0;
 const ehVaga=u=>[u.un,u.c_tipo,u.tip,u.a_tipologia,u.c_especial,u.c_cat_uso].some(x=>/VAGA|LOJA/i.test(x||''));
 function mostra(rows,info){CORTE=info.corte_118||null;RECOMP=new Map(((INFO&&INFO.recompras)||info.recompras||[]).map(r=>[r[0],{ant:r[1],data:r[2]}]));REBUILD=isoHM(info.reconstruido_em);UVER=info.versao;
-  U=rows.map(deriva);const nT=U.length;U=U.filter(u=>!ehVaga(u));VAGAS_FORA=nT-U.length;for(const u of U)u.fv=FAC.map(f=>f[2](u));for(const k in ALLV)delete ALLV[k];tudo()}
+  U=rows.map(deriva);const nT=U.length;U=U.filter(u=>!ehVaga(u));VAGAS_FORA=nT-U.length;for(const u of U)u.fv=FAC.map(f=>f[2](u));for(const k in ALLV)delete ALLV[k];tudo();carregaCruz()}
 async function carregaTrat(){try{TRAT=new Map((await rpc('tab_tratativas')).map(([e,un,s,no,por,em])=>[e+' · '+un,{status:s,nota:no,por,em}]))}catch(e){if(!TRAT)TRAT=new Map()}}
 /* abre na hora com a cópia salva no navegador; se o banco tiver versão nova, baixa por trás e troca quando terminar */
 async function recarrega(){
