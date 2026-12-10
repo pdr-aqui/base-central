@@ -585,7 +585,8 @@ async function telaHistorico(){
   const st={ativa:['ok','em uso'],anterior:['az','anterior (guardada)'],substituida:['','substituída'],enviando:['w','enviando'],descartada:['r','descartada']};
   const nomeF=c=>(fonteDe(c)||{}).nome||c;
   const ACAO={carga:'publicou uma carga',voltar_carga:'voltou para a carga anterior',acesso_salvo:'mudou um acesso',acesso_removido:'removeu um acesso',pessoa_salva:'mudou uma pessoa'};
-  $('#app').querySelector('.esqueleto').outerHTML=`
+  const sk=$('#app').querySelector('.esqueleto');if(!sk||rotaAtual()[0]!=='historico')return;   // saiu da tela antes de carregar
+  sk.outerHTML=`
     <div class="painel">${H.cargas.length?`<table class="t resp"><thead><tr><th>Base</th><th>Posição</th><th>Carregada em</th><th>Por</th><th class="n">Linhas</th><th>Situação</th><th>Arquivo</th></tr></thead><tbody>
       ${H.cargas.map((c,i)=>{const prox=H.cargas.slice(i+1).find(x=>x.fonte===c.fonte&&x.linhas&&x.status!=='descartada'&&x.status!=='enviando');const x=prox&&c.linhas?c.linhas-prox.linhas:null;
         return `<tr><td data-r="Base"><b>${esc(nomeF(c.fonte))}</b></td><td data-r="Posição" class="nw">${dataBR(c.data_base)}</td><td data-r="Carregada em" class="nw">${dataHoraBR(c.concluida_em||c.em)}</td><td data-r="Por" class="nw">${esc(String(c.por||'').split('@')[0])}</td>
