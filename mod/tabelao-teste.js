@@ -108,7 +108,7 @@ function posicao(un,tipo){const r={bloco:'',andar:'—',andarN:999,final:''};let
   else if(/VAGA/i.test(un)){r.andar='Vaga';r.andarN=900}else if(/LOJA/i.test(un)){r.andar='Loja';r.andarN=901}
   if(/VAGA/i.test(tipo||''))r.andar='Vaga',r.andarN=900;if(/LOJA/i.test(tipo||''))r.andar='Loja',r.andarN=901;
   return r}
-const anoEntrega=s=>{const t=String(s||'').trim();if(/^\d{5}(\.\d+)?$/.test(t))return String(new Date((+t-25569)*864e5).getUTCFullYear());const m=t.match(/(\d{4})/);return m?m[1]:'—'};
+const anoEntrega=s=>{const t=String(s||'').trim();if(/^\d{5}([.,]\d+)?$/.test(t))return String(new Date((+t.replace(',','.')-25569)*864e5).getUTCFullYear());const m=t.match(/(\d{4})/);return m?m[1]:'—'};
 
 /* ------------------------------------------------ alertas: o que significa e o que fazer */
 const NIV=['CRÍTICO','ALTO','MÉDIO','BAIXO','CONFORME','ESTOQUE'];
@@ -717,7 +717,7 @@ function htmlOverview(){
     <table class="t"><thead><tr><th class="rot">Empreendimento</th><th>Estoque<br><u>qtd · % do estoque</u></th><th>Disponível</th><th>Suspensa</th><th>% das unid.<br><u>do empreend.</u></th></tr></thead><tbody>
     ${estE.slice(0,10).map(([e,q])=>{const F=A.filter(u=>u.emp===e);const d=F.filter(u=>posCom(u)==='Disponível').length;return `<tr><th class="rot">${esc(curtoEmp(e))}</th><td>${vq(q,est)}</td><td>${fmt(d)}</td><td>${fmt(q-d)}</td><td>${pc(q,totE.get(e))}</td></tr>`}).join('')}
     <tr class="tot"><th class="rot">10 maiores</th><td>${vq(estE.slice(0,10).reduce((a,b)=>a+b[1],0),est)}</td><td></td><td></td><td></td></tr></tbody></table></div>
-    <div class="leit"><b>Leitura.</b> ${pc(vend,n)} das unidades têm venda ativa no 118 (${fmt(L.CONFORME)} conformes no cruzamento dos sistemas, conformidade de ${pc(conf,1,1)}). O estoque está em ${fmt(estE.length)} empreendimentos; os 10 maiores concentram ${pc(estE.slice(0,10).reduce((a,b)=>a+b[1],0),est)} dele. ${fmt(pq('A lançar no 118'))} unidades já vendidas no Anapro ainda aguardam lançamento no 118.</div></div>`);
+    <div class="leit"><b>Leitura.</b> ${pc(vend,n)} das unidades têm venda ativa no 118. No cruzamento Anapro × 118 × movfin, ${pc(conf,1,1)} das unidades conferíveis estão conformes. O estoque está em ${fmt(estE.length)} empreendimentos; os 10 maiores concentram ${pc(estE.slice(0,10).reduce((a,b)=>a+b[1],0),est)} dele. ${fmt(pq('A lançar no 118'))} unidades já vendidas no Anapro ainda aguardam lançamento no 118.</div></div>`);
 
   /* 2 · carteira vendida */
   const V=A.filter(u=>u.e_travada),nv=V.length,cef=V.filter(u=>u.e_tipo_venda==='CEF').length,dir=V.filter(u=>u.e_tipo_venda==='DIRETO').length;
@@ -741,7 +741,7 @@ function htmlOverview(){
   folha('Distribuição','Região, tipologia e ano de entrega',`
    <h3>Por região</h3>${tabGrupo('Região',u=>u.c_regiao||'— sem cadastro')}
    <h3>Por tipologia</h3>${tabGrupo('Tipologia',u=>u.tip)}
-   <h3>Por ano de entrega <span>pelo cadastro de empreendimentos</span></h3>${tabGrupo('Entrega',u=>anoEntrega(u.c_entrega),(a,b)=>String(a).localeCompare(String(b)))}
+   <h3>Por ano de entrega <span>pelo cadastro de empreendimentos</span></h3>${tabGrupo('Entrega',u=>{const a=anoEntrega(u.c_entrega);return a==='—'?'— sem data':a},(a,b)=>String(a).localeCompare(String(b)))}
    <p class="nota">% do total = participação no inventário; nas demais colunas, % da própria linha. Estoque = disponível + venda suspensa no Anapro, sem venda ativa no 118.</p>`);
 
   /* 4 · por empreendimento */
