@@ -6,7 +6,7 @@ RAIZ.innerHTML="\n<header class=\"hd\">\n  <nav class=\"nav\" id=\"tbnav\">\n   
 {const pr=RAIZ.querySelector('#prt');const v=document.getElementById('prt');if(v&&v!==pr)v.remove();document.body.appendChild(pr)}
 const TELAS={"ov": ["Visão geral"], "un": ["Unidades"], "em": ["Empreendimentos"]};
 const TB=window.TB={};
-const VERSAO='2.18.0';
+const VERSAO='2.18.1';
 const SB={url:'https://jspfqktrbimrarimpzgh.supabase.co',key:'sb_publishable_v5q-FJsZbsufq31dqi3zlA_ddzJQ_f-'};
 const $=s=>RAIZ.querySelector(s)||document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -696,7 +696,7 @@ function posMac(u){const g=u.a_grupo||'',s=(u.a_status||'').trim().toUpperCase()
   if(/VENDIDA|EM PROCESSO/.test(g)){const ap=/EM PROCESSO/.test(g);if(movAtivo(u))return 'VMOV';
     const z=VCZ&&VCZ.get(u.ch);if(z&&z.t==='venda'&&(z.org==='atual'||(!(+u.e_n_reg)&&u.m_situacao!=='DISTRATO')))return 'VBV';
     if(!ap&&vRecente(u))return 'VREC';
-    if(VCZ&&z){if(!z.t&&z.outra)return 'VPR';if(ap&&z.t&&z.t!=='descartada')return 'APR';if(!ap&&z.t==='pre_venda'&&z.org==='atual')return 'VBV';if(z.t==='descartada')return 'VDS'}
+    if(VCZ&&z){if(!z.t&&z.outra)return 'VPR';if(ap&&z.t&&z.t!=='descartada')return 'APR';if(!ap&&z.t==='pre_venda'&&z.org==='atual')return 'VBV';if(z.t==='descartada')return 'VDS';if(ap)return 'VER'}
     if(!ap&&((+u.e_n_reg)||u.m_situacao==='DISTRATO'))return 'VDIS';
     return ap?'APR':'VER'}
   if(s==='DISPONÍVEL')return 'DISP';if(s==='VENDA SUSPENSA')return 'SUSP';if(/PERMUTA/.test(g))return 'PERM';if(/BLOQUEADA/.test(g))return 'FORA';return 'SEM'}
