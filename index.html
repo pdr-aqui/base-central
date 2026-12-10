@@ -137,7 +137,7 @@ body.so-um .so-um-eu span{overflow:hidden;text-overflow:ellipsis;white-space:now
 <div class="toast" id="toast" role="status"></div>
 
 <script>
-const VERSAO='2.7.0';
+const VERSAO='2.7.1';
 const SB={url:'https://jspfqktrbimrarimpzgh.supabase.co',key:'sb_publishable_v5q-FJsZbsufq31dqi3zlA_ddzJQ_f-'};
 const LOTE=2000;
 const $=s=>document.querySelector(s);
@@ -306,8 +306,7 @@ function telaInicio(){const F=EU.fontes||[];
 /* ------------------------------------------------ módulos do produto
    Fase A (09/12/2026): a casca e o design system são únicos; os módulos entram na página um por um
    (REDESIGN_PRODUTO_UNICO.md, fases B–G). Até lá, cada um abre separado, já logado. */
-const EXTRAS=[ // ferramentas sem login (a extração é carregada na própria página): só aparecem para administrador
-  {codigo:'esteira-repasse',nome:'Esteira de Repasse',descricao:'Esteira de repasse recalculada a partir da extração',url:'https://pdr-aqui.github.io/base-central/#/esteira-repasse',sem_login:true}]; // até a área esteira-repasse existir no banco (patch 09/12); depois disso vem de base.areas
+const EXTRAS=[]; // ferramentas sem área no banco, só para administrador (vazio desde 2.7.1: a Esteira de Repasse virou área)
 /* cada sistema guarda a própria sessão; ao entrar com a senha aqui, o hub cria uma sessão para cada um (independentes: renovar uma não derruba a outra).
    Academy e Acompanhamento não guardam sessão (tablet do RH): pedem o login uma vez dentro do hub e ficam abertos enquanto ele estiver aberto. */
 const SESSAO_APP={
