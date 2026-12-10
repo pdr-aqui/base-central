@@ -6,7 +6,7 @@ RAIZ.innerHTML="\n<header class=\"hd\">\n  <nav class=\"nav\" id=\"tbnav\">\n   
 {const pr=RAIZ.querySelector('#prt');const v=document.getElementById('prt');if(v&&v!==pr)v.remove();document.body.appendChild(pr)}
 const TELAS={"ov": ["Visão geral"], "un": ["Unidades"], "em": ["Empreendimentos"]};
 const TB=window.TB={};
-const VERSAO='2.16.0';
+const VERSAO='2.17.0';
 const SB={url:'https://jspfqktrbimrarimpzgh.supabase.co',key:'sb_publishable_v5q-FJsZbsufq31dqi3zlA_ddzJQ_f-'};
 const $=s=>RAIZ.querySelector(s)||document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -680,7 +680,7 @@ function ajuda(){abreMd('Como ler o Inventário','',`<div class="rg"><div>
 const POSC=[['Vendida','#5C0A10','confirmada nos sistemas ou venda recente'],
  ['Em aprovação','#C98088','em aprovação no Anapro, proposta na planilha'],['Disponível','#C41420','à venda no Anapro'],['Venda suspensa','#E9C6C9','venda suspensa no Anapro'],
  ['Permuta','#6B6065','unidade de permuta no Anapro'],['Fora de venda','#A99FA3','fora de venda no Anapro, sem cliente nos sistemas'],['A verificar','#922F39','só no Anapro, proposta presa ou fora do Anapro']];
-const VORI=[['V118','venda ativa no 118','normal ou quitada'],['VMOV','Anapro + movfin','com processo no movfin; 118 a lançar'],['VBV','venda na base de vendas','validada na planilha, sem distrato; 118 a lançar'],['VREC','venda recente no Anapro','até '+VS_DIAS+' dias: prazo normal de lançamento no 118'],['VFV','fora de venda com cliente','cliente no 118 e no movfin']];
+const VORI=[['V118','venda ativa no 118','normal ou quitada'],['VMOV','Anapro + movfin','com processo no movfin; 118 a lançar'],['VBV','venda na base de vendas','validada na planilha, sem distrato; 118 a lançar'],['VREC','venda recente no Anapro','até '+VS_DIAS+' dias: prazo normal de lançamento no 118'],['VFV','fora de venda com cliente','cliente no 118 e no movfin'],['VMAN','considerada vendida','decisão da Operações']];
 const movAtivo=u=>!!u.m_n&&u.m_situacao!=='DISTRATO';
 /* base de vendas (planilha, base.mv_vendas) cruzada no banco por tab_vendas_cruz, só para vendida/em aprovação no Anapro sem 118:
    [emp, un, 'tipo|origem|estágio' da mesma unidade, 'EMP UNID' de venda validada do mesmo cliente em outra unidade] */
@@ -689,33 +689,35 @@ function carregaCruz(forca){if(VCZ_P&&!forca&&Date.now()-VCZ_EM<15*60e3)return V
   VCZ_P=rpc('tab_vendas_cruz').then(R=>{VCZ=new Map(R.map(([e,un,m,o])=>{const x=(m||'').split('|');return [e+' · '+un,{t:m?x[0]:null,org:m?x[1]:null,est:m?x[2]:null,outra:o||null}]}));VCZ_EM=Date.now();return VCZ})
     .catch(()=>{VCZ_P=null;return VCZ});return VCZ_P}
 const vRecente=u=>{const a=u.dt.a;if(!a)return false;if(CORTE&&a>CORTE)return true;const d=dias(a);return d!==null&&d<=VS_DIAS};
+/* vendida por decisão da Operações (unidade sem venda em nenhum sistema) */
+const VEND_MAN=new Map([['CAPAO REDONDO · U-0001','pedido do Pedro 10/12/2026: só no cadastro, considerar vendida']]);
 function posMac(u){const g=u.a_grupo||'',s=(u.a_status||'').trim().toUpperCase();
-  if(u.e_travada)return 'V118';if(u.fvCli)return 'VFV';
+  if(u.e_travada)return 'V118';if(VEND_MAN.has(u.ch))return 'VMAN';if(u.fvCli)return 'VFV';
   if(/VENDIDA|EM PROCESSO/.test(g)){const ap=/EM PROCESSO/.test(g);if(movAtivo(u))return 'VMOV';
     const z=VCZ&&VCZ.get(u.ch);if(z&&z.t==='venda'&&(z.org==='atual'||(!(+u.e_n_reg)&&u.m_situacao!=='DISTRATO')))return 'VBV';
     if(!ap&&vRecente(u))return 'VREC';
-    if(VCZ&&z){if(!z.t&&z.outra)return 'VPR';if(z.t==='descartada')return 'VDS';if(ap&&!z.t)return 'APN'}
+    if(VCZ&&z){if(!z.t&&z.outra)return 'VPR';return ap&&z.t&&z.t!=='descartada'?'APR':'VER'}
     return ap?'APR':'VER'}
   if(s==='DISPONÍVEL')return 'DISP';if(s==='VENDA SUSPENSA')return 'SUSP';if(/PERMUTA/.test(g))return 'PERM';if(/BLOQUEADA/.test(g))return 'FORA';return 'SEM'}
-const MACN={V118:'Vendida',VMOV:'Vendida',VBV:'Vendida',VREC:'Vendida',VFV:'Vendida',APR:'Em aprovação',VPR:'A verificar',VDS:'A verificar',APN:'A verificar',DISP:'Disponível',SUSP:'Venda suspensa',PERM:'Permuta',FORA:'Fora de venda',VER:'A verificar',SEM:'A verificar'};
+const MACN={V118:'Vendida',VMOV:'Vendida',VBV:'Vendida',VREC:'Vendida',VFV:'Vendida',APR:'Em aprovação',VPR:'A verificar',VMAN:'Vendida',DISP:'Disponível',SUSP:'Venda suspensa',PERM:'Permuta',FORA:'Fora de venda',VER:'A verificar',SEM:'A verificar'};
 const posCom=u=>MACN[posMac(u)];
 /* problemas macro: cada unidade entra no primeiro que bater */
 const MACP=[
  ['DUP','Risco de venda em duplicidade','Venda ativa no 118 e a unidade à venda ou fora do Anapro, ou duas vendas ativas no 118.','Bloquear a unidade no Anapro ou cancelar no 118 a venda que não vale.',u=>u.alC.some(c=>c==='TD'||c==='TF'||c==='VV')],
- ['VER','Venda ou proposta que só existe no Anapro','Vendida ou em aprovação no Anapro sem venda ativa no 118, sem processo no movfin e sem venda validada na base de vendas: vendida há mais de '+VS_DIAS+' dias, proposta de cliente que comprou outra unidade, proposta descartada na planilha ou sem registro nela.','Lançar a venda no 118 ou liberar/corrigir a unidade no Anapro.',u=>['VER','VPR','VDS','APN'].includes(posMac(u))],
+ ['VER','Venda ou proposta que só existe no Anapro','Só no Anapro: vendida há mais de '+VS_DIAS+' dias ou em aprovação, e nenhum outro sistema confirma (118, movfin, planilha de vendas). Proposta presa: o cliente desta unidade comprou outra.','Lançar a venda no 118 ou liberar/corrigir a unidade no Anapro.',u=>['VER','VPR'].includes(posMac(u))],
  ['DIV','118 e movfin não batem','Venda cancelada no 118 com repasse ativo, distrato no movfin com venda ativa no 118, distrato pendente com a unidade à venda, venda antiga esquecida ou permuta com venda não confirmada.','Acertar o 118 ou o movfin para contarem a mesma história.',u=>u.alC.some(c=>['DV','VA','DP','TM'].includes(c))||(u.alC.includes('RC')&&posCom(u)!=='Vendida')],
  ['CLI','Comprador diferente','O comprador não é a mesma pessoa entre os sistemas e não dá para confirmar que é a mesma venda (recompra e transferência assistida não entram).','Conferir o contrato e corrigir o sistema que está errado.',u=>u.alC.some(c=>c==='CD'||c==='NC')],
  ['CAD','Cadastro ou processo incompleto','Unidade fora do Anapro, ou venda CEF ativa no 118 sem processo no movfin.','Incluir a unidade no Anapro ou abrir o processo no movfin.',u=>posMac(u)==='SEM'||u.alC.some(c=>c==='CF'||c==='CS')]];
 const probMac=u=>{for(const p of MACP)if(p[4](u))return p[0];return null};
 /* relação fechada: cada unidade em uma só linha (posição) e uma só coluna (situação); linhas e colunas somam o total */
 const SITS=['Sem diferença','Só diferença de prazo','Com problema'];
-const sitMac=u=>probMac(u)?'Com problema':(u.al.length?'Só diferença de prazo':'Sem diferença');
-const SUBN={V118:'Venda ativa no 118',VMOV:'Anapro + movfin (118 a lançar)',VBV:'Venda validada na base de vendas (118 a lançar)',VREC:'Venda recente no Anapro (até '+VS_DIAS+' dias)',VFV:'Fora de venda com cliente no 118 e movfin',
- DISP:'Disponível',SUSP:'Venda suspensa',PERM:'Permuta',APR:'Em aprovação com proposta na base de vendas',FORA:'Fora de venda',VER:'Vendida só no Anapro há +'+VS_DIAS+' dias',VPR:'Proposta presa: cliente comprou outra unidade',VDS:'Proposta descartada na base de vendas',APN:'Em aprovação sem registro na base de vendas',SEM:'Fora do Anapro'};
-const GRPS=[['Vendida',['V118','VMOV','VBV','VREC','VFV']],['Estoque à venda',['DISP','SUSP']],['Permuta',['PERM']],['Em aprovação',['APR']],['Fora de venda',['FORA']],['A verificar',['VER','VPR','VDS','APN','SEM']]];
+const sitMac=u=>posMac(u)==='VMAN'?'Sem diferença':probMac(u)?'Com problema':(u.al.length?'Só diferença de prazo':'Sem diferença');
+const SUBN={V118:'Venda ativa no 118',VMOV:'Anapro + movfin (118 a lançar)',VBV:'Venda validada na base de vendas (118 a lançar)',VREC:'Venda recente no Anapro (até '+VS_DIAS+' dias)',VFV:'Fora de venda com cliente no 118 e movfin',VMAN:'Considerada vendida por decisão da Operações',
+ DISP:'Disponível',SUSP:'Venda suspensa',PERM:'Permuta',APR:'Em aprovação com proposta na base de vendas',FORA:'Fora de venda',VER:'Só no Anapro: nenhum outro sistema confirma',VPR:'Proposta presa: cliente comprou outra unidade',SEM:'Fora do Anapro'};
+const GRPS=[['Vendida',['V118','VMOV','VBV','VREC','VFV','VMAN']],['Estoque à venda',['DISP','SUSP']],['Permuta',['PERM']],['Em aprovação',['APR']],['Fora de venda',['FORA']],['A verificar',['VER','VPR','SEM']]];
 function relFechada(A){const PM=new Map(A.map(u=>[u,posMac(u)])),SM=new Map(A.map(u=>[u,sitMac(u)]));
   const lin=(rot,nv,F)=>[rot,nv,F.length,...SITS.map(x=>F.filter(u=>SM.get(u)===x).length)];const L=[];
-  for(const [g,cs] of GRPS){L.push(lin(g,0,A.filter(u=>cs.includes(PM.get(u)))));if(cs.length>1)for(const c of cs)L.push(lin(SUBN[c],1,A.filter(u=>PM.get(u)===c)))}
+  for(const [g,cs] of GRPS){L.push(lin(g,0,A.filter(u=>cs.includes(PM.get(u)))));if(cs.length>1)for(const c of cs){const F=A.filter(u=>PM.get(u)===c);if(F.length)L.push(lin(SUBN[c],1,F))}}
   L.push(lin('Total',2,A));
   const soma=L.filter(r=>r[1]===0).reduce((a,r)=>a+r[2],0);if(soma!==A.length)throw new Error('relação não fecha: '+soma+' x '+A.length);
   return L}
@@ -796,14 +798,14 @@ function htmlOverview(){
    <h3>Etapa do repasse <span>movfin</span></h3>${tipoCol(msK.map(k=>[k,V.filter(u=>u.ms===k)]),'Etapa no movfin')}
    <div class="cols2"><div><h3>Situação no 118</h3>${tipoCol(stK.map(k=>[k,V.filter(u=>sit(u)===k)]),'Situação')}</div>
     <div><h3>Status da escritura no 118</h3><table class="t"><thead><tr><th class="rot">Escritura</th><th>Vendidas<br><u>qtd · %</u></th></tr></thead><tbody>${esK.map(k=>`<tr><th class="rot">${esc(k)}</th><td>${vq(ES.get(k),nv,1)}</td></tr>`).join('')}<tr class="tot"><th class="rot">Total</th><td>${vq(nv,nv)}</td></tr></tbody></table></div></div>
-   <p class="nota">Vendida (visão macro) = venda ativa no 118 (normal ou quitada, inclusive distrato pendente ou retomada) · ou vendida/em aprovação no Anapro com processo no movfin · ou com venda validada na base de vendas (planilha) e sem distrato no 118 ou no movfin · ou vendida no Anapro há até ${VS_DIAS} dias (prazo normal de lançamento no 118) · ou fora de venda no Anapro com cliente no 118 e no movfin. CEF/direto pelo 118; sem venda no 118, pela classificação do Anapro. No inventário há ${fmt(rec)} unidades com recompra e ${fmt(ta)} com transferência assistida.</p>`);
+   <p class="nota">Vendida (visão macro) = venda ativa no 118 (normal ou quitada, inclusive distrato pendente ou retomada) · ou vendida/em aprovação no Anapro com processo no movfin · ou com venda validada na base de vendas (planilha) e sem distrato no 118 ou no movfin · ou vendida no Anapro há até ${VS_DIAS} dias (prazo normal de lançamento no 118) · ou fora de venda no Anapro com cliente no 118 e no movfin · ou considerada vendida por decisão da Operações (CAPAO REDONDO U-0001, só no cadastro). CEF/direto pelo 118; sem venda no 118, pela classificação do Anapro. No inventário há ${fmt(rec)} unidades com recompra e ${fmt(ta)} com transferência assistida.</p>`);
 
   /* 3 · região, tipologia, entrega */
   folha('Distribuição','Região, tipologia e ano de entrega',`
    <h3>Por região</h3>${tabGrupo('Região',u=>u.c_regiao||'— sem cadastro')}
    <h3>Por tipologia</h3>${tabGrupo('Tipologia',u=>u.tip)}
    <h3>Por ano de entrega <span>pelo cadastro de empreendimentos</span></h3>${tabGrupo('Entrega',u=>{const a=anoEntrega(u.c_entrega);return a==='—'?'— sem data':a},(a,b)=>String(a).localeCompare(String(b)))}
-   <p class="nota">% do total = participação no inventário; nas demais colunas, % da própria linha. Estoque = disponível + venda suspensa no Anapro, sem venda ativa no 118. A verificar = vendida só no Anapro há mais de ${VS_DIAS} dias, proposta presa no Anapro (cliente comprou outra unidade, proposta descartada ou sem registro na base de vendas) ou fora do Anapro.</p>`);
+   <p class="nota">% do total = participação no inventário; nas demais colunas, % da própria linha. Estoque = disponível + venda suspensa no Anapro, sem venda ativa no 118. A verificar = só no Anapro (vendida há mais de ${VS_DIAS} dias ou em aprovação, sem confirmação no 118, no movfin nem na planilha de vendas), proposta presa (o cliente comprou outra unidade) ou fora do Anapro.</p>`);
 
   /* 4 · por empreendimento */
   const E=[...conta(A,u=>u.emp).keys()].map(e=>{const F=A.filter(u=>u.emp===e),c=f=>F.filter(f).length;
