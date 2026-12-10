@@ -6,7 +6,7 @@ RAIZ.innerHTML="\n<header class=\"hd\">\n  <nav class=\"nav\" id=\"tbnav\">\n   
 {const pr=RAIZ.querySelector('#prt');const v=document.getElementById('prt');if(v&&v!==pr)v.remove();document.body.appendChild(pr)}
 const TELAS={"ov": ["Visão geral"], "un": ["Unidades"], "em": ["Empreendimentos"]};
 const TB=window.TB={};
-const VERSAO='2.13.0';
+const VERSAO='2.14.0';
 const SB={url:'https://jspfqktrbimrarimpzgh.supabase.co',key:'sb_publishable_v5q-FJsZbsufq31dqi3zlA_ddzJQ_f-'};
 const $=s=>RAIZ.querySelector(s)||document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -697,6 +697,18 @@ const MACP=[
  ['CLI','Comprador diferente','O comprador não é a mesma pessoa entre os sistemas e não dá para confirmar que é a mesma venda (recompra e transferência assistida não entram).','Conferir o contrato e corrigir o sistema que está errado.',u=>u.alC.some(c=>c==='CD'||c==='NC')],
  ['CAD','Cadastro ou processo incompleto','Unidade fora do Anapro, ou venda CEF ativa no 118 sem processo no movfin.','Incluir a unidade no Anapro ou abrir o processo no movfin.',u=>posMac(u)==='SEM'||u.alC.some(c=>c==='CF'||c==='CS')]];
 const probMac=u=>{for(const p of MACP)if(p[4](u))return p[0];return null};
+/* relação fechada: cada unidade em uma só linha (posição) e uma só coluna (situação); linhas e colunas somam o total */
+const SITS=['Sem diferença','Só diferença de prazo','Com problema'];
+const sitMac=u=>probMac(u)?'Com problema':(u.al.length?'Só diferença de prazo':'Sem diferença');
+const SUBN={V118:'Venda ativa no 118',VMOV:'Anapro + movfin (118 a lançar)',VREC:'Venda recente no Anapro (até '+VS_DIAS+' dias)',VFV:'Fora de venda com cliente no 118 e movfin',
+ DISP:'Disponível',SUSP:'Venda suspensa',PERM:'Permuta',APR:'Em aprovação',FORA:'Fora de venda',VER:'Vendida só no Anapro há +'+VS_DIAS+' dias',SEM:'Fora do Anapro'};
+const GRPS=[['Vendida',['V118','VMOV','VREC','VFV']],['Estoque à venda',['DISP','SUSP']],['Permuta',['PERM']],['Em aprovação',['APR']],['Fora de venda',['FORA']],['A verificar',['VER','SEM']]];
+function relFechada(A){const PM=new Map(A.map(u=>[u,posMac(u)])),SM=new Map(A.map(u=>[u,sitMac(u)]));
+  const lin=(rot,nv,F)=>[rot,nv,F.length,...SITS.map(x=>F.filter(u=>SM.get(u)===x).length)];const L=[];
+  for(const [g,cs] of GRPS){L.push(lin(g,0,A.filter(u=>cs.includes(PM.get(u)))));if(cs.length>1)for(const c of cs)L.push(lin(SUBN[c],1,A.filter(u=>PM.get(u)===c)))}
+  L.push(lin('Total',2,A));
+  const soma=L.filter(r=>r[1]===0).reduce((a,r)=>a+r[2],0);if(soma!==A.length)throw new Error('relação não fecha: '+soma+' x '+A.length);
+  return L}
 const tipoV=u=>u.e_travada?u.e_tipo_venda:(/CEF/i.test(u.a_classif||'')?'CEF':/DIRET/i.test(u.a_classif||'')?'DIRETO':u.e_tipo_venda);
 const curtoEmp=e=>String(e).replace(/^CLUBE /,'Cl. ').replace(/^VIVA /,'V. ').replace(/^PRIME /,'P. ').replace(/^ESTACAO /,'Est. ').replace(/ - MODULO /,' · Mód. ');
 function htmlOverview(){
@@ -738,7 +750,23 @@ function htmlOverview(){
     <table class="t"><thead><tr><th class="rot">Empreendimento</th><th>Estoque<br><u>qtd · % do estoque</u></th><th>Disponível</th><th>Suspensa</th><th>% das unid.<br><u>do empreend.</u></th></tr></thead><tbody>
     ${estE.slice(0,10).map(([e,q])=>{const F=A.filter(u=>u.emp===e);const d=F.filter(u=>posCom(u)==='Disponível').length;return `<tr><th class="rot">${esc(curtoEmp(e))}</th><td>${vq(q,est)}</td><td>${fmt(d)}</td><td>${fmt(q-d)}</td><td>${pc(q,totE.get(e))}</td></tr>`}).join('')}
     <tr class="tot"><th class="rot">10 maiores</th><td>${vq(estE.slice(0,10).reduce((a,b)=>a+b[1],0),est)}</td><td></td><td></td><td></td></tr></tbody></table></div>
-    <div class="leit"><b>Leitura.</b> ${pc(vend,n)} das unidades estão vendidas e ${pc(nOk,n,1)} estão coerentes entre Anapro, 118 e movfin. O estoque está em ${fmt(estE.length)} empreendimentos; os 10 maiores concentram ${pc(estE.slice(0,10).reduce((a,b)=>a+b[1],0),est)} dele. ${nProb?`Das ${fmt(nProb)} unidades com problema, o principal é "${esc(pTop[0])}" (${fmt(pTop[1])}).`:'Nenhuma unidade com problema entre os sistemas.'}</div></div>`);
+    <div class="leit"><b>Leitura.</b> ${pc(vend,n)} das unidades estão vendidas e ${pc(nOk,n,1)} estão sem problema entre Anapro, 118 e movfin. O estoque está em ${fmt(estE.length)} empreendimentos; os 10 maiores concentram ${pc(estE.slice(0,10).reduce((a,b)=>a+b[1],0),est)} dele. ${nProb?`Das ${fmt(nProb)} unidades com problema, o principal é "${esc(pTop[0])}" (${fmt(pTop[1])}).`:'Nenhuma unidade com problema entre os sistemas.'}</div></div>`);
+
+  /* 1b · relação fechada */
+  const RF=relFechada(A),PR=[...conta(A,u=>u.presenca||'—')].sort((a,b)=>b[1]-a[1]);
+  folha('Relação fechada · '+fmt(n)+' unidades','Cada unidade em uma só linha',`
+   <h3>Do banco ao inventário</h3>
+   <table class="t"><thead><tr><th class="rot">Unidades</th><th>Qtd</th></tr></thead><tbody>
+    <tr><th class="rot">Unidades cruzadas (Anapro, 118, movfin e cadastro de empreendimentos)</th><td>${fmt(n+VAGAS_FORA)}</td></tr>
+    <tr><th class="rot">(−) vagas e lojas</th><td>${fmt(VAGAS_FORA)}</td></tr>
+    <tr class="tot"><th class="rot">(=) Unidades no inventário</th><td>${fmt(n)}</td></tr></tbody></table>
+   <h3>Posição × situação entre os sistemas <span>linhas e colunas somam ${fmt(n)}</span></h3>
+   <table class="t"><thead><tr><th class="rot">Posição</th><th>Unidades<br><u>qtd · % do total</u></th>${SITS.map(x=>`<th>${x}<br><u>qtd · % da linha</u></th>`).join('')}</tr></thead><tbody>
+    ${RF.map(r=>`<tr class="${r[1]===1?'sub':r[1]===2?'tot':''}"><th class="rot">${r[1]===1?'· ':''}${esc(r[0])}</th><td>${vq(r[2],n,1)}</td>${[3,4,5].map(i=>`<td${i===5&&r[i]&&r[1]!==2?' class="cr"':''}>${vq(r[i],r[2],1)}</td>`).join('')}</tr>`).join('')}</tbody></table>
+   <h3>Em quais sistemas a unidade aparece</h3>
+   <table class="t"><thead><tr><th class="rot">Sistemas</th><th>Unidades<br><u>qtd · %</u></th></tr></thead><tbody>
+    ${PR.map(([k,q])=>`<tr><th class="rot">${esc(k)}</th><td>${vq(q,n,1)}</td></tr>`).join('')}<tr class="tot"><th class="rot">Total</th><td>${vq(n,n)}</td></tr></tbody></table>
+   <p class="nota">Cada unidade está em uma única posição e em uma única situação. Sem diferença = Anapro, 118 e movfin batem. Só diferença de prazo = o sistema ainda não acompanhou (venda recente não lançada no 118, Anapro em aprovação ou fora de venda com venda no 118). Com problema = algum dos problemas da última página. A relação unidade por unidade sai no botão "Baixar relação (Excel)" do overview.</p>`);
 
   /* 2 · carteira vendida */
   const V=A.filter(u=>posCom(u)==='Vendida'),nv=V.length,cef=V.filter(u=>tipoV(u)==='CEF').length,dir=V.filter(u=>tipoV(u)==='DIRETO').length;
@@ -782,7 +810,7 @@ function htmlOverview(){
   const PE=[...conta(A.filter(u=>PB.get(u)),u=>u.emp)].sort((a,b)=>b[1]-a[1]).slice(0,12);
   const nBaixo=A.filter(u=>!PB.get(u)&&u.al.length).length;
   folha('Conciliação Anapro × 118 × movfin','O que está errado',`
-   <div class="kpis k5">${kpi(pc(nOk,n,1),'',fmt(nOk)+' unidades sem problema','Coerentes')}${MACP.slice(0,4).map(p=>kpi(fmt(pb(p[0])),pc(pb(p[0]),n,1),esc(p[1]),{DUP:'Duplicidade',VER:'Só no Anapro',DIV:'118 × movfin',CLI:'Comprador'}[p[0]],pb(p[0])>0&&p[0]==='DUP')).join('')}</div>
+   <div class="kpis k5">${kpi(pc(nOk,n,1),'',fmt(nOk)+' unidades','Sem problema')}${MACP.slice(0,4).map(p=>kpi(fmt(pb(p[0])),pc(pb(p[0]),n,1),esc(p[1]),{DUP:'Duplicidade',VER:'Só no Anapro',DIV:'118 × movfin',CLI:'Comprador'}[p[0]],pb(p[0])>0&&p[0]==='DUP')).join('')}</div>
    <h3>Problemas encontrados <span>cada unidade entra em um só, pela ordem da tabela</span></h3>
    <table class="t"><thead><tr><th class="rot">Problema</th><th>Unidades<br><u>qtd · %</u></th><th class="l">O que é</th><th class="l">O que fazer</th></tr></thead><tbody>
     ${MACP.map(p=>`<tr><th class="rot wrap">${esc(p[1])}</th><td>${vq(pb(p[0]),n,1)}</td><td class="l nt">${esc(p[2])}</td><td class="l nt">${esc(p[3])}</td></tr>`).join('')}
@@ -834,7 +862,32 @@ function abreOverview(){if(!U.length){toast('O inventário ainda não carregou.'
   const w=window.open('','_blank');if(!w){toast('O navegador bloqueou a nova aba. Libere pop-ups para este site e tente de novo.',1);return}
   const fonte=new URL('assets/fonts',location.href).href,data=String(INFO.reconstruido_em||'').slice(0,10).split('/').reverse().join('-');
   w.document.open();w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Inventario_Overview_${data}</title><style>${CSS_OV.replaceAll('FONTE',fonte)}</style></head><body>
-    <div class="barra"><span>Overview do inventário · ${fmt(U.length)} unidades, sem vagas e lojas</span><button onclick="window.print()">Salvar em PDF</button><span>no diálogo, escolha "Salvar como PDF"</span></div>${htmlOverview()}</body></html>`);w.document.close()}
+    <div class="barra"><span>Overview do inventário · ${fmt(U.length)} unidades, sem vagas e lojas</span><button onclick="window.print()">Salvar em PDF</button><span>no diálogo, escolha "Salvar como PDF"</span><button id="bxl">Baixar relação (Excel)</button></div>${htmlOverview()}</body></html>`);w.document.close();
+  const b=w.document.getElementById('bxl');if(b)b.onclick=()=>exportaOverview()}
+/* Excel do overview: todas as unidades, posição macro, relação fechada */
+function exportaOverview(){if(!window.XLSX){toast('Biblioteca do Excel ainda carregando, tente de novo.',1);return}
+  const A=U,n=A.length,wb=XLSX.utils.book_new(),data=String(INFO.reconstruido_em||'').slice(0,10);
+  const RF=relFechada(A),pct=(q,b)=>b?q/b:0;
+  const r0=[['Inventário de Unidades · relação fechada'],['Posição',data],['Gerado em',new Date().toLocaleString('pt-BR')],['Bases',baseTxt()],[],
+   ['Do banco ao inventário','Unidades'],['Unidades cruzadas (Anapro, 118, movfin e cadastro)',n+VAGAS_FORA],['(−) vagas e lojas',VAGAS_FORA],['(=) Unidades no inventário',n],[],
+   ['Posição','Unidades','% do total',...SITS],...RF.map(r=>[(r[1]===1?'   · ':'')+r[0],r[2],pct(r[2],n),r[3],r[4],r[5]]),[],
+   ['Em quais sistemas a unidade aparece','Unidades','% do total'],...[...new Map(A.map(u=>[u.presenca||'—',0]))].map(([k])=>{const q=A.filter(u=>(u.presenca||'—')===k).length;return [k,q,pct(q,n)]}).sort((a,b)=>b[1]-a[1]),['Total',n,1]];
+  const ws0=XLSX.utils.aoa_to_sheet(r0);ws0['!cols']=[{wch:52},{wch:12},{wch:11},{wch:16},{wch:22},{wch:14}];
+  for(const k in ws0)if(k[0]!=='!'&&/^C\d+$/.test(k)&&typeof ws0[k].v==='number')ws0[k].z='0.0%';
+  XLSX.utils.book_append_sheet(wb,ws0,'Relação fechada');
+  const GN=Object.fromEntries(GRPS.flatMap(([g,cs])=>cs.map(c=>[c,g]))),PN=Object.fromEntries(MACP.map(p=>[p[0],p[1]]));
+  const rows=A.map(u=>{const pm=posMac(u),pb=probMac(u);return {'Empreendimento':u.emp,'Unidade':u.un,'Região':u.c_regiao||'','Tipologia':u.tip,'Posição':GN[pm],'Detalhe da posição':SUBN[pm],
+    'Situação entre os sistemas':sitMac(u),'Problema':pb?PN[pb]:'','Em quais sistemas':u.presenca||'','Anapro · status':u.a_status||'','Anapro · data venda':u.a_data_venda||'','Anapro · cliente':u.a_cliente||'',
+    '118 · situação':u.e_situacao||'','118 · nº venda':u.e_num_venda||'','118 · cliente':u.e_cliente||'','Movfin · situação':u.m_situacao||'','Movfin · cliente':u.m_cliente||'',
+    'Marca':u.marca||'','Alertas do inventário':u.alTxt.join(' | ')}});
+  const ordP=Object.fromEntries(GRPS.flatMap(([,cs])=>cs).map((c,i)=>[SUBN[c],i]));
+  rows.sort((a,b)=>ordP[a['Detalhe da posição']]-ordP[b['Detalhe da posição']]||a['Empreendimento'].localeCompare(b['Empreendimento'])||a['Unidade'].localeCompare(b['Unidade']));
+  const ws=XLSX.utils.json_to_sheet(rows);ws['!autofilter']={ref:ws['!ref']};ws['!cols']=Object.keys(rows[0]).map(t=>({wch:Math.min(40,Math.max(12,t.length+2))}));XLSX.utils.book_append_sheet(wb,ws,'Unidades');
+  const E=[...new Set(A.map(u=>u.emp))].sort();const pe=[['Empreendimento','Unidades',...GRPS.map(g=>g[0]),'Com problema']];
+  for(const e of E){const F=A.filter(u=>u.emp===e);pe.push([e,F.length,...GRPS.map(([,cs])=>F.filter(u=>cs.includes(posMac(u))).length),F.filter(u=>probMac(u)).length])}
+  pe.push(['Total',n,...GRPS.map(([,cs])=>A.filter(u=>cs.includes(posMac(u))).length),A.filter(u=>probMac(u)).length]);
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(pe),'Por empreendimento');
+  const nm='Inventario_Overview_'+data.split('/').reverse().join('-')+'_'+n+'_unid.xlsx';XLSX.writeFile(wb,nm);toast('<b>Exportado</b> '+nm)}
 
 /* ------------------------------------------------ exportação */
 const EXP=[['Empreendimento','emp'],['Unidade','un'],['Bloco',u=>u.blocoT],['Andar','andar'],['Final','final'],['Tipologia','tip'],['Presença','presenca'],['Gravidade','crit'],['Alertas',u=>u.alTxt.join(' | ')],['Detalhe dos alertas',u=>u.al.map(a=>a[2]).filter(Boolean).join(' | ')],['O que fazer',u=>u.alC.map(c=>AL[c][3]).join(' | ')],
