@@ -127,7 +127,7 @@ table.acc td,table.acc th{padding:8px 6px}table.acc td:first-child{overflow-wrap
 <div class="toast" id="toast" role="status"></div>
 
 <script>
-const VERSAO='2.1.0';
+const VERSAO='2.1.1';
 const SB={url:'https://jspfqktrbimrarimpzgh.supabase.co',key:'sb_publishable_v5q-FJsZbsufq31dqi3zlA_ddzJQ_f-'};
 const LOTE=2000;
 const $=s=>document.querySelector(s);
@@ -608,7 +608,8 @@ async function telaAcessos(){
   const areas=Object.keys(NOMES_AREA);
   const cel=(p,a)=>{const x=p.areas[a]||(a==='base'&&p.admin?{papel:'admin',origem:'central'}:null);if(!x)return '<span class="mini">—</span>';const t=x.papel_app||x.papel;
     return `<span class="chip ${x.papel==='admin'?'mc':x.papel==='editor'?'az':''}" title="${x.origem==='app'?'controlado no próprio sistema':'controlado pela Base Central'}">${esc(t)}</span>`};
-  $('#app').querySelector('.esqueleto').outerHTML=`
+  const sk=$('#app').querySelector('.esqueleto');if(!sk||rotaAtual()[0]!=='acessos')return;   // saiu da tela antes de carregar
+  sk.outerHTML=`
     <div class="painel"><h3 style="font-size:18px;margin-bottom:4px">Liberar a Base Central para alguém</h3>
       <p class="mini" style="margin:0 0 12px">leitor: vê a situação das bases e o histórico · editor: também sobe bases e baixa a base completa (tem CPF) · admin: também libera acessos. A pessoa precisa ter login no Supabase.</p>
       <div style="display:grid;grid-template-columns:2fr 1fr auto auto;gap:10px;align-items:end" id="facc">
