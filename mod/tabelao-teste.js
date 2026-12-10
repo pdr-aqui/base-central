@@ -117,10 +117,10 @@ const COR={'CRÍTICO':'var(--tb-crit)','ALTO':'var(--tb-alto)','MÉDIO':'var(--t
 const CBG={'CRÍTICO':'var(--tb-crit-bg)','ALTO':'var(--tb-alto-bg)','MÉDIO':'var(--tb-med-bg)','BAIXO':'var(--tb-baixo-bg)','CONFORME':'var(--tb-ok-bg)','ESTOQUE':'var(--tb-neu-bg)'};
 const NIVTX={'CRÍTICO':'Críticas','ALTO':'Altas','MÉDIO':'Médias','BAIXO':'Baixas','CONFORME':'Conformes','ESTOQUE':'Estoque'};
 /* o que cada nível quer dizer e o que fazer (cartões, filtro de gravidade, ficha e "Como ler") */
-const NIVD={'CRÍTICO':['Pode gerar venda em duplicidade ou venda sem unidade no Anapro.','Resolver primeiro, no mesmo dia.'],
- 'ALTO':['Os sistemas contam histórias diferentes sobre a venda ou o repasse.','Resolver em seguida, na semana.'],
+const NIVD={'CRÍTICO':['Pode gerar venda em duplicidade ou venda sem unidade no Anapro.','Resolver primeiro.'],
+ 'ALTO':['Os sistemas contam histórias diferentes sobre a venda ou o repasse.','Resolver em seguida.'],
  'MÉDIO':['Comprador, cadastro ou processo desalinhado, sem risco imediato de venda dupla.','Corrigir na rotina.'],
- 'BAIXO':['Atraso normal entre os sistemas ou status do Anapro desatualizado, sem risco comercial.','Acompanhar; corrigir quando der.'],
+ 'BAIXO':['Atraso normal entre os sistemas ou status do Anapro desatualizado, sem risco comercial.','Acompanhar.'],
  'CONFORME':['Os sistemas batem.','Nada a fazer.'],
  'ESTOQUE':['Unidade sem venda: só existe no Anapro (ou só no cadastro), disponível, bloqueada ou permuta.','Nada a conferir.']};
 const VS_DIAS=15;   // venda aprovada no Anapro há até 15 dias sem venda no 118 = prazo normal de lançamento (BAIXO); depois disso, ALTO
@@ -340,7 +340,8 @@ const PRONTAS=[
  ['Tudo (sem filtro)',{s:{},o:{c:'crit',asc:true}}]];
 let VIS=[],VATUAL=null,VID=null,VSNAP=null;
 /* atalhos no topo da lateral (pedido do Pedro, 25/11): um clique aplica, outro clique tira */
-const VEND_118=['VENDA VIGENTE','QUITADA','DISTRATO PENDENTE','RETOMADA'],LIVRE_118=['— sem 118','LIBERADA (só vendas canceladas)','LIBERADA (venda mais recente cancelada)'];
+const VEND_118=['VENDA VIGENTE','QUITADA','RETOMADA'],   /* distrato pendente fica de fora: a unidade está sendo liberada (alerta médio) */
+ LIVRE_118=['— sem 118','LIBERADA (só vendas canceladas)','LIBERADA (venda mais recente cancelada)'];
 const PRESETS=[
  ['Disponível no Anapro e vendida no 118',{ag:['DISPONÍVEL'],es:VEND_118},'Risco de venda dupla: o Anapro oferece uma unidade que o 118 já vendeu.'],
  ['Vendida no Anapro e livre no 118',{ag:['VENDIDA'],es:LIVRE_118},'O Anapro vendeu e o 118 ainda não tem venda ativa. A maioria é venda recente aguardando lançamento.'],
@@ -414,7 +415,7 @@ function visao(){const el=$('#ov'),n=F.length;
   if(L['CRÍTICO']){const p=[];if(td)p.push(`<b>${pl(td,'unidade','unidades')}</b> com venda ativa no 118 e ainda à venda no Anapro`);if(tf)p.push(`<b>${pl(tf,'unidade','unidades')}</b> com venda ativa no 118 e fora do Anapro`);if(vv)p.push(`<b>${pl(vv,'unidade','unidades')}</b> com mais de uma venda ativa no 118`);
     fr.push(`<span class="r"><b>${pl(L['CRÍTICO'],'crítica','críticas')}</b> (${pc(L['CRÍTICO'],n,1)})</span>${p.length?': '+p.join(', ')+'.':'.'}`)}
   else fr.push('<span class="g">Nenhuma unidade crítica.</span>');
-  if(L.ALTO||L['MÉDIO']||L.BAIXO)fr.push(`Além disso, <b>${pl(L.ALTO,'alta','altas')}</b>, <b>${pl(L['MÉDIO'],'média','médias')}</b> e <b>${pl(L.BAIXO,'baixa','baixas')}</b> (atraso normal ou status do Anapro desatualizado).`);
+  if(L.ALTO||L['MÉDIO']||L.BAIXO)fr.push(`${L['CRÍTICO']?'Além disso, ':'São '}<b>${pl(L.ALTO,'alta','altas')}</b>, <b>${pl(L['MÉDIO'],'média','médias')}</b> e <b>${pl(L.BAIXO,'baixa','baixas')}</b> (atraso normal ou status do Anapro desatualizado).`);
   const abertas=F.filter(u=>TRAT_ABERTA.has(tratSit(u))),abC=abertas.filter(u=>u.crit==='CRÍTICO').length;
   if(pend)fr.push(TRAT.size?`<b>${pl(abertas.length,'pendência','pendências')}</b> ainda sem tratativa${abC?` (${pl(abC,'crítica','críticas')})`:''}.`:'Nenhuma pendência tem tratativa registrada ainda: abra uma unidade e marque o que foi feito.');
   // deltas com a atualização anterior (só sem filtros, para não comparar coisas diferentes)
@@ -497,13 +498,13 @@ function mostraDelta(tipo){const P=(HIST&&HIST.anterior&&HIST.anterior.niveis)||
 let SELD=null,QD=null;
 
 /* ------------------------------------------------ empreendimentos */
-let EORD={c:'pend',asc:false};
+let EORD={c:'grav',asc:false};   /* padrão: mais graves primeiro (críticas, depois altas, médias, baixas) */
 function empreend(){const el=$('#em');if(!F.length){el.innerHTML='<div class="vz"><h4>Nenhuma unidade nesta seleção</h4><button class="btn" onclick="TB.limpa()">Limpar filtros</button></div>';return}
   const E=new Map();for(const u of F){let o=E.get(u.emp);if(!o)E.set(u.emp,o={emp:u.emp,reg:u.c_regiao||'',n:0,c:0,a:0,m:0,b:0,ok:0,inc:0,ab:0,dif:0,fc:0,tr:0});
     o.n++;o[{'CRÍTICO':'c','ALTO':'a','MÉDIO':'m','BAIXO':'b','CONFORME':'ok','ESTOQUE':'inc'}[u.crit]]++;const s=tratSit(u);if(TRAT_ABERTA.has(s))o.ab++;else if(u.pend)o.tr++;if(u.cli==='DIFERENTE')o.dif++;if(!u.c_n)o.fc++;if(!o.reg&&u.c_regiao)o.reg=u.c_regiao}
   const tot={n:0,c:0,a:0,m:0,b:0,ok:0,inc:0,ab:0,dif:0,fc:0,tr:0};for(const o of E.values())for(const k in tot)tot[k]+=o[k];
   const pr=(tot.c+tot.a)/tot.n;
-  const L=[...E.values()].map(o=>{o.pend=o.c+o.a+o.m+o.b;o.taxa=(o.c+o.a)/o.n;o.conf=(o.n-o.inc)?o.ok/(o.n-o.inc):null;o.z=pr>0&&pr<1&&o.n>=20?(o.taxa-pr)/Math.sqrt(pr*(1-pr)/o.n):0;return o});
+  const L=[...E.values()].map(o=>{o.pend=o.c+o.a+o.m+o.b;o.grav=o.c*1e9+o.a*1e6+o.m*1e3+o.b;o.taxa=(o.c+o.a)/o.n;o.conf=(o.n-o.inc)?o.ok/(o.n-o.inc):null;o.z=pr>0&&pr<1&&o.n>=20?(o.taxa-pr)/Math.sqrt(pr*(1-pr)/o.n):0;return o});
   const k=EORD.c,s=EORD.asc?1:-1;L.sort((a,b)=>{const x=a[k],y=b[k];return (typeof x==='string'?x.localeCompare(y):(x??-1)-(y??-1))*s||b.c-a.c});
   const C=[['emp','Empreendimento'],['n','Unidades'],['c','Críticas'],['a','Altas'],['m','Médias'],['b','Baixas'],['taxa','% crít.+altas'],['conf','Conformidade'],['ab','Sem tratativa'],['tr','Tratadas'],['dif','Cliente dif.'],['fc','Fora do cadastro'],['pend','Distribuição']];
   const z=v=>v?fmt(v):'<span style="color:#C9C1C4">0</span>';
