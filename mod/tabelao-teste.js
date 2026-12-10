@@ -677,10 +677,10 @@ function ajuda(){abreMd('Como ler o Inventário','',`<div class="rg"><div>
 /* ------------------------------------------------ overview do inventário (PDF executivo, todas as unidades, sem vagas e lojas) */
 /* visão macro (só no overview, pedido do Pedro 10/12): se algum sistema confirma a venda, a unidade está vendida;
    o que fica de fora vira "a verificar". As telas do inventário continuam com os alertas detalhados. */
-const POSC=[['Vendida','#5C0A10','confirmada em pelo menos um sistema além do Anapro, ou venda recente no Anapro (abaixo)'],
- ['Em aprovação','#C98088','proposta em aprovação no Anapro, ainda sem venda no 118 nem processo no movfin'],['Disponível','#C41420','à venda no Anapro'],['Venda suspensa','#E9C6C9','venda suspensa no Anapro'],
- ['Permuta','#6B6065','unidade de permuta no Anapro'],['Fora de venda','#A99FA3','fora de venda no Anapro, sem cliente no 118 e no movfin'],['A verificar','#922F39','vendida só no Anapro há mais de '+VS_DIAS+' dias, ou unidade que não está no Anapro']];
-const VORI=[['V118','venda ativa no 118'],['VMOV','vendida ou em aprovação no Anapro, com processo no movfin (118 ainda não lançado)'],['VREC','vendida no Anapro há até '+VS_DIAS+' dias: prazo normal de lançamento no 118'],['VFV','fora de venda no Anapro, com cliente no 118 e no movfin']];
+const POSC=[['Vendida','#5C0A10','confirmada nos sistemas ou venda recente no Anapro'],
+ ['Em aprovação','#C98088','proposta em aprovação no Anapro, sem 118 nem movfin'],['Disponível','#C41420','à venda no Anapro'],['Venda suspensa','#E9C6C9','venda suspensa no Anapro'],
+ ['Permuta','#6B6065','unidade de permuta no Anapro'],['Fora de venda','#A99FA3','fora de venda no Anapro, sem cliente nos sistemas'],['A verificar','#922F39','vendida só no Anapro há +'+VS_DIAS+' dias, ou fora do Anapro']];
+const VORI=[['V118','venda ativa no 118','normal ou quitada'],['VMOV','Anapro + movfin','vendida ou em aprovação, com processo no movfin; 118 a lançar'],['VREC','venda recente no Anapro','até '+VS_DIAS+' dias: prazo normal de lançamento no 118'],['VFV','fora de venda com cliente','cliente no 118 e no movfin']];
 const movAtivo=u=>!!u.m_n&&u.m_situacao!=='DISTRATO';
 const vRecente=u=>{const a=u.dt.a;if(!a)return false;if(CORTE&&a>CORTE)return true;const d=dias(a);return d!==null&&d<=VS_DIAS};
 function posMac(u){const g=u.a_grupo||'',s=(u.a_status||'').trim().toUpperCase();
@@ -732,13 +732,13 @@ function htmlOverview(){
    <h3>Posição das unidades <span>visão macro: vale o que os sistemas confirmam</span></h3>
    <div class="stk">${POSC.filter(([k])=>pq(k)).map(([k,c])=>{const w=100*pq(k)/n;return `<i style="flex:${pq(k)};background:${c}">${w>=7?`<b>${fmt(pq(k))}</b> ${pc(pq(k),n)}`:''}</i>`}).join('')}</div>
    <table class="t pos"><thead><tr><th class="rot">Posição</th><th>Unidades<br><u>qtd · %</u></th><th class="l" style="width:30%"></th><th class="l">Critério</th></tr></thead><tbody>
-    ${POSC.map(([k,c,d])=>`<tr><th class="rot"><i class="dot" style="background:${c}"></i>${k}</th><td>${vq(pq(k),n,1)}</td><td class="l"><div class="br"><i style="width:${(100*pq(k)/lmax).toFixed(1)}%;background:${c}"></i></div></td><td class="l nt">${d}</td></tr>`+(k==='Vendida'?VORI.map(([o,t])=>`<tr class="sub"><th class="rot">· ${t.split(':')[0].split(',')[0]}</th><td>${vq(po(o),n,1)}</td><td></td><td class="l nt">${esc(t)}</td></tr>`).join(''):'')).join('')}
+    ${POSC.map(([k,c,d])=>`<tr><th class="rot"><i class="dot" style="background:${c}"></i>${k}</th><td>${vq(pq(k),n,1)}</td><td class="l"><div class="br"><i style="width:${(100*pq(k)/lmax).toFixed(1)}%;background:${c}"></i></div></td><td class="l nt">${d}</td></tr>`+(k==='Vendida'?VORI.map(([o,t,cr])=>`<tr class="sub"><th class="rot">· ${t}</th><td>${vq(po(o),n,1)}</td><td></td><td class="l nt">${esc(cr)}</td></tr>`).join(''):'')).join('')}
     <tr class="tot"><th class="rot">Total</th><td>${vq(n,n)}</td><td></td><td></td></tr></tbody></table>
    <div class="cols2"><div><h3>Onde está o estoque <span>10 empreendimentos com mais unidades à venda</span></h3>
     <table class="t"><thead><tr><th class="rot">Empreendimento</th><th>Estoque<br><u>qtd · % do estoque</u></th><th>Disponível</th><th>Suspensa</th><th>% das unid.<br><u>do empreend.</u></th></tr></thead><tbody>
     ${estE.slice(0,10).map(([e,q])=>{const F=A.filter(u=>u.emp===e);const d=F.filter(u=>posCom(u)==='Disponível').length;return `<tr><th class="rot">${esc(curtoEmp(e))}</th><td>${vq(q,est)}</td><td>${fmt(d)}</td><td>${fmt(q-d)}</td><td>${pc(q,totE.get(e))}</td></tr>`}).join('')}
     <tr class="tot"><th class="rot">10 maiores</th><td>${vq(estE.slice(0,10).reduce((a,b)=>a+b[1],0),est)}</td><td></td><td></td><td></td></tr></tbody></table></div>
-    <div class="leit"><b>Leitura.</b> ${pc(vend,n)} das unidades estão vendidas e ${pc(nOk,n,1)} estão coerentes entre Anapro, 118 e movfin. O estoque está em ${fmt(estE.length)} empreendimentos; os 10 maiores concentram ${pc(estE.slice(0,10).reduce((a,b)=>a+b[1],0),est)} dele. ${nProb?`Das ${fmt(nProb)} unidades com problema, o principal é "${esc(pTop[0].toLowerCase())}" (${fmt(pTop[1])}).`:'Nenhuma unidade com problema entre os sistemas.'}</div></div>`);
+    <div class="leit"><b>Leitura.</b> ${pc(vend,n)} das unidades estão vendidas e ${pc(nOk,n,1)} estão coerentes entre Anapro, 118 e movfin. O estoque está em ${fmt(estE.length)} empreendimentos; os 10 maiores concentram ${pc(estE.slice(0,10).reduce((a,b)=>a+b[1],0),est)} dele. ${nProb?`Das ${fmt(nProb)} unidades com problema, o principal é "${esc(pTop[0])}" (${fmt(pTop[1])}).`:'Nenhuma unidade com problema entre os sistemas.'}</div></div>`);
 
   /* 2 · carteira vendida */
   const V=A.filter(u=>posCom(u)==='Vendida'),nv=V.length,cef=V.filter(u=>tipoV(u)==='CEF').length,dir=V.filter(u=>tipoV(u)==='DIRETO').length;
@@ -782,7 +782,7 @@ function htmlOverview(){
   const PE=[...conta(A.filter(u=>PB.get(u)),u=>u.emp)].sort((a,b)=>b[1]-a[1]).slice(0,12);
   const nBaixo=A.filter(u=>!PB.get(u)&&u.al.length).length;
   folha('Conciliação Anapro × 118 × movfin','O que está errado',`
-   <div class="kpis k5">${kpi(pc(nOk,n,1),'',fmt(nOk)+' unidades sem problema','Coerentes')}${MACP.slice(0,4).map(p=>kpi(fmt(pb(p[0])),pc(pb(p[0]),n,1),esc(p[1].toLowerCase()),{DUP:'Duplicidade',VER:'Só no Anapro',DIV:'118 × movfin',CLI:'Comprador'}[p[0]],pb(p[0])>0&&p[0]==='DUP')).join('')}</div>
+   <div class="kpis k5">${kpi(pc(nOk,n,1),'',fmt(nOk)+' unidades sem problema','Coerentes')}${MACP.slice(0,4).map(p=>kpi(fmt(pb(p[0])),pc(pb(p[0]),n,1),esc(p[1]),{DUP:'Duplicidade',VER:'Só no Anapro',DIV:'118 × movfin',CLI:'Comprador'}[p[0]],pb(p[0])>0&&p[0]==='DUP')).join('')}</div>
    <h3>Problemas encontrados <span>cada unidade entra em um só, pela ordem da tabela</span></h3>
    <table class="t"><thead><tr><th class="rot">Problema</th><th>Unidades<br><u>qtd · %</u></th><th class="l">O que é</th><th class="l">O que fazer</th></tr></thead><tbody>
     ${MACP.map(p=>`<tr><th class="rot wrap">${esc(p[1])}</th><td>${vq(pb(p[0]),n,1)}</td><td class="l nt">${esc(p[2])}</td><td class="l nt">${esc(p[3])}</td></tr>`).join('')}
