@@ -6,12 +6,12 @@ RAIZ.innerHTML="\n<header class=\"hd\">\n  <button class=\"btn sec sm fbtn\" onc
 {const pr=RAIZ.querySelector('#prt');const v=document.getElementById('prt');if(v&&v!==pr)v.remove();document.body.appendChild(pr)}
 const TELAS={"ov": ["Visão geral"], "un": ["Unidades"], "em": ["Empreendimentos"]};
 const TB=window.TB={};
-const VERSAO='2.6.0';
+const VERSAO='2.7.0';
 const SB={url:'https://jspfqktrbimrarimpzgh.supabase.co',key:'sb_publishable_v5q-FJsZbsufq31dqi3zlA_ddzJQ_f-'};
 const $=s=>RAIZ.querySelector(s)||document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>Number(n||0).toLocaleString('pt-BR');
-const pc=(a,b,d=0)=>b?(100*a/b).toFixed(d).replace('.',',')+'%':'—';
+const pc=(a,b,d=0)=>{if(!b)return '—';const v=100*a/b,min=Math.pow(10,-d);return a>0&&v<min/2?'<'+String(min).replace('.',',')+'%':v.toFixed(d).replace('.',',')+'%'};
 const jsq=s=>esc(JSON.stringify(s));
 function toast(m,err){CTX.toast(String(m),!!err)}
 function load(on,t,s,p){$('#ld').classList.toggle('on',!!on);if(t)$('#ldt').textContent=t;$('#lds').textContent=s||'';$('#ldp').style.width=(p==null?0:p)+'%'}
@@ -30,8 +30,8 @@ const sesSalva=()=>{};
 let _ren=null;function sbRenova(){return _ren||(_ren=_sbRenova().finally(()=>_ren=null))}
 async function _sbRenova(){const j=await sbCall(SB.url+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:sbH(),body:JSON.stringify({refresh_token:SES.refresh})});SES.access=j.access_token;SES.refresh=j.refresh_token;sesSalva()}
 async function rpc(fn,args={}){return CTX.rpc(fn,args)}
-const msgErro=e=>/use_base_central/.test(e.message)?'As bases (118, movfin, Anapro e cadastro) agora sobem na Base Central (pdr-aqui.github.io/base-central).':/sem_permissao/.test(e.message)?'Seu login ainda não tem acesso ao Tabelão. Peça ao administrador.':/somente_admin/.test(e.message)?'Só o administrador pode fazer isso.':/somente_editor/.test(e.message)?'Seu acesso é só de consulta. Peça ao administrador o papel de editor para registrar tratativas.':/sem_login_supabase/.test(e.message)?'Esse e-mail não tem login no Supabase (Authentication → Users → Add user).':/nao_pode_rebaixar/.test(e.message)?'Você não pode tirar o seu próprio acesso de admin.':/visao_de_outra_pessoa/.test(e.message)?'Essa visão é de outra pessoa; salve uma cópia com outro nome.':/Invalid login|invalid_grant/i.test(e.message)?'E-mail ou senha incorretos.':/Failed to fetch|NetworkError/i.test(e.message)?'Sem conexão com o banco. Confira a internet e tente de novo.':/statement timeout|canceling statement/i.test(e.message)?'O banco demorou demais para responder. Tente de novo em instantes.':/Could not find the function/i.test(e.message)?'O banco ainda não tem esta função (atualização pendente).':e.message;
-function gate(m){load(false);RAIZ.innerHTML=`<div class="painel vazio" style="margin:24px">${esc(m||'Seu login ainda não tem acesso ao Tabelão. Peça a um administrador.')}</div>`}
+const msgErro=e=>/use_base_central/.test(e.message)?'As bases (118, movfin, Anapro e cadastro) agora sobem na Base Central (pdr-aqui.github.io/base-central).':/sem_permissao/.test(e.message)?'Seu login ainda não tem acesso ao Inventário. Peça ao administrador.':/somente_admin/.test(e.message)?'Só o administrador pode fazer isso.':/somente_editor/.test(e.message)?'Seu acesso é só de consulta. Peça ao administrador o papel de editor para registrar tratativas.':/sem_login_supabase/.test(e.message)?'Esse e-mail não tem login no Supabase (Authentication → Users → Add user).':/nao_pode_rebaixar/.test(e.message)?'Você não pode tirar o seu próprio acesso de admin.':/visao_de_outra_pessoa/.test(e.message)?'Essa visão é de outra pessoa; salve uma cópia com outro nome.':/Invalid login|invalid_grant/i.test(e.message)?'E-mail ou senha incorretos.':/Failed to fetch|NetworkError/i.test(e.message)?'Sem conexão com o banco. Confira a internet e tente de novo.':/statement timeout|canceling statement/i.test(e.message)?'O banco demorou demais para responder. Tente de novo em instantes.':/Could not find the function/i.test(e.message)?'O banco ainda não tem esta função (atualização pendente).':e.message;
+function gate(m){load(false);RAIZ.innerHTML=`<div class="painel vazio" style="margin:24px">${esc(m||'Seu login ainda não tem acesso ao Inventário. Peça a um administrador.')}</div>`}
 async function entra(){const em=$('#ge').value.trim(),se=$('#gs').value;if(!em||!se){$('#gm').textContent='Informe e-mail e senha.';return}
   $('#gg').disabled=true;$('#gm').textContent='';
   try{const j=await sbCall(SB.url+'/auth/v1/token?grant_type=password',{method:'POST',headers:sbH(),body:JSON.stringify({email:em,password:se})});
@@ -111,33 +111,53 @@ function posicao(un,tipo){const r={bloco:'',andar:'—',andarN:999,final:''};let
 const anoEntrega=s=>{const m=String(s||'').match(/(\d{4})/);return m?m[1]:'—'};
 
 /* ------------------------------------------------ alertas: o que significa e o que fazer */
-const NIV=['CRÍTICO','ALTO','MÉDIO','CONFORME','INCONCLUSIVO'];
-const ORD={'CRÍTICO':0,'ALTO':1,'MÉDIO':2,'CONFORME':3,'INCONCLUSIVO':4};
-const COR={'CRÍTICO':'var(--tb-crit)','ALTO':'var(--tb-alto)','MÉDIO':'var(--tb-med)','CONFORME':'var(--tb-ok)','INCONCLUSIVO':'var(--tb-neu)'};
-const CBG={'CRÍTICO':'var(--tb-crit-bg)','ALTO':'var(--tb-alto-bg)','MÉDIO':'var(--tb-med-bg)','CONFORME':'var(--tb-ok-bg)','INCONCLUSIVO':'var(--tb-neu-bg)'};
-const NIVTX={'CRÍTICO':'Críticas','ALTO':'Altas','MÉDIO':'Atenção','CONFORME':'Conformes','INCONCLUSIVO':'Inconclusivas'};
+const NIV=['CRÍTICO','ALTO','MÉDIO','BAIXO','CONFORME','ESTOQUE'];
+const ORD={'CRÍTICO':0,'ALTO':1,'MÉDIO':2,'BAIXO':3,'CONFORME':4,'ESTOQUE':5};
+const COR={'CRÍTICO':'var(--tb-crit)','ALTO':'var(--tb-alto)','MÉDIO':'var(--tb-med)','BAIXO':'var(--tb-baixo)','CONFORME':'var(--tb-ok)','ESTOQUE':'var(--tb-neu)'};
+const CBG={'CRÍTICO':'var(--tb-crit-bg)','ALTO':'var(--tb-alto-bg)','MÉDIO':'var(--tb-med-bg)','BAIXO':'var(--tb-baixo-bg)','CONFORME':'var(--tb-ok-bg)','ESTOQUE':'var(--tb-neu-bg)'};
+const NIVTX={'CRÍTICO':'Críticas','ALTO':'Altas','MÉDIO':'Médias','BAIXO':'Baixas','CONFORME':'Conformes','ESTOQUE':'Estoque'};
+/* o que cada nível quer dizer e o que fazer (cartões, filtro de gravidade, ficha e "Como ler") */
+const NIVD={'CRÍTICO':['Pode gerar venda em duplicidade ou venda sem unidade no Anapro.','Resolver primeiro.'],
+ 'ALTO':['Os sistemas contam histórias diferentes sobre a venda ou o repasse.','Resolver em seguida.'],
+ 'MÉDIO':['Comprador, cadastro ou processo desalinhado, sem risco imediato de venda dupla.','Corrigir na rotina.'],
+ 'BAIXO':['Atraso normal entre os sistemas ou status do Anapro desatualizado, sem risco comercial.','Acompanhar.'],
+ 'CONFORME':['Os sistemas batem.','Nada a fazer.'],
+ 'ESTOQUE':['Unidade sem venda: só existe no Anapro (ou só no cadastro), disponível, bloqueada ou permuta.','Nada a conferir.']};
+const VS_DIAS=15;   // venda aprovada no Anapro há até 15 dias sem venda no 118 = prazo normal de lançamento (BAIXO); depois disso, ALTO
+const pl=(n,a,b)=>fmt(n)+' '+(n===1?a:b);
 const AL={
- TD:['CRÍTICO','Travada no 118 e disponível no Anapro','A venda está ativa no 118, mas o Anapro ainda oferece a unidade: risco de vender a mesma unidade duas vezes.','Bloquear a unidade no Anapro ou, se a venda caiu, cancelar no 118.'],
- TF:['CRÍTICO','Travada no 118 e fora do Anapro','Há venda ativa no 118 para uma unidade que não aparece no Anapro (falta cadastro ou o nome do empreendimento/unidade é outro).','Conferir o nome; incluir a unidade no Anapro ou criar o de-para em Bases e acessos.'],
- VV:['CRÍTICO','Mais de uma venda vigente no 118','A mesma unidade tem duas ou mais vendas não canceladas no 118.','Cancelar no 118 a venda que não vale.'],
- TB:['ALTO','Travada no 118, bloqueada ou permuta no Anapro','O 118 tem venda ativa, mas o Anapro trata a unidade como bloqueada/permuta.','Alinhar o status do Anapro com a venda do 118.'],
- VS:['ALTO','Vendida no Anapro sem venda ativa no 118','O Anapro mostra a unidade vendida, mas o 118 não tem venda vigente.','Lançar a venda no 118 ou corrigir o status no Anapro.'],
- CF:['ALTO','Vendas canceladas no 118 e unidade fora do Anapro','A unidade existe no 118 (só com vendas canceladas) e não aparece no Anapro.','Conferir cadastro e de-para do empreendimento.'],
- RC:['ALTO','Repasse ativo no movfin com venda cancelada no 118','O movfin segue com o processo de repasse, mas a venda foi cancelada no 118.','Ver se faltou o distrato no movfin ou se o cancelamento no 118 está errado.'],
- DV:['ALTO','Distrato no movfin com a mesma venda vigente no 118','O movfin registrou distrato do contrato, mas a venda continua vigente no 118.','Cancelar a venda no 118 ou revisar o distrato.'],
- VC:['MÉDIO','Vendida no Anapro depois do corte do 118','A venda é posterior à data do relatório 118 carregado; tende a sumir com a próxima base.','Confirmar quando subir o 118 novo.'],
- TP:['MÉDIO','Travada no 118 e em aprovação no Anapro','O 118 já tem a venda, mas o Anapro ainda está em aprovação/negociação.','Concluir a venda no Anapro.'],
- VA:['MÉDIO','Última venda cancelada, venda anterior ainda ativa no 118','A venda mais recente (maior número) foi cancelada, mas uma venda anterior segue sem cancelamento: a unidade aparece liberada no 118.','Cancelar no 118 a venda antiga esquecida, ou reativar a correta.'],
- CD:['MÉDIO','Cliente diferente entre os sistemas','O comprador atual não é a mesma pessoa em pelo menos dois sistemas (nem por nome nem por CPF).','Descobrir quem é o comprador e corrigir o sistema desatualizado.'],
- NC:['MÉDIO','Mesmo nome, CPF diferente (118 × movfin)','O nome bate, mas o CPF do 118 é diferente do CPF do movfin.','Conferir o CPF correto no contrato.'],
- CS:['MÉDIO','Venda CEF vigente sem registro no movfin','Venda CEF ativa no 118 (fora da pré-venda) sem processo na movimentação financeira.','Abrir ou localizar o processo no movfin.']};
+ TD:['CRÍTICO','Venda ativa no 118 e unidade à venda no Anapro','O 118 tem venda ativa (normal ou quitada), mas o Anapro ainda oferece a unidade como disponível: risco de vender a mesma unidade duas vezes.','Bloquear a unidade no Anapro ou, se a venda caiu, cancelar no 118.'],
+ DP:['MÉDIO','Distrato em andamento no 118 e unidade já à venda no Anapro','A venda está em distrato pendente no 118 (ainda não cancelada) e o Anapro já liberou a unidade para venda.','Concluir o distrato no 118 antes de vender de novo.'],
+ TF:['CRÍTICO','Venda ativa no 118 e unidade fora do Anapro','O 118 tem venda ativa para uma unidade que não aparece no Anapro (falta a unidade ou o nome do empreendimento/unidade está escrito diferente).','Conferir o nome; incluir a unidade no Anapro ou criar o de-para em Bases e acessos.'],
+ VV:['CRÍTICO','Duas ou mais vendas ativas no 118','A mesma unidade tem duas ou mais vendas não canceladas no 118.','Cancelar no 118 a venda que não vale.'],
+ TM:['ALTO','Venda ativa no 118 em unidade de permuta no Anapro','O Anapro marca a unidade como permuta, mas o 118 tem venda ativa: confirmar se a unidade podia ser vendida.','Confirmar se a unidade saiu da permuta; ajustar o Anapro ou o 118.'],
+ VS:['ALTO','Vendida no Anapro há mais de '+VS_DIAS+' dias e sem venda ativa no 118','O Anapro aprovou a venda há mais de '+VS_DIAS+' dias e o 118 ainda não tem venda ativa (nenhuma venda ou só canceladas).','Lançar a venda no 118 ou corrigir o status no Anapro.'],
+ RC:['ALTO','Repasse ativo no movfin e venda cancelada no 118','O movfin segue com o processo de repasse, mas a venda foi cancelada no 118.','Ver se faltou o distrato no movfin ou se o cancelamento no 118 está errado.'],
+ DV:['ALTO','Distrato no movfin e venda ativa no 118','O movfin registrou o distrato do contrato, mas a mesma venda continua ativa no 118.','Cancelar a venda no 118 ou revisar o distrato.'],
+ CF:['MÉDIO','Só vendas canceladas no 118 e unidade fora do Anapro','A unidade existe no 118 (só com vendas canceladas) e não aparece no Anapro.','Conferir o cadastro e o de-para do empreendimento.'],
+ VA:['MÉDIO','Venda antiga ainda ativa no 118 depois de um cancelamento','A venda mais recente (maior número) foi cancelada, mas uma venda anterior segue sem cancelamento: a unidade aparece liberada no 118.','Cancelar no 118 a venda antiga esquecida, ou reativar a correta.'],
+ CD:['MÉDIO','Comprador diferente entre os sistemas','O comprador atual não é a mesma pessoa em pelo menos dois sistemas (nem pelo nome nem pelo CPF). O detalhe diz qual sistema está diferente.','Descobrir quem é o comprador e corrigir o sistema desatualizado.'],
+ NC:['MÉDIO','Mesmo nome e CPF diferente (118 × movfin)','O nome do comprador bate, mas o CPF do 118 é diferente do CPF do movfin.','Conferir o CPF correto no contrato.'],
+ CS:['MÉDIO','Venda CEF ativa no 118 sem processo no movfin','Venda CEF ativa no 118 (fora da pré-venda) sem processo na movimentação financeira.','Abrir ou localizar o processo no movfin.'],
+ VR:['BAIXO','Venda recente no Anapro ainda não lançada no 118','O Anapro aprovou a venda nos últimos '+VS_DIAS+' dias e o 118 ainda não tem venda ativa: costuma ser só o prazo de lançamento.','Acompanhar; passando de '+VS_DIAS+' dias, vira alerta alto.'],
+ VC:['BAIXO','Vendida no Anapro depois do corte do 118','A venda é posterior à data do relatório 118 carregado; tende a sumir com a próxima base.','Confirmar quando subir o 118 novo.'],
+ TB:['BAIXO','Venda ativa no 118 e unidade fora de venda ou bloqueada no Anapro','O 118 tem venda ativa e o Anapro marca a unidade como fora de venda, suspensa ou bloqueada. Não há risco de venda dupla; é o status do Anapro que está desatualizado.','Atualizar o status no Anapro.'],
+ TP:['BAIXO','Venda ativa no 118 e ainda em aprovação no Anapro','O 118 já tem a venda, mas o Anapro ainda está em aprovação ou negociação.','Concluir a venda no Anapro.']};
+/* nomes antigos (visões salvas, links e atalhos antigos) -> nomes novos */
+const ALIAS={'alerta':{'Travada no 118 e disponível no Anapro':[AL.TD[1],AL.DP[1]],'Travada no 118 e fora do Anapro':[AL.TF[1]],'Mais de uma venda vigente no 118':[AL.VV[1]],
+  'Travada no 118, bloqueada ou permuta no Anapro':[AL.TB[1],AL.TM[1]],'Vendida no Anapro sem venda ativa no 118':[AL.VS[1],AL.VR[1]],
+  'Vendas canceladas no 118 e unidade fora do Anapro':[AL.CF[1]],'Repasse ativo no movfin com venda cancelada no 118':[AL.RC[1]],
+  'Distrato no movfin com a mesma venda vigente no 118':[AL.DV[1]],'Travada no 118 e em aprovação no Anapro':[AL.TP[1]],
+  'Última venda cancelada, venda anterior ainda ativa no 118':[AL.VA[1]],'Cliente diferente entre os sistemas':[AL.CD[1]],
+  'Mesmo nome, CPF diferente (118 × movfin)':[AL.NC[1]],'Venda CEF vigente sem registro no movfin':[AL.CS[1]]},
+ 'crit':{'INCONCLUSIVO':['ESTOQUE']},'pres':{'':['Só no cadastro']}};
 const ALT=Object.fromEntries(Object.entries(AL).map(([k,v])=>[v[1],k]));
 
 /* ------------------------------------------------ derivação: cliente e alertas */
 const ANDN={};
 function deriva(r){
   const u={};COLS.forEach((c,i)=>u[c]=r[i]);for(const c of ['a_cliente','e_cliente','m_cliente','m_segundo'])if(u[c]&&/^[-–\s.]*$/.test(u[c]))u[c]=null;
-  u.ch=u.emp+' · '+u.un;u.pos=posicao(u.un,u.c_tipo);u.andar=u.pos.andar;u.blocoT=u.pos.bloco;u.final=u.pos.final;
+  u.ch=u.emp+' · '+u.un;if(!u.presenca)u.presenca='Só no cadastro';u.pos=posicao(u.un,u.c_tipo);u.andar=u.pos.andar;u.blocoT=u.pos.bloco;u.final=u.pos.final;
   u.tip=u.c_especial||u.c_tipologia||u.a_tipologia||'—';u.noCad=u.c_n?'Sim':'Não (fora do cadastro)';ANDN[u.andar]=u.pos.andarN;
   u.ag=u.a_grupo||'— sem Anapro';u.es=u.e_situacao||'— sem 118';u.ms=u.m_situacao||'— sem movfin';
   u.dt={e:iso(u.e_data_venda),a:iso(u.a_data_venda),m:iso(u.m_data_status)};
@@ -177,20 +197,24 @@ function deriva(r){
   u.cliNome=cE||cM||cA||u.e_cliente||u.m_cliente||u.a_cliente||'';
   // alertas: [nível, código, detalhe]
   const al=[],ad=(c,d)=>al.push([AL[c][0],c,d||'']);const g=u.a_grupo||'';const aDt=u.dt.a;
-  if(u.e_travada&&/DISPONÍVEL/.test(g))ad('TD');
+  if(u.e_travada&&/DISPONÍVEL/.test(g)){if(u.e_situacao==='DISTRATO PENDENTE')ad('DP',u.e_finalidade?'118: '+u.e_finalidade:'');else ad('TD')}
   if(u.e_travada&&!u.a_n)ad('TF');
   if((u.e_n_vig||0)>1)ad('VV',`${u.e_n_vig} vendas vigentes: ${u.e_vendas_vigentes||''}`);
-  if(u.e_travada&&/BLOQUEADA|PERMUTA/.test(g))ad('TB',`Anapro: ${u.a_status||''}`);
-  if(/VENDIDA/.test(g)&&!u.e_travada){if(aDt&&CORTE&&aDt>CORTE)ad('VC',`Venda no Anapro em ${dBR(aDt)}; corte do 118 em ${dBR(CORTE)}`);else ad('VS',u.e_n_reg?'O 118 só tem vendas canceladas':'Nenhuma venda no 118')}
+  if(u.e_travada&&/PERMUTA/.test(g))ad('TM',`Anapro: ${u.a_status||''}`);
+  else if(u.e_travada&&/BLOQUEADA/.test(g))ad('TB',`Anapro: ${u.a_status||''}`);
+  if(/VENDIDA/.test(g)&&!u.e_travada){const d=dias(aDt),q=(u.e_n_reg?'O 118 só tem vendas canceladas':'Nenhuma venda no 118')+(aDt?` · venda no Anapro em ${dBR(aDt)}${d!==null?` (há ${pl(d,'dia','dias')})`:''}`:'');
+    if(aDt&&CORTE&&aDt>CORTE)ad('VC',`Venda no Anapro em ${dBR(aDt)}; corte do 118 em ${dBR(CORTE)}`);else if(d!==null&&d<=VS_DIAS)ad('VR',q);else ad('VS',q)}
   if(u.e_n_reg&&!u.e_travada&&!u.a_n)ad('CF');
   if(u.m_situacao&&u.m_situacao!=='DISTRATO'&&u.e_n_reg&&!u.e_travada)ad('RC',`Movfin: ${u.m_situacao}${u.m_sintese?' · '+u.m_sintese:''}`);
   if(u.m_situacao==='DISTRATO'&&u.m_via_contrato&&/VENDA VIGENTE|QUITADA/.test(u.e_situacao||''))ad('DV');
   if(u.e_travada&&/EM PROCESSO/.test(g))ad('TP',`Anapro: ${u.a_status||''}`);
   if(!u.e_travada&&(u.e_n_vig||0)>0)ad('VA',u.e_vendas_vigentes?'Ainda ativa(s): '+u.e_vendas_vigentes:'');
-  if(u.cli==='DIFERENTE')ad('CD');
+  if(u.cli==='DIFERENTE'){const dif=k=>/^DIFERENTE|^CPF DIFERENTE$/.test(p[k]||''),SX={ae:['Anapro','118'],em:['118','movfin'],am:['Anapro','movfin']};
+    const ks=['ae','em','am'].filter(dif),cnt={};ks.forEach(k=>SX[k].forEach(x=>cnt[x]=(cnt[x]||0)+1));const fora=Object.keys(cnt).filter(x=>cnt[x]===ks.length);
+    ad('CD',ks.length>1&&fora.length===1?`O ${fora[0]} está diferente dos outros dois`:ks.map(k=>SX[k].join(' × ')).join(' · ')+' não batem')}
   if(u.e_travada&&u.e_situacao==='VENDA VIGENTE'&&u.e_tipo_venda==='CEF'&&!u.m_n&&u.e_status_escritura!=='PRE-VENDA')ad('CS');
   if(u.cli==='MESMO NOME, CPF DIFERENTE')ad('NC');
-  al.sort((a,b)=>ORD[a[0]]-ORD[b[0]]);u.al=al;u.crit=al.length?al[0][0]:(u.presenca==='Anapro'?'INCONCLUSIVO':'CONFORME');
+  al.sort((a,b)=>ORD[a[0]]-ORD[b[0]]);u.al=al;u.crit=al.length?al[0][0]:(u.presenca==='Anapro'||u.presenca==='Só no cadastro'?'ESTOQUE':'CONFORME');
   u.alTxt=al.map(a=>AL[a[1]][1]);u.alC=al.map(a=>a[1]);u.pend=al.length>0;
   u.txt=' '+ns([u.emp,u.un,u.un.replace(/-/g,''),u.a_cliente,u.e_cliente,u.m_cliente,u.m_segundo,u.e_num_venda,u.e_contrato,u.m_contrato_crm,u.m_contrato_fin,u.e_cpf,u.m_cpf].join(' '))+' ';
   return u}
@@ -208,34 +232,35 @@ const TRAT_ORD=['Pendente · sem tratativa','Corrigida, mas o alerta continua','
 const TRAT_COR={'Pendente · sem tratativa':'var(--tb-crit)','Corrigida, mas o alerta continua':'var(--tb-alto)','Em tratativa':'var(--tb-info)','Corrigida · aguardando nova base':'var(--tb-ok)','Falso positivo':'var(--tb-neu)','Aceito como está':'var(--tb-neu)','Resolvida (o alerta sumiu)':'var(--tb-ok)','Sem alerta':'#C9C1C4'};
 
 /* ------------------------------------------------ filtros */
-const GRUPOS=[['risco','Risco e tratativa',true],['cli','Cliente',true],['uni','Unidade e empreendimento',true],['ana','Anapro',false],['erp','ERP 118',false],['mov','Movimentação financeira',false]];
+const GRUPOS=[['risco','Gravidade e tratativa',true],['cli','Comprador',true],['uni','Unidade e empreendimento',true],['ana','Anapro (estoque comercial)',false],['erp','118 · UAU (vendas)',false],['mov','Movfin (repasse)',false]];
+/* [chave, nome, valor, grupo, ordem, cores, o que é] */
 const FAC=[
- ['crit','Criticidade',u=>u.crit,'risco',(a,b)=>ORD[a]-ORD[b],COR],
- ['trat','Tratativa',u=>tratSit(u),'risco',(a,b)=>TRAT_ORD.indexOf(a)-TRAT_ORD.indexOf(b),TRAT_COR],
- ['alerta','Alerta',u=>u.alTxt.length?u.alTxt:['(sem alerta)'],'risco',(a,b)=>(ORD[AL[ALT[a]]?.[0]]??9)-(ORD[AL[ALT[b]]?.[0]]??9)],
- ['cli','Mesmo cliente?',u=>u.cli,'cli'],
- ['emp','Empreendimento',u=>u.emp,'uni'],
- ['tip','Tipologia',u=>u.tip,'uni'],
- ['andar','Andar',u=>u.andar,'uni',(a,b)=>(ANDN[a]??999)-(ANDN[b]??999)],
- ['bloco','Bloco',u=>u.blocoT||'—','uni'],
- ['tu','Tipo de unidade',u=>u.c_tipo||'—','uni'],
- ['cat','Categoria de uso',u=>u.c_cat_uso||'—','uni'],
- ['reg','Região',u=>u.c_regiao||'—','uni'],
- ['cls','Classificação',u=>u.c_classif||'—','uni'],
- ['ent','Ano de entrega',u=>anoEntrega(u.c_entrega),'uni',(a,b)=>String(a).localeCompare(String(b))],
- ['cad','No cadastro de empreendimentos?',u=>u.noCad,'uni'],
- ['pres','Presença nos sistemas',u=>u.presenca,'uni'],
- ['ag','Status Anapro',u=>u.ag,'ana'],
- ['as','Status Anapro (original)',u=>u.a_status||'— sem Anapro','ana'],
- ['sv','Status da venda 118 (Normal/Quitado/Cancelada)',u=>u.e_status_venda||'— sem 118','erp'],
- ['es','Situação 118',u=>u.es,'erp'],
- ['ef','Finalidade 118',u=>u.e_finalidade||'—','erp'],
- ['ee','Status escritura 118',u=>u.e_status_escritura||'—','erp'],
- ['tv','Tipo de venda 118',u=>u.e_tipo_venda||'—','erp'],
- ['car','Carteira 118',u=>u.e_carteira||'—','erp'],
- ['ms','Situação movfin',u=>u.ms,'mov'],
- ['mf','Fase movfin',u=>u.m_fase||'—','mov'],
- ['mt','Síntese movfin',u=>u.m_sintese||'—','mov'],
+ ['crit','Gravidade',u=>u.crit,'risco',(a,b)=>ORD[a]-ORD[b],COR,'O nível do alerta mais grave da unidade. Crítico e alto primeiro; estoque é unidade sem venda, nada a conferir.'],
+ ['trat','Andamento da tratativa',u=>tratSit(u),'risco',(a,b)=>TRAT_ORD.indexOf(a)-TRAT_ORD.indexOf(b),TRAT_COR,'O que a equipe já fez com o alerta, registrado na ficha da unidade. "Pendente" = ninguém registrou nada ainda.'],
+ ['alerta','Tipo de alerta',u=>u.alTxt.length?u.alTxt:['(sem alerta)'],'risco',(a,b)=>(ORD[AL[ALT[a]]?.[0]]??9)-(ORD[AL[ALT[b]]?.[0]]??9),null,'Qual divergência entre os sistemas foi encontrada, do mais grave ao mais leve. Uma unidade pode ter mais de um.'],
+ ['cli','O comprador é o mesmo nos sistemas?',u=>u.cli,'cli',null,null,'Compara o comprador atual no Anapro, no 118 e no movfin, pelo nome, pelo CPF e pelo 2º comprador. "Um sistema só" e "sem cliente atual" não têm o que comparar.'],
+ ['emp','Empreendimento',u=>u.emp,'uni',null,null,'Nome do empreendimento como está no Anapro (o 118 e o movfin entram pelo de-para).'],
+ ['tip','Tipologia',u=>u.tip,'uni',null,null,'Do cadastro de empreendimentos (especial ou planta); sem cadastro, a do Anapro.'],
+ ['andar','Andar',u=>u.andar,'uni',(a,b)=>(ANDN[a]??999)-(ANDN[b]??999),null,'Tirado do código da unidade (ex.: 1-0314 = bloco 1, 3º andar, final 14).'],
+ ['bloco','Bloco',u=>u.blocoT||'—','uni',null,null,'Tirado do código da unidade, antes do traço.'],
+ ['tu','Tipo de unidade',u=>u.c_tipo||'—','uni',null,null,'Apartamento, vaga, loja… pelo cadastro de empreendimentos.'],
+ ['cat','Categoria de uso',u=>u.c_cat_uso||'—','uni',null,null,'Destinação no cadastro de empreendimentos (HIS, HMP, R2V…).'],
+ ['reg','Região',u=>u.c_regiao||'—','uni',null,null,'Região do empreendimento no cadastro.'],
+ ['cls','Classificação',u=>u.c_classif||'—','uni',null,null,'Classificação do empreendimento no cadastro.'],
+ ['ent','Ano de entrega',u=>anoEntrega(u.c_entrega),'uni',(a,b)=>String(a).localeCompare(String(b)),null,'Ano da data de entrega no cadastro de empreendimentos.'],
+ ['cad','Está no cadastro de empreendimentos?',u=>u.noCad,'uni',null,null,'Se a unidade existe no cadastro de empreendimentos (de onde vêm tipologia, região, entrega e valor de tabela).'],
+ ['pres','Em quais sistemas aparece',u=>u.presenca,'uni',null,null,'Em quais bases a unidade foi encontrada. "Anapro" sozinho, sem venda, é estoque; "só no cadastro" não aparece em nenhuma das três bases.'],
+ ['ag','Status no Anapro (agrupado)',u=>u.ag,'ana',null,null,'O status do Anapro em 5 grupos: disponível, em processo (aprovação/negociação), vendida, bloqueada e permuta.'],
+ ['as','Status no Anapro (como está lá)',u=>u.a_status||'— sem Anapro','ana',null,null,'O status exatamente como vem do Anapro, sem agrupar.'],
+ ['sv','Status da venda no 118',u=>u.e_status_venda||'— sem 118','erp',null,null,'Status da venda vigente no 118: Normal, Quitado ou Cancelada. Normal e Quitado = venda ativa.'],
+ ['es','Situação da unidade no 118',u=>u.es,'erp',null,null,'Resumo de todas as vendas da unidade no 118: venda vigente, quitada, distrato pendente, retomada ou liberada (só vendas canceladas).'],
+ ['ef','Finalidade no 118',u=>u.e_finalidade||'—','erp',null,null,'Campo Finalidade da venda no 118 (ex.: venda aprovada, repasse futuro).'],
+ ['ee','Status da escritura no 118',u=>u.e_status_escritura||'—','erp',null,null,'Campo Status escritura no 118 (pré-venda, a repassar, repasse futuro…).'],
+ ['tv','Tipo de venda no 118',u=>u.e_tipo_venda||'—','erp',null,null,'CEF (financiamento Caixa), direta etc.'],
+ ['car','Carteira no 118',u=>u.e_carteira||'—','erp',null,null,'Carteira da venda no 118.'],
+ ['ms','Etapa do repasse (movfin, agrupada)',u=>u.ms,'mov',null,null,'A fase do movfin em grupos: negociação, demanda futura, em repasse, assinado/cartório, finalizado, venda direta, distrato.'],
+ ['mf','Fase no movfin',u=>u.m_fase||'—','mov',null,null,'A fase exatamente como vem do movfin.'],
+ ['mt','Síntese no movfin',u=>u.m_sintese||'—','mov',null,null,'A síntese (detalhe da fase) como vem do movfin.'],
 ];
 const FI=Object.fromEntries(FAC.map((f,i)=>[f[0],i]));const TI=FI.trat;
 const SEL={};let Q='',QTXT='',PER={ref:'e',de:'',ate:''},ORDEM={c:'crit',asc:true},TAB='ov';
@@ -262,11 +287,11 @@ function ordena(){const c=ORDEM.c,s=ORDEM.asc?1:-1;const key={emp:u=>u.emp+'|'+u
 function facetas(){presetsUI();const h=[GFECH.size>=GRUPOS.length?'':'<div class="fdica">Abra um filtro e <b>clique nos itens</b> para mostrar só eles. Pode marcar vários. O número ao lado é quantas unidades têm aquele item.</div>'];
   for(const [g,gt] of GRUPOS){const fs=FAC.filter(f=>f[3]===g);const nsel=fs.filter(f=>SEL[f[0]]&&SEL[f[0]].size).length;
     h.push(`<div class="grp ${GFECH.has(g)?'fech':''}"><h2 onclick="TB.togGrp('${g}')">${gt}${nsel?`<span class="n">${nsel}</span>`:''}</h2>`);
-    for(const [k,t,,,ord,cor] of fs){const s=SEL[k]||new Set();const on=FOPEN.has(k)&&!GFECH.has(g);
-      h.push(`<div class="fac ${on?'on':''} ${s.size?'tem':''}" data-k="${k}"><h4 onclick="TB.togFac('${k}')"><span>${t}</span>${s.size?`<span class="s">${s.size} marcado${s.size>1?'s':''}</span>`:''}<i>${on?'▴':'▾'}</i></h4>`);
+    for(const [k,t,,,ord,cor,desc] of fs){const s=SEL[k]||new Set();const on=FOPEN.has(k)&&!GFECH.has(g);
+      h.push(`<div class="fac ${on?'on':''} ${s.size?'tem':''}" data-k="${k}"><h4 onclick="TB.togFac('${k}')" title="${esc(desc||'')}"><span>${t}</span>${s.size?`<span class="s">${s.size} marcado${s.size>1?'s':''}</span>`:''}<i>${on?'▴':'▾'}</i></h4>`);
       if(on){const cont=CNT[FI[k]];const L=[...valoresFac(k)].sort(ord||((a,b)=>(cont.get(b)||0)-(cont.get(a)||0)||String(a).localeCompare(b)));
-        h.push(`<div class="bx">${L.length>12?`<input class="fsr" placeholder="procurar nesta lista…" oninput="TB.fFac(this)">`:''}
-        <div class="ops">${L.map(v=>`<div class="op ${s.has(v)?'on':''} ${cont.get(v)?'':'z'}" data-k="${k}" data-v="${esc(v)}" onclick="TB.marca(this)"${cor&&cor[v]?` style="--c:${cor[v]}"`:''}><span class="bl"></span><span class="l" title="${esc(v)}">${esc(v)}</span><span class="n">${fmt(cont.get(v)||0)}</span></div>`).join('')}</div>
+        h.push(`<div class="bx">${desc?`<p class="fdesc">${esc(desc)}</p>`:''}${L.length>12?`<input class="fsr" placeholder="procurar nesta lista…" oninput="TB.fFac(this)">`:''}
+        <div class="ops">${L.map(v=>`<div class="op ${s.has(v)?'on':''} ${cont.get(v)?'':'z'}" data-k="${k}" data-v="${esc(v)}" onclick="TB.marca(this)"${cor&&cor[v]?` style="--c:${cor[v]}"`:''}><span class="bl"></span><span class="l" title="${esc(k==='crit'&&NIVD[v]?v+': '+NIVD[v].join(' '):k==='alerta'&&ALT[v]?AL[ALT[v]][2]:v)}">${esc(v)}</span><span class="n">${fmt(cont.get(v)||0)}</span></div>`).join('')}</div>
         <div class="fbt">${s.size?`<a onclick="TB.limpaFac('${k}')">✕ desmarcar tudo</a><a onclick="TB.invFac('${k}')" title="Mostra todas as opções, menos as marcadas">⇄ trocar: todos menos estes</a>`:`<a onclick="TB.todosFac('${k}')">marcar todos</a>`}</div></div>`)}
       h.push('</div>')}
     h.push('</div>')}
@@ -300,31 +325,33 @@ function chips(){const h=[];for(const [k,t] of FAC){const s=SEL[k];if(!s||!s.siz
 
 /* ------------------------------------------------ estado, visões salvas e link */
 const estado=()=>({s:Object.fromEntries(Object.entries(SEL).filter(([,v])=>v.size).map(([k,v])=>[k,[...v]])),q:QTXT||'',p:PER.de||PER.ate?PER:null,o:ORDEM});
-function aplicaEstado(e){for(const k in SEL)delete SEL[k];for(const [k,v] of Object.entries(e.s||{}))if(FI[k]!==undefined&&v.length){SEL[k]=new Set(v);FOPEN.add(k);GFECH.delete(FAC[FI[k]][3])}
+function aplicaEstado(e){for(const k in SEL)delete SEL[k];for(let [k,v] of Object.entries(e.s||{}))if(FI[k]!==undefined&&v.length){if(ALIAS[k])v=[...new Set(v.flatMap(x=>ALIAS[k][x]||[x]))];SEL[k]=new Set(v);FOPEN.add(k);GFECH.delete(FAC[FI[k]][3])}
   QTXT=e.q||'';$('#q').value=QTXT;Q=QTXT?[...new Set(ns(QTXT.replace(/[.\-\/](?=\d)/g,'')).split(' ').filter(Boolean))]:'';
   PER=e.p?{...e.p}:{ref:PER.ref,de:'',ate:''};if(e.o)ORDEM={...e.o}}
 function salvaEstado(){try{localStorage.setItem('tab_estado',JSON.stringify({...estado(),t:TAB,v:VATUAL,vid:VID,vs:VSNAP}))}catch(e){}}
 const PRONTAS=[
  ['Pendências abertas (sem tratativa)',{s:{trat:['Pendente · sem tratativa','Corrigida, mas o alerta continua']},o:{c:'crit',asc:true}}],
+ ['Críticas e altas',{s:{crit:['CRÍTICO','ALTO']},o:{c:'crit',asc:true}}],
  ['Risco de venda em duplicidade',{s:{alerta:[AL.TD[1],AL.VV[1]]},o:{c:'emp',asc:true}}],
- ['Travadas no 118 e fora do Anapro',{s:{alerta:[AL.TF[1]]},o:{c:'emp',asc:true}}],
- ['Vendidas no Anapro sem venda no 118',{s:{alerta:[AL.VS[1],AL.VC[1]]},o:{c:'emp',asc:true}}],
- ['Cliente divergente',{s:{cli:['DIFERENTE','MESMO NOME, CPF DIFERENTE']},o:{c:'emp',asc:true}}],
+ ['Venda ativa no 118 e fora do Anapro',{s:{alerta:[AL.TF[1]]},o:{c:'emp',asc:true}}],
+ ['Vendidas no Anapro sem venda no 118',{s:{alerta:[AL.VS[1],AL.VR[1],AL.VC[1]]},o:{c:'emp',asc:true}}],
+ ['Comprador diferente',{s:{cli:['DIFERENTE','MESMO NOME, CPF DIFERENTE']},o:{c:'emp',asc:true}}],
  ['Em tratativa',{s:{trat:['Em tratativa']},o:{c:'crit',asc:true}}],
  ['Tudo (sem filtro)',{s:{},o:{c:'crit',asc:true}}]];
 let VIS=[],VATUAL=null,VID=null,VSNAP=null;
 /* atalhos no topo da lateral (pedido do Pedro, 25/11): um clique aplica, outro clique tira */
-const VEND_118=['VENDA VIGENTE','QUITADA','DISTRATO PENDENTE','RETOMADA'],LIVRE_118=['— sem 118','LIBERADA (só vendas canceladas)','LIBERADA (venda mais recente cancelada)'];
+const VEND_118=['VENDA VIGENTE','QUITADA','RETOMADA'],   /* distrato pendente fica de fora: a unidade está sendo liberada (alerta médio) */
+ LIVRE_118=['— sem 118','LIBERADA (só vendas canceladas)','LIBERADA (venda mais recente cancelada)'];
 const PRESETS=[
- ['Disponível no Anapro e vendida no UAU (118)',{ag:['DISPONÍVEL'],es:VEND_118}],
- ['Vendida no Anapro e disponível no UAU (118)',{ag:['VENDIDA'],es:LIVRE_118}],
- ['Cliente diferente entre os sistemas',{cli:['DIFERENTE','MESMO NOME, CPF DIFERENTE']}]];
+ ['Disponível no Anapro e vendida no 118',{ag:['DISPONÍVEL'],es:VEND_118},'Risco de venda dupla: o Anapro oferece uma unidade que o 118 já vendeu.'],
+ ['Vendida no Anapro e livre no 118',{ag:['VENDIDA'],es:LIVRE_118},'O Anapro vendeu e o 118 ainda não tem venda ativa. A maioria é venda recente aguardando lançamento.'],
+ ['Comprador diferente entre os sistemas',{cli:['DIFERENTE','MESMO NOME, CPF DIFERENTE']},'O comprador não é a mesma pessoa (nome e CPF) em pelo menos dois sistemas.']];
 const presetOn=s=>{const k=Object.keys(SEL);return k.length===Object.keys(s).length&&k.every(x=>s[x]&&s[x].length===SEL[x].size&&s[x].every(v=>SEL[x].has(v)))};
 function presetConta(s){const ks=Object.keys(s).map(k=>[FI[k],new Set(s[k])]);let n=0;for(const u of U)if(ks.every(([i,st])=>casa(u.fv[i],st)))n++;return n}
 let PREN=null,PREV=null;
 function presetsUI(){const el=$('#pre');if(!el)return;if(!U.length){el.innerHTML='';return}
   if(PREV!==U){PREN=PRESETS.map(p=>presetConta(p[1]));PREV=U}
-  el.innerHTML='<b>Atalhos</b>'+PRESETS.map((p,i)=>`<button class="${presetOn(p[1])?'on':''}" onclick="TB.aplicaPreset(${i})" title="${presetOn(p[1])?'Clique de novo para tirar o filtro':'Mostrar só estas unidades'}"><span class="nm">${i+1}</span><span class="t">${esc(p[0])}</span><span class="q">${fmt(PREN[i])}</span></button>`).join('')}
+  el.innerHTML='<b>Atalhos</b>'+PRESETS.map((p,i)=>`<button class="${presetOn(p[1])?'on':''}" onclick="TB.aplicaPreset(${i})" title="${esc((p[2]?p[2]+' ':'')+(presetOn(p[1])?'Clique de novo para tirar o filtro.':'Clique para mostrar só estas unidades.'))}"><span class="nm">${i+1}</span><span class="t">${esc(p[0])}</span><span class="q">${fmt(PREN[i])}</span></button>`).join('')}
 function aplicaPreset(i){const s=PRESETS[i][1];if(presetOn(s)){limpa();return}
   for(const k in SEL)delete SEL[k];SELD=null;QD=null;for(const k in s){SEL[k]=new Set(s[k])}VATUAL=PRESETS[i][0];VID=null;VSNAP=null;
   if(TAB==='ov')aba('un',true);tudo();vsUI()}
@@ -341,7 +368,7 @@ function salvarVisao(){const v=VID&&VID[0]==='v'?VIS.find(x=>'v'+x.id===VID&&x.m
   abreMd('Salvar visão',`<button class="btn" onclick="TB.confirmaVisao(null)">Salvar nova</button>${v?` <button class="btn sec" onclick="TB.confirmaVisao(${v.id})">Atualizar "${esc(v.nome)}"</button>`:''}`,
    `<p class="note" style="margin:0">Guarda os filtros, o período, a busca e a ordem da tabela. Fica no seu login e abre em qualquer computador.</p>
     <label class="fl">Nome da visão<input type="text" id="vnome" value="${esc(v?v.nome:'')}" placeholder="ex.: Críticas da Zona Leste"></label>
-    <label class="ck2"><input type="checkbox" id="vpad" ${v&&v.padrao?'checked':''}>Abrir o Tabelão sempre nesta visão (padrão)</label>
+    <label class="ck2"><input type="checkbox" id="vpad" ${v&&v.padrao?'checked':''}>Abrir o Inventário sempre nesta visão (padrão)</label>
     <label class="ck2"><input type="checkbox" id="vcomp" ${v&&v.compartilhada?'checked':''}>Compartilhar com o time (os outros veem, só você edita)</label>
     <label class="ck2"><input type="checkbox" id="vaba" checked>Lembrar a aba atual (${{ov:'Visão geral',un:'Unidades',em:'Empreendimentos'}[TAB]})</label>`,true);setTimeout(()=>$('#vnome').focus(),50)}
 async function confirmaVisao(id){const nome=$('#vnome').value.trim();if(!nome)return toast('Dê um nome para a visão',1);
@@ -351,7 +378,7 @@ async function confirmaVisao(id){const nome=$('#vnome').value.trim();if(!nome)re
 function gerenciaVisao(){const v=VIS.find(x=>'v'+x.id===VID&&x.minha);if(!v)return;
   abreMd('Visão "'+v.nome+'"',`<button class="btn sec" onclick="TB.apagaVisao(${v.id})" style="color:var(--tb-crit)">Apagar</button>`,
    `<p class="note" style="margin:0 0 6px">Para mudar os filtros desta visão, ajuste o que quiser e use <b>Salvar a atual → Atualizar</b>.</p>
-    <label class="ck2"><input type="checkbox" ${v.padrao?'checked':''} onchange="TB.flagVisao(${v.id},'padrao',this.checked)">Abrir o Tabelão sempre nesta visão (padrão)</label>
+    <label class="ck2"><input type="checkbox" ${v.padrao?'checked':''} onchange="TB.flagVisao(${v.id},'padrao',this.checked)">Abrir o Inventário sempre nesta visão (padrão)</label>
     <label class="ck2"><input type="checkbox" ${v.compartilhada?'checked':''} onchange="TB.flagVisao(${v.id},'compartilhada',this.checked)">Compartilhar com o time</label>`,true)}
 async function flagVisao(id,c,val){const v=VIS.find(x=>x.id===id);const o={padrao:v.padrao,compartilhada:v.compartilhada,[c]:val};
   try{await rpc('tab_visao_salvar',{p_id:id,p_nome:v.nome,p_filtros:null,p_padrao:o.padrao,p_compartilhada:o.compartilhada});await carregaVisoes();toast('Visão atualizada')}catch(e){toast(esc(msgErro(e)),1)}}
@@ -377,25 +404,25 @@ function spark(ser){if(!ser||ser.length<2)return '';const W=260,H=46,P=4;const v
   const x=i=>P+(W-2*P)*i/(ser.length-1),y=v=>H-P-(H-2*P)*(v-mn)/((mx-mn)||1);
   return `<svg class="spark" width="100%" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="height:${H}px"><polyline fill="none" stroke="var(--tb-crit)" stroke-width="1.2" stroke-dasharray="3 3" points="${ser.map((s,i)=>x(i)+','+y(s.v)).join(' ')}"/>${ser.map((s,i)=>`<circle cx="${x(i)}" cy="${y(s.v)}" r="2.4" fill="#fff" stroke="var(--tb-crit)" stroke-width="1.2"><title>${esc(s.l)}: ${fmt(s.v)}</title></circle>`).join('')}</svg>`}
 function visao(){const el=$('#ov'),n=F.length;
-  if(!U.length){el.innerHTML='<div class="vz"><h4>O tabelão ainda não tem dados</h4><p>O administrador precisa subir as bases em Bases e acessos.</p></div>';return}
+  if(!U.length){el.innerHTML='<div class="vz"><h4>O inventário ainda não tem dados</h4><p>O administrador precisa subir as bases em Bases e acessos.</p></div>';return}
   if(!n){el.innerHTML='<div class="vz"><h4>Nenhuma unidade nesta seleção</h4><p>Os filtros ativos não deixam nenhuma unidade. Tire algum filtro ou limpe todos.</p><button class="btn" onclick="TB.limpa()">Limpar filtros</button></div>';return}
-  const L=contaNiv(F),pend=L['CRÍTICO']+L['ALTO']+L['MÉDIO'],base=n-L.INCONCLUSIVO,filtrado=F.length!==U.length;
+  const L=contaNiv(F),pend=L['CRÍTICO']+L['ALTO']+L['MÉDIO']+L.BAIXO,base=n-L.ESTOQUE,filtrado=F.length!==U.length;
   const ac=new Map();for(const u of F)for(const a of u.al)ac.set(a[1],(ac.get(a[1])||0)+1);
   const alL=[...ac].sort((a,b)=>ORD[AL[a[0]][0]]-ORD[AL[b[0]][0]]||b[1]-a[1]);
   const td=ac.get('TD')||0,tf=ac.get('TF')||0,vv=ac.get('VV')||0;
   // frase de situação: só fatos dos dados
   const fr=[];fr.push(`<b>${fmt(n)}</b> unidades ${filtrado?'na seleção':'conciliadas entre Anapro, 118 e movfin'}.`);
-  if(L['CRÍTICO']){const p=[];if(td)p.push(`<b>${fmt(td)}</b> travadas no 118 e ainda à venda no Anapro`);if(tf)p.push(`<b>${fmt(tf)}</b> travadas no 118 sem a unidade no Anapro`);if(vv)p.push(`<b>${fmt(vv)}</b> com mais de uma venda vigente no 118`);
-    fr.push(`<span class="r"><b>${fmt(L['CRÍTICO'])}</b> críticas (${pc(L['CRÍTICO'],n,1)})</span>${p.length?': '+p.join(', ')+'.':'.'}`)}
+  if(L['CRÍTICO']){const p=[];if(td)p.push(`<b>${pl(td,'unidade','unidades')}</b> com venda ativa no 118 e ainda à venda no Anapro`);if(tf)p.push(`<b>${pl(tf,'unidade','unidades')}</b> com venda ativa no 118 e fora do Anapro`);if(vv)p.push(`<b>${pl(vv,'unidade','unidades')}</b> com mais de uma venda ativa no 118`);
+    fr.push(`<span class="r"><b>${pl(L['CRÍTICO'],'crítica','críticas')}</b> (${pc(L['CRÍTICO'],n,1)})</span>${p.length?': '+p.join(', ')+'.':'.'}`)}
   else fr.push('<span class="g">Nenhuma unidade crítica.</span>');
-  if(L.ALTO||L['MÉDIO'])fr.push(`Outras <b>${fmt(L.ALTO)}</b> altas e <b>${fmt(L['MÉDIO'])}</b> de atenção.`);
+  if(L.ALTO||L['MÉDIO']||L.BAIXO)fr.push(`${L['CRÍTICO']?'Além disso, ':'São '}<b>${pl(L.ALTO,'alta','altas')}</b>, <b>${pl(L['MÉDIO'],'média','médias')}</b> e <b>${pl(L.BAIXO,'baixa','baixas')}</b> (atraso normal ou status do Anapro desatualizado).`);
   const abertas=F.filter(u=>TRAT_ABERTA.has(tratSit(u))),abC=abertas.filter(u=>u.crit==='CRÍTICO').length;
-  if(pend)fr.push(TRAT.size?`<b>${fmt(abertas.length)}</b> pendências ainda sem tratativa${abC?` (${fmt(abC)} críticas)`:''}.`:'Nenhuma pendência tem tratativa registrada ainda: abra uma unidade e marque o que foi feito.');
+  if(pend)fr.push(TRAT.size?`<b>${pl(abertas.length,'pendência','pendências')}</b> ainda sem tratativa${abC?` (${pl(abC,'crítica','críticas')})`:''}.`:'Nenhuma pendência tem tratativa registrada ainda: abra uma unidade e marque o que foi feito.');
   // deltas com a atualização anterior (só sem filtros, para não comparar coisas diferentes)
   const ant=HIST&&HIST.anterior,antR=ant&&HIST.serie.find(s=>s.versao===ant.versao);
-  const dl=nv=>{if(filtrado||!antR||!antR.resumo||!antR.resumo.niveis)return '';const d=L[nv]-(antR.resumo.niveis[nv]||0);if(!d)return 'igual à atualização anterior';
+  const dl=nv=>{if(filtrado||!antR||!antR.resumo||!antR.resumo.niveis||(ant.app&&ant.app!==VERSAO))return '';const d=L[nv]-(antR.resumo.niveis[nv]||0);if(!d)return 'igual à atualização anterior';
     const ruim=nv==='CONFORME'?d<0:d>0;return `<span class="${ruim?'up':'dn'}">${d>0?'+':''}${fmt(d)}</span> desde ${esc(ant.em.slice(0,10))}`};
-  const kc=nv=>`<div class="kc" style="--c:${COR[nv]}" onclick="TB.setFiltro('crit','${nv}','un')" title="ver estas unidades"><div class="l"><span class="lv ${nv}"></span>${NIVTX[nv]}</div><div class="v">${fmt(L[nv])}<small>${pc(L[nv],n,1)}</small></div><div class="d">${dl(nv)||({'CRÍTICO':'risco de venda dupla ou cadastro faltando','ALTO':'sistemas contando histórias diferentes','MÉDIO':'conferir; pode se resolver sozinho','CONFORME':'os sistemas batem','INCONCLUSIVO':'só no Anapro, sem venda para conferir'}[nv])}</div></div>`;
+  const kc=nv=>`<div class="kc" style="--c:${COR[nv]}" onclick="TB.setFiltro('crit','${nv}','un')" title="${esc(NIVD[nv].join(' '))} Clique para ver as unidades."><div class="l"><span class="lv ${nv}"></span>${NIVTX[nv]}</div><div class="v">${fmt(L[nv])}<small>${pc(L[nv],n,1)}</small></div><div class="d">${dl(nv)||esc(NIVD[nv][1])}</div></div>`;
   // concentração por empreendimento
   const E=new Map();for(const u of F){let o=E.get(u.emp);if(!o)E.set(u.emp,o={emp:u.emp,n:0,c:0,a:0,m:0,ok:0});o.n++;if(u.crit==='CRÍTICO')o.c++;else if(u.crit==='ALTO')o.a++;else if(u.crit==='MÉDIO')o.m++;else if(u.crit==='CONFORME')o.ok++}
   const pr=(L['CRÍTICO']+L.ALTO)/n;
@@ -412,7 +439,7 @@ function visao(){const el=$('#ov'),n=F.length;
   // tratativas
   const TC={};for(const u of F){const s=tratSit(u);TC[s]=(TC[s]||0)+1}
   // bases
-  const bases=[['anapro','Anapro'],['erp118','ERP 118'],['movfin','Movimentação financeira'],['cadastro','Cadastro de empreendimentos']].map(([f,t])=>{const c=(INFO.cargas||[]).find(x=>x.fonte===f&&x.status==='ativa');const d=c?dias(c.em):null;return {t,c,d}});
+  const bases=[['anapro','Anapro'],['erp118','118 · UAU'],['movfin','Movfin'],['cadastro','Cadastro de empreendimentos']].map(([f,t])=>{const c=(INFO.cargas||[]).find(x=>x.fonte===f&&x.status==='ativa');const d=c?dias(c.em):null;return {t,c,d}});
   const velhas=bases.filter(b=>b.d===null||b.d>7);
   // cliente
   const CC=new Map();for(const u of comp)CC.set(u.cli,(CC.get(u.cli)||0)+1);
@@ -420,8 +447,8 @@ function visao(){const el=$('#ov'),n=F.length;
   // desde a última atualização
   let desde;
   if(!ant)desde=`<div class="si"><div class="ic i">i</div><div class="tx">O histórico começou em ${esc((HIST&&HIST.serie[0]&&HIST.serie[0].em.slice(0,10))||dBR(isoD(HOJE)))}.<small>A comparação aparece a partir da próxima vez que as bases forem atualizadas.</small></div></div>`;
-  else{const P=ant.niveis||{},K={C:'CRÍTICO',A:'ALTO',M:'MÉDIO'};let novas=0,piores=0,melhores=0,resol=0;const sev=x=>x==='C'?3:x==='A'?2:x==='M'?1:0;
-    for(const u of F){const a=P[u.ch],now=u.crit==='CRÍTICO'?'C':u.crit==='ALTO'?'A':u.crit==='MÉDIO'?'M':null;
+  else{const P=ant.niveis||{};let novas=0,piores=0,melhores=0,resol=0;const sev=x=>({C:4,A:3,M:2,B:1})[x]||0;
+    for(const u of F){const a=P[u.ch],now=codNiv(u);
       if(now&&!a)novas++;else if(now&&a&&sev(now)>sev(a))piores++;else if(now&&a&&sev(now)<sev(a))melhores++;else if(!now&&a)resol++}
     desde=`<div class="st">
       <div class="si ck" onclick="TB.mostraDelta('novas')"><div class="ic r">+</div><div class="tx"><b>${fmt(novas)}</b> novas pendências<small>não tinham alerta em ${esc(ant.em)}</small></div></div>
@@ -432,11 +459,11 @@ function visao(){const el=$('#ov'),n=F.length;
   const ser=(HIST&&HIST.serie||[]).filter(s=>s.resumo&&s.resumo.niveis).map(s=>({l:s.em,v:(s.resumo.niveis['CRÍTICO']||0)+(s.resumo.niveis.ALTO||0)}));
   el.innerHTML=`
   <div class="hero"><div style="flex:1"><h1>Situação atual</h1><p class="lead">${fr.join(' ')}</p>
-    <p class="tb-meta">${filtrado?'Números da seleção atual (filtros à esquerda). ':''}Tabelão montado em ${esc(INFO.reconstruido_em||'—')} · corte do 118: ${CORTE?dBR(CORTE):'—'}</p></div>
-    <div class="ring" title="Conformes ÷ unidades que existem em mais de uma base ou têm venda">${ring(base?L.CONFORME/base:0)}<span>conformidade</span></div></div>
+    <p class="tb-meta">${filtrado?'Números da seleção atual (filtros à esquerda). ':''}Inventário montado em ${esc(INFO.reconstruido_em||'—')} · corte do 118: ${CORTE?dBR(CORTE):'—'}</p></div>
+    <div class="ring" title="Conformes ÷ unidades com venda ou em mais de uma base (o estoque fica de fora)">${ring(base?L.CONFORME/base:0)}<span>conformidade</span></div></div>
   <div class="kpis">${NIV.map(kc).join('')}</div>
   <div class="g2">
-    <div class="cd"><h3>O que precisa de atenção <small>${fmt(pend)} unidades com alerta</small></h3><p class="sub">Tipos de divergência, do mais grave ao mais leve. Clique para ver as unidades.</p>
+    <div class="cd"><h3>O que precisa de atenção <small>${fmt(pend)} unidades com alerta</small></h3><p class="sub">Tipos de divergência, do mais grave ao mais leve. Passe o mouse para ver o que fazer; clique para ver as unidades.</p>
       <div class="al-l">${alL.length?alL.map(([c,q])=>{const [nv,t,sig,ac]=AL[c];return `<div class="ai" onclick="TB.setFiltro('alerta',${jsq(t)},'un')" title="${esc(sig+' O que fazer: '+ac)}"><span class="lv ${nv}"></span><div class="t">${esc(t)}<small>${esc(sig)}</small><div class="hb"><i style="width:${100*q/Math.max(...alL.map(x=>x[1]))}%;background:${CBG[nv]};border:1px solid ${COR[nv]}"></i></div></div><div class="q">${fmt(q)}<small>${pc(q,n,1)}</small></div></div>`}).join(''):'<div class="ins k">Nenhum alerta nesta seleção: os sistemas batem.</div>'}</div>
       ${alL.length>2?(()=>{const t3=alL.slice().sort((a,b)=>b[1]-a[1]).slice(0,3),s=t3.reduce((a,b)=>a+b[1],0),tot=alL.reduce((a,b)=>a+b[1],0);return `<div class="ins">Os 3 tipos mais frequentes (${t3.map(x=>esc(AL[x[0]][1])).join('; ')}) somam <b>${pc(s,tot)}</b> dos alertas: atacar esses resolve a maior parte do volume.</div>`})():''}</div>
     <div class="cd"><h3>Onde está concentrado <small>críticas e altas por empreendimento</small></h3><p class="sub">Os empreendimentos com mais pendências graves. Clique para filtrar.</p>
@@ -444,11 +471,11 @@ function visao(){const el=$('#ov'),n=F.length;
       <div class="ins ${fora.length?'w':''}">${totCA?`Os 5 empreendimentos com mais pendências graves concentram <b>${pc(top5,totCA)}</b> das críticas e altas. `:''}${fora.length?`<b>${fora.length}</b> empreendimento(s) com taxa muito acima da média da seleção (${pc(pr,1,1)}): ${fora.slice(0,4).map(o=>esc(o.emp)+' '+pc(o.c+o.a,o.n,0)).join(', ')}.`:`Nenhum empreendimento foge muito da média da seleção (${pc(pr,1,1)} de críticas e altas).`}</div>`:'<div class="ins k">Nenhuma pendência crítica ou alta nesta seleção.</div>'}</div>
   </div>
   <div class="g3">
-    <div class="cd"><h3>Desde a última atualização</h3><p class="sub">Comparação com a versão anterior do tabelão${filtrado?', dentro da seleção':''}.</p>${desde}${ser.length>1?`<p class="note">Críticas + altas a cada atualização:</p>${spark(ser)}`:''}</div>
+    <div class="cd"><h3>Desde a última atualização</h3><p class="sub">Comparação com a versão anterior do inventário${filtrado?', dentro da seleção':''}.</p>${desde}${ser.length>1?`<p class="note">Críticas + altas a cada atualização:</p>${spark(ser)}`:''}</div>
     <div class="cd"><h3>Andamento das tratativas</h3><p class="sub">O que já foi feito com as pendências. Registre na ficha de cada unidade.</p>
       <div class="st">${[['Pendente · sem tratativa','r','!'],['Corrigida, mas o alerta continua','w','↺'],['Em tratativa','i','…'],['Corrigida · aguardando nova base','k','✓'],['Falso positivo','n','×'],['Aceito como está','n','='],['Resolvida (o alerta sumiu)','k','✓']].filter(([s],i)=>i<3||TC[s]).map(([s,c,ic])=>`<div class="si ck" onclick="TB.setFiltro('trat',${jsq(s)},'un')"><div class="ic ${c}">${ic}</div><div class="tx"><b>${fmt(TC[s]||0)}</b> ${esc(s.toLowerCase())}${s==='Corrigida, mas o alerta continua'?'<small>marcada como corrigida antes da última atualização e o alerta não sumiu</small>':''}</div></div>`).join('')}</div>
       ${!PODE_TRAT()?'<p class="note">Seu acesso é de consulta: só admin e editor registram tratativas.</p>':''}</div>
-    <div class="cd"><h3>Saúde das bases</h3><p class="sub">O tabelão só é tão bom quanto a base mais antiga.</p>
+    <div class="cd"><h3>Saúde das bases</h3><p class="sub">O inventário só é tão bom quanto a base mais antiga.</p>
       <div class="st">${bases.map(b=>{const c=b.d===null?'r':b.d<=7?'k':b.d<=30?'w':'r';return `<div class="si"><div class="ic ${c}">${b.d===null?'—':b.d+'d'}</div><div class="tx">${b.t}<small>${b.c?`${esc(b.c.em)} · ${fmt(b.c.linhas)} linhas`:'sem carga'}</small></div></div>`}).join('')}</div>
       <div class="ins ${velhas.length?'w':'k'}">${velhas.length?`${velhas.map(b=>b.t).join(', ')} ${velhas.length>1?'têm':'tem'} mais de 7 dias: alertas podem já ter sido resolvidos (ou criados) depois.`:'Todas as bases têm até 7 dias.'}${semCad?` ${fmt(semCad)} unidades estão fora do cadastro de empreendimentos.`:''}</div></div>
   </div>
@@ -458,35 +485,36 @@ function visao(){const el=$('#ov'),n=F.length;
       <div class="lg">${cliL.map(([c,q])=>`<span onclick="TB.setFiltro('cli',${jsq(c)},'un')"><span class="dot" style="background:color-mix(in srgb,${corCli(c)} 16%,#fff);border-color:${corCli(c)}"></span>${esc(c)} <b>${fmt(q)}</b> (${pc(q,comp.length,1)})</span>`).join('')}</div></div>
     <div class="cd"><h3>O que está funcionando</h3><p class="sub">Indicadores de saúde da conciliação.</p>
       <div class="st">
-        <div class="si"><div class="ic ${base&&L.CONFORME/base>=.9?'k':'w'}">✓</div><div class="tx"><b>${pc(L.CONFORME,base,1)}</b> das unidades conferíveis estão conformes<small>${fmt(L.CONFORME)} de ${fmt(base)} (fora as ${fmt(L.INCONCLUSIVO)} que só existem no Anapro)</small></div></div>
+        <div class="si"><div class="ic ${base&&L.CONFORME/base>=.9?'k':'w'}">✓</div><div class="tx"><b>${pc(L.CONFORME,base,1)}</b> das unidades conferíveis estão conformes<small>${fmt(L.CONFORME)} de ${fmt(base)} (fora as ${fmt(L.ESTOQUE)} de estoque, sem venda)</small></div></div>
         <div class="si"><div class="ic ${comp.length&&cliOk/comp.length>=.9?'k':'w'}">=</div><div class="tx"><b>${pc(cliOk,comp.length,1)}</b> com o mesmo cliente confirmado<small>nome igual, CPF confirmando mudança de nome ou 2º comprador</small></div></div>
         <div class="si"><div class="ic ${em.length&&viaC/em.length>=.9?'k':'w'}">⇄</div><div class="tx"><b>${pc(viaC,em.length,1)}</b> do movfin ligado ao 118 pelo contrato<small>${fmt(viaC)} de ${fmt(em.length)}; o resto ligou só por empreendimento + unidade</small></div></div>
         <div class="si ck" onclick="TB.aba('em')"><div class="ic k">★</div><div class="tx"><b>${fmt(limpos)}</b> de ${fmt(E10)} empreendimentos sem nenhuma pendência<small>com 10 unidades ou mais na seleção · ver por empreendimento</small></div></div>
       </div></div>
   </div>`}
-function mostraDelta(tipo){const P=(HIST&&HIST.anterior&&HIST.anterior.niveis)||{};const sev=x=>x==='C'?3:x==='A'?2:x==='M'?1:0,cod=u=>u.crit==='CRÍTICO'?'C':u.crit==='ALTO'?'A':u.crit==='MÉDIO'?'M':null;
+const codNiv=u=>({'CRÍTICO':'C','ALTO':'A','MÉDIO':'M','BAIXO':'B'})[u.crit]||null;
+function mostraDelta(tipo){const P=(HIST&&HIST.anterior&&HIST.anterior.niveis)||{};const sev=x=>({C:4,A:3,M:2,B:1})[x]||0,cod=codNiv;
   const L=F.filter(u=>{const a=P[u.ch],n=cod(u);return tipo==='novas'?n&&!a:tipo==='piores'?n&&a&&sev(n)>sev(a):!n&&a});
   const nomes=new Set(L.map(u=>u.ch));SELD=nomes;QD=tipo;aba('un',true);tudo();toast(`<b>${fmt(L.length)}</b> unidades: ${{novas:'novas pendências',piores:'pioraram de nível',resol:'resolvidas'}[tipo]} · use "Limpar filtros" para voltar`)}
 let SELD=null,QD=null;
 
 /* ------------------------------------------------ empreendimentos */
-let EORD={c:'pend',asc:false};
+let EORD={c:'grav',asc:false};   /* padrão: mais graves primeiro (críticas, depois altas, médias, baixas) */
 function empreend(){const el=$('#em');if(!F.length){el.innerHTML='<div class="vz"><h4>Nenhuma unidade nesta seleção</h4><button class="btn" onclick="TB.limpa()">Limpar filtros</button></div>';return}
-  const E=new Map();for(const u of F){let o=E.get(u.emp);if(!o)E.set(u.emp,o={emp:u.emp,reg:u.c_regiao||'',n:0,c:0,a:0,m:0,ok:0,inc:0,ab:0,dif:0,fc:0,tr:0});
-    o.n++;o[{'CRÍTICO':'c','ALTO':'a','MÉDIO':'m','CONFORME':'ok','INCONCLUSIVO':'inc'}[u.crit]]++;const s=tratSit(u);if(TRAT_ABERTA.has(s))o.ab++;else if(u.pend)o.tr++;if(u.cli==='DIFERENTE')o.dif++;if(!u.c_n)o.fc++;if(!o.reg&&u.c_regiao)o.reg=u.c_regiao}
-  const tot={n:0,c:0,a:0,m:0,ok:0,inc:0,ab:0,dif:0,fc:0,tr:0};for(const o of E.values())for(const k in tot)tot[k]+=o[k];
+  const E=new Map();for(const u of F){let o=E.get(u.emp);if(!o)E.set(u.emp,o={emp:u.emp,reg:u.c_regiao||'',n:0,c:0,a:0,m:0,b:0,ok:0,inc:0,ab:0,dif:0,fc:0,tr:0});
+    o.n++;o[{'CRÍTICO':'c','ALTO':'a','MÉDIO':'m','BAIXO':'b','CONFORME':'ok','ESTOQUE':'inc'}[u.crit]]++;const s=tratSit(u);if(TRAT_ABERTA.has(s))o.ab++;else if(u.pend)o.tr++;if(u.cli==='DIFERENTE')o.dif++;if(!u.c_n)o.fc++;if(!o.reg&&u.c_regiao)o.reg=u.c_regiao}
+  const tot={n:0,c:0,a:0,m:0,b:0,ok:0,inc:0,ab:0,dif:0,fc:0,tr:0};for(const o of E.values())for(const k in tot)tot[k]+=o[k];
   const pr=(tot.c+tot.a)/tot.n;
-  const L=[...E.values()].map(o=>{o.pend=o.c+o.a+o.m;o.taxa=(o.c+o.a)/o.n;o.conf=(o.n-o.inc)?o.ok/(o.n-o.inc):null;o.z=pr>0&&pr<1&&o.n>=20?(o.taxa-pr)/Math.sqrt(pr*(1-pr)/o.n):0;return o});
+  const L=[...E.values()].map(o=>{o.pend=o.c+o.a+o.m+o.b;o.grav=o.c*1e9+o.a*1e6+o.m*1e3+o.b;o.taxa=(o.c+o.a)/o.n;o.conf=(o.n-o.inc)?o.ok/(o.n-o.inc):null;o.z=pr>0&&pr<1&&o.n>=20?(o.taxa-pr)/Math.sqrt(pr*(1-pr)/o.n):0;return o});
   const k=EORD.c,s=EORD.asc?1:-1;L.sort((a,b)=>{const x=a[k],y=b[k];return (typeof x==='string'?x.localeCompare(y):(x??-1)-(y??-1))*s||b.c-a.c});
-  const C=[['emp','Empreendimento'],['n','Unidades'],['c','Críticas'],['a','Altas'],['m','Atenção'],['taxa','% crít.+altas'],['conf','Conformidade'],['ab','Sem tratativa'],['tr','Tratadas'],['dif','Cliente dif.'],['fc','Fora do cadastro'],['pend','Distribuição']];
+  const C=[['emp','Empreendimento'],['n','Unidades'],['c','Críticas'],['a','Altas'],['m','Médias'],['b','Baixas'],['taxa','% crít.+altas'],['conf','Conformidade'],['ab','Sem tratativa'],['tr','Tratadas'],['dif','Cliente dif.'],['fc','Fora do cadastro'],['pend','Distribuição']];
   const z=v=>v?fmt(v):'<span style="color:#C9C1C4">0</span>';
   el.innerHTML=`<p class="note" style="margin:0 0 10px">${fmt(L.length)} empreendimentos na seleção. Média de críticas + altas: <b>${pc(pr,1,1)}</b>. "Acima do padrão" = taxa mais de 3 desvios acima da média (com 20 unidades ou mais). Clique numa linha para ver as unidades.</p>
   <table class="emt"><thead><tr>${C.map(([c,t])=>`<th class="${EORD.c===c?'s':''}" onclick="TB.ordEm('${c}',${c==='emp'||c==='reg'})">${t}${EORD.c===c?(EORD.asc?' ▴':' ▾'):''}</th>`).join('')}</tr></thead><tbody>
   ${L.map(o=>`<tr onclick="TB.setFiltro('emp',${jsq(o.emp)},'un')"><td><b>${esc(o.emp)}</b>${o.z>3?' <span class="tag r">acima do padrão</span>':o.pend===0&&o.n>=10?' <span class="tag k">sem pendências</span>':''}${o.reg?`<span class="sub">${esc(o.reg)}</span>`:''}</td><td>${fmt(o.n)}</td>
-    <td style="color:var(--tb-crit);font-weight:${o.c?700:400}">${z(o.c)}</td><td style="color:var(--tb-alto)">${z(o.a)}</td><td style="color:var(--tb-med)">${z(o.m)}</td><td>${pc(o.c+o.a,o.n,1)}</td>
+    <td style="color:var(--tb-crit);font-weight:${o.c?700:400}">${z(o.c)}</td><td style="color:var(--tb-alto)">${z(o.a)}</td><td style="color:var(--tb-med)">${z(o.m)}</td><td style="color:var(--tb-baixo)">${z(o.b)}</td><td>${pc(o.c+o.a,o.n,1)}</td>
     <td style="color:${o.conf===null?'var(--tb-graf)':o.conf>=.95?'var(--tb-ok)':o.conf>=.85?'var(--tb-med)':'var(--tb-crit)'}">${o.conf===null?'—':pc(o.conf,1,1)}</td><td>${z(o.ab)}</td><td style="color:var(--tb-info)">${z(o.tr)}</td><td>${z(o.dif)}</td><td>${z(o.fc)}</td>
-    <td><div class="tb-mini">${[['c','crit'],['a','alto'],['m','med'],['ok','ok'],['inc','neu']].map(([kk,cc])=>o[kk]?`<i style="flex:${o[kk]};background:var(--tb-${cc}${kk==='ok'||kk==='inc'?'-bg':''});${kk==='ok'||kk==='inc'?`outline:1px solid var(--tb-${cc}-bd);outline-offset:-1px`:''}" title="${kk}: ${o[kk]}"></i>`:'').join('')}</div></td></tr>`).join('')}
-  <tr style="font-weight:700;background:#FBFAFA"><td>Total</td><td>${fmt(tot.n)}</td><td style="color:var(--tb-crit)">${fmt(tot.c)}</td><td style="color:var(--tb-alto)">${fmt(tot.a)}</td><td style="color:var(--tb-med)">${fmt(tot.m)}</td><td>${pc(tot.c+tot.a,tot.n,1)}</td><td>${pc(tot.ok,tot.n-tot.inc,1)}</td><td>${fmt(tot.ab)}</td><td>${fmt(tot.tr)}</td><td>${fmt(tot.dif)}</td><td>${fmt(tot.fc)}</td><td></td></tr></tbody></table>`}
+    <td><div class="tb-mini">${[['c','crit'],['a','alto'],['m','med'],['b','baixo'],['ok','ok'],['inc','neu']].map(([kk,cc])=>o[kk]?`<i style="flex:${o[kk]};background:var(--tb-${cc}${kk==='ok'||kk==='inc'?'-bg':''});${kk==='ok'||kk==='inc'?`outline:1px solid var(--tb-${cc}-bd);outline-offset:-1px`:''}" title="${({c:'críticas',a:'altas',m:'médias',b:'baixas',ok:'conformes',inc:'estoque'})[kk]}: ${fmt(o[kk])}"></i>`:'').join('')}</div></td></tr>`).join('')}
+  <tr style="font-weight:700;background:#FBFAFA"><td>Total</td><td>${fmt(tot.n)}</td><td style="color:var(--tb-crit)">${fmt(tot.c)}</td><td style="color:var(--tb-alto)">${fmt(tot.a)}</td><td style="color:var(--tb-med)">${fmt(tot.m)}</td><td style="color:var(--tb-baixo)">${fmt(tot.b)}</td><td>${pc(tot.c+tot.a,tot.n,1)}</td><td>${pc(tot.ok,tot.n-tot.inc,1)}</td><td>${fmt(tot.ab)}</td><td>${fmt(tot.tr)}</td><td>${fmt(tot.dif)}</td><td>${fmt(tot.fc)}</td><td></td></tr></tbody></table>`}
 
 /* ------------------------------------------------ unidades: atalhos e tabela virtual */
 function kpis(){const L=contaNiv(F),ab=F.filter(u=>TRAT_ABERTA.has(tratSit(u))).length,s=SEL.crit;
@@ -498,7 +526,7 @@ const TC=[['emp','Empreendimento','1.45fr','e0'],['un','Unid.','.85fr','e0'],
  ['e','Situação · finalidade','1.3fr','e'],['venda','Venda','.7fr','e'],['cliE','Cliente','1.2fr','e'],
  ['m','Situação','1fr','m'],['cliM','Cliente','1.15fr','m'],
  ['cli','Mesmo cliente?','1fr','c'],['crit','Alerta · tratativa','1.6fr','c']];
-const GRP=[['',2,''],['Anapro',2,'g-a'],['ERP 118',3,'g-e'],['Movimentação financeira',2,'g-m'],['Conclusão',2,'g-c']];
+const GRP=[['',2,''],['Anapro',2,'g-a'],['118 · UAU',3,'g-e'],['Movfin',2,'g-m'],['Conclusão',2,'g-c']];
 const RH=38;
 function cab(){document.documentElement.style.setProperty('--gc',TC.map(t=>t[2]).join(' '));
   $('#th').innerHTML=GRP.map(([t,s,c])=>`<div class="gp ${c}" style="--s:${s};${t?'':'border-color:transparent'}">${t}</div>`).join('')+
@@ -542,15 +570,15 @@ async function marcaTrat(st){const u=SELU;if(!u)return;const nota=$('#tnota')?$(
 async function abre(i){const u=F[i];if(!u){fechaDr();return}SELU=u;SELI=i;desenha();
   $('#drt').textContent=u.emp+' · '+u.un;$('#drs').innerHTML=`${i+1} de ${fmt(F.length)} na seleção · presente em: ${esc(u.presenca||'—')}${u.obs_vinculo?' · vínculo: '+esc(u.obs_vinculo):''}`;
   const dl=o=>'<dl>'+o.filter(x=>x[1]!==null&&x[1]!==undefined&&x[1]!=='').map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')+'</dl>';
-  $('#drb').innerHTML=`${u.al.length?u.al.map(([n,c,d])=>`<div class="al ${n}"><span class="cr ${n}">${n}</span><div class="tx"><b>${esc(AL[c][1])}</b>${d?`<small>${esc(d)}</small>`:''}<small>${esc(AL[c][2])}</small><small><em>O que fazer:</em> ${esc(AL[c][3])}</small></div></div>`).join(''):`<div class="al CONFORME"><span class="cr ${u.crit}">${u.crit}</span><div class="tx">${u.crit==='CONFORME'?'Sem divergência entre os sistemas.':'Unidade só existe no Anapro e não tem venda: nada para conferir.'}</div></div>`}
+  $('#drb').innerHTML=`${u.al.length?u.al.map(([n,c,d])=>`<div class="al ${n}"><span class="cr ${n}" title="${esc(NIVD[n].join(' '))}">${n}</span><div class="tx"><b>${esc(AL[c][1])}</b>${d?`<small>${esc(d)}</small>`:''}<small>${esc(AL[c][2])}</small><small><em>O que fazer:</em> ${esc(AL[c][3])}</small></div></div>`).join(''):`<div class="al CONFORME"><span class="cr ${u.crit}">${u.crit}</span><div class="tx">${u.crit==='CONFORME'?'Sem divergência entre os sistemas.':u.presenca==='Só no cadastro'?'Unidade só existe no cadastro de empreendimentos, sem venda: nada para conferir.':'Unidade em estoque: só existe no Anapro e não tem venda, nada para conferir.'}</div></div>`}
   ${blocoTrat(u)}
   <div class="cad">${[['Bloco',u.blocoT],['Andar',u.andar],['Final',u.final],['Tipo',u.c_tipo],['Tipologia',u.c_tipologia],['Especial',u.c_especial],['Área',u.c_area?u.c_area+' m²':''],['Cat. uso',u.c_cat_uso],['Classificação',u.c_classif],['Região',u.c_regiao],['Entrega',u.c_entrega],['% obra',u.c_obra],['Endereço',u.c_endereco]].filter(x=>x[1]).map(([k,v])=>`<div><span>${k}</span><b>${esc(v)}</b></div>`).join('')}${u.c_n?'':'<div class="fora">Unidade fora do cadastro de empreendimentos</div>'}</div>
   <div class="c3">
    <div class="sc" style="border-top-color:#C98088"><h5 style="color:var(--tb-vinho)">Anapro</h5>${u.a_n?dl([['Status',u.a_status],['Estágio',u.a_estagio],['Cliente',u.a_cliente],['Data venda',u.a_data_venda],['Preço venda',u.a_preco_venda],['Classificação',u.a_classif],['Tipologia',u.a_tipologia],['Equipe',u.a_equipe],['Corretor',u.a_corretor],['Linhas',u.a_n>1?u.a_n+' (duplicada)':null]]):'<p class="note">Unidade não existe no Anapro.</p>'}</div>
-   <div class="sc" style="border-top-color:var(--tb-vinho)"><h5 style="color:var(--tb-vinho)">ERP 118</h5>${u.e_n_reg?dl([['Situação',u.e_situacao],['Venda de referência',u.e_num_venda?u.e_num_venda+' · '+dBR(u.e_data_venda):''],['StatusVenda',u.e_status_venda],['Finalidade',u.e_finalidade],['Escritura',u.e_status_escritura],['Cliente',u.e_cliente],['CPF',u.e_cpf],['Valor venda',u.e_valor_venda],['Tipo',u.e_tipo_venda],['Carteira',u.e_carteira],['Contrato',u.e_contrato],['Vendas no 118',`${u.e_n_reg} (vigentes: ${u.e_n_vig||0})`],['Vigentes',u.e_vendas_vigentes]]):'<p class="note">Sem nenhuma venda no 118.</p>'}</div>
-   <div class="sc" style="border-top-color:var(--tb-info)"><h5 style="color:var(--tb-info)">Movimentação financeira</h5>${u.m_n?dl([['Situação',u.m_situacao],['Fase',u.m_fase],['Síntese',u.m_sintese],['Data status',u.m_data_status],['Cliente',u.m_cliente],['CPF',u.m_cpf],['2º comprador',u.m_segundo],['Banco',u.m_banco],['Contrato CRM',u.m_contrato_crm+(u.m_via_contrato?' (mesmo do 118)':' (≠ venda do 118)')],['Contrato financ.',u.m_contrato_fin],['Minuta',u.m_data_minuta],['Retirada',u.m_data_retirada],['Registros',u.m_n]]):'<p class="note">Sem registro no movfin.</p>'}</div>
+   <div class="sc" style="border-top-color:var(--tb-vinho)"><h5 style="color:var(--tb-vinho)">118 · UAU</h5>${u.e_n_reg?dl([['Situação',u.e_situacao],['Venda de referência',u.e_num_venda?u.e_num_venda+' · '+dBR(u.e_data_venda):''],['Status da venda',u.e_status_venda],['Finalidade',u.e_finalidade],['Escritura',u.e_status_escritura],['Cliente',u.e_cliente],['CPF',u.e_cpf],['Valor venda',u.e_valor_venda],['Tipo',u.e_tipo_venda],['Carteira',u.e_carteira],['Contrato',u.e_contrato],['Vendas no 118',`${u.e_n_reg} (ativas: ${u.e_n_vig||0})`],['Ativas',u.e_vendas_vigentes]]):'<p class="note">Sem nenhuma venda no 118.</p>'}</div>
+   <div class="sc" style="border-top-color:var(--tb-info)"><h5 style="color:var(--tb-info)">Movfin · repasse</h5>${u.m_n?dl([['Situação',u.m_situacao],['Fase',u.m_fase],['Síntese',u.m_sintese],['Data status',u.m_data_status],['Cliente',u.m_cliente],['CPF',u.m_cpf],['2º comprador',u.m_segundo],['Banco',u.m_banco],['Contrato CRM',u.m_contrato_crm+(u.m_via_contrato?' (mesmo do 118)':' (≠ venda do 118)')],['Contrato financ.',u.m_contrato_fin],['Minuta',u.m_data_minuta],['Retirada',u.m_data_retirada],['Registros',u.m_n]]):'<p class="note">Sem registro no movfin.</p>'}</div>
   </div>
-  <div class="cmp"><h5>Cliente nos três sistemas · conclusão: <span class="cl ${clsCli(u.cli)}">${esc(u.cli)}</span></h5>
+  <div class="cmp"><h5>Comprador nos três sistemas · conclusão: <span class="cl ${clsCli(u.cli)}">${esc(u.cli)}</span></h5>
    <table>${Object.entries(u.cmp).map(([k,v])=>`<tr><td style="width:150px">${LBL_CMP[k]}</td><td><b>${esc(v||'sem nome para comparar')}</b></td></tr>`).join('')||'<tr><td>Só um sistema tem cliente atual: não há o que comparar.</td></tr>'}</table>
    <p class="note">${u.m_segundo?'2º comprador no movfin: <b>'+esc(u.m_segundo)+'</b>. ':''}Compara só o cliente atual de cada sistema: Anapro vendida/em aprovação, 118 com venda não cancelada, movfin fora de distrato. CPF decide entre 118 e movfin. "Igual (grafia)" = uma letra de diferença; "Nome ampliado" = um nome contém o outro inteiro (ex.: casou e ganhou um SILVA); "Nome alterado" = mesmo 1º nome e mais um nome em comum.</p></div>
   <div class="raw" id="raw"><p class="note">Carregando linhas originais…</p></div>`;
@@ -559,7 +587,7 @@ async function abre(i){const u=F[i];if(!u){fechaDr();return}SELU=u;SELI=i;desenh
   try{const d=await rpc('tab_detalhe',{p_emp:u.emp,p_un:u.un});if(SELU!==u)return;
     const rot=f=>Object.fromEntries((INFO.colunas[f]||[]).map(([c,r])=>[c,r]));
     const bloco=(f,t,L)=>{const R=rot(f);return `<details ${L.length?'open':''}><summary>${t} · ${L.length} linha(s)</summary>${L.map(o=>`<div class="tb-kv"><h6>linha ${o.linha} da planilha${o.vinculo?' · vínculo: '+esc(o.vinculo):''}</h6>${Object.keys(R).filter(c=>o[c]!==null&&String(o[c]).trim()!=='').map(c=>`<div>${esc(R[c])}</div><div>${esc(o[c])}</div>`).join('')}</div>`).join('')}</details>`};
-    $('#raw').innerHTML='<h5 style="font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--tb-graf);margin-bottom:4px">Linhas originais (como vieram das planilhas)</h5>'+bloco('anapro','Anapro',d.anapro)+bloco('erp118','ERP 118 (todas as vendas da unidade)',d.erp118)+bloco('movfin','Movimentação financeira',d.movfin)+bloco('cadastro','Cadastro de empreendimentos',d.cadastro||[])}
+    $('#raw').innerHTML='<h5 style="font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--tb-graf);margin-bottom:4px">Linhas originais (como vieram das planilhas)</h5>'+bloco('anapro','Anapro',d.anapro)+bloco('erp118','118 · UAU (todas as vendas da unidade)',d.erp118)+bloco('movfin','Movfin · movimentação financeira',d.movfin)+bloco('cadastro','Cadastro de empreendimentos',d.cadastro||[])}
   catch(e){$('#raw').innerHTML='<p class="note">Não foi possível ler as linhas originais: '+esc(msgErro(e))+'</p>'}}
 function fechaDr(){$('#dr').classList.remove('on');SELU=null;SELI=-1;desenha()}
 
@@ -576,13 +604,13 @@ function descFiltro(){const p=[];if(VATUAL)p.push('visão '+VATUAL);for(const [k
   if(PER.de||PER.ate)p.push(`período (${REFTX[PER.ref]}): ${dBR(PER.de)||'…'} a ${dBR(PER.ate)||'…'}`);if(Q)p.push('busca: '+QTXT);if(SELD)p.push('somente '+QD);return p.length?p.join(' · '):'Todas as unidades (sem filtro)'}
 function leitura(){const n=F.length,L=contaNiv(F);const ac=new Map();for(const u of F)for(const a of u.al)ac.set(a[1],(ac.get(a[1])||0)+1);
   const t=[...ac].sort((a,b)=>b[1]-a[1]).slice(0,3).map(([c,q])=>`${AL[c][1]} (${fmt(q)})`);const ab=F.filter(u=>TRAT_ABERTA.has(tratSit(u))).length;
-  return `<b>Leitura:</b> ${fmt(n)} unidades; ${fmt(L['CRÍTICO'])} críticas (${pc(L['CRÍTICO'],n,1)}), ${fmt(L.ALTO)} altas e ${fmt(L['MÉDIO'])} de atenção; conformidade de ${pc(L.CONFORME,n-L.INCONCLUSIVO,1)} nas unidades conferíveis. ${t.length?'Alertas mais frequentes: '+t.join('; ')+'. ':''}${fmt(ab)} pendências sem tratativa registrada.`}
+  return `<b>Leitura:</b> ${fmt(n)} unidades; ${fmt(L['CRÍTICO'])} críticas (${pc(L['CRÍTICO'],n,1)}), ${fmt(L.ALTO)} altas e ${fmt(L['MÉDIO'])} de atenção; conformidade de ${pc(L.CONFORME,n-L.ESTOQUE,1)} nas unidades conferíveis. ${t.length?'Alertas mais frequentes: '+t.join('; ')+'. ':''}${fmt(ab)} pendências sem tratativa registrada.`}
 function htmlRelatorio(imp){const n=F.length,c=f=>F.filter(f).length;
   const oc=(a,b)=>(ORD[a]??9)-(ORD[b]??9);
-  const k=[['CRÍTICO','Críticas'],['ALTO','Altas'],['MÉDIO','Atenção'],['CONFORME','Conformes']].map(([nv,t])=>[COR[nv],c(u=>u.crit===nv),t]).concat([[COR['CRÍTICO'],c(u=>u.cli==='DIFERENTE'),'Cliente diferente']]);
+  const k=[['CRÍTICO','Críticas'],['ALTO','Altas'],['MÉDIO','Médias'],['BAIXO','Baixas'],['CONFORME','Conformes']].map(([nv,t])=>[COR[nv],c(u=>u.crit===nv),t]).concat([[COR['CRÍTICO'],c(u=>u.cli==='DIFERENTE'),'Cliente diferente']]);
   const al=new Map();for(const u of F)for(const [nv,cc] of u.al)al.set(cc,(al.get(cc)||0)+1);
   const alL=[...al.entries()].sort((a,b)=>ORD[AL[a[0]][0]]-ORD[AL[b[0]][0]]||b[1]-a[1]);
-  const cab=t=>imp?`<div class="ph"><img src="logo.png"><h2>${t}</h2><div>Tabelão Vinculado · ${esc(new Date().toLocaleString('pt-BR'))}<br>Operações — Pedro Aquino</div></div>`:'';
+  const cab=t=>imp?`<div class="ph"><img src="logo.png"><h2>${t}</h2><div>Inventário de Unidades · ${esc(new Date().toLocaleString('pt-BR'))}<br>Operações — Pedro Aquino</div></div>`:'';
   const p1=`${cab('Relatório da seleção')}<p class="note" style="margin:0 0 8px"><b>Seleção:</b> ${esc(descFiltro())} · <b>${fmt(n)} unidades</b> · bases: ${esc(baseTxt())}</p>
    <p class="leit">${leitura()}</p>
    <div class="rk">${k.map(([cl,v,t])=>`<div class="k" style="--c:${cl}"><b>${fmt(v)}<small>${pc(v,n,1)}</small></b><span>${t}</span></div>`).join('')}</div>
@@ -598,13 +626,13 @@ function abreRelatorio(){abreMd('Relatório da seleção',`<button class="btn se
 function imprime(){$('#prt').innerHTML=htmlRelatorio(true);setTimeout(()=>{document.body.classList.add('tb-prt');window.print();document.body.classList.remove('tb-prt')},300)}
 function abreMd(t,a,h,peq){$('#mdt').textContent=t;$('#mda').innerHTML=a||'';$('#mdb').innerHTML=h;$('#mdx').classList.toggle('p',!!peq);$('#mb').classList.add('on')}
 function fechaMd(){$('#mb').classList.remove('on')}
-function ajuda(){abreMd('Como ler o Tabelão','',`<div class="rg"><div>
-  <p class="leit">Uma linha por unidade, juntando <b>Anapro</b> (estoque comercial), <b>ERP 118</b> (vendas) e <b>movimentação financeira</b> (repasse), mais o cadastro de empreendimentos. Cada unidade recebe o nível do seu alerta mais grave.</p>
+function ajuda(){abreMd('Como ler o Inventário','',`<div class="rg"><div>
+  <p class="leit">Uma linha por unidade, juntando <b>Anapro</b> (estoque comercial), <b>118 · UAU</b> (vendas) e <b>movfin</b> (movimentação financeira: repasse), mais o cadastro de empreendimentos. Cada unidade recebe a gravidade do seu alerta mais grave. <b>Venda ativa</b> no 118 = venda Normal ou Quitada.</p>
   <table class="rt"><thead><tr><th>Nível</th><th style="text-align:left">Quer dizer</th></tr></thead><tbody>
-  ${[['CRÍTICO','risco de vender duas vezes, ou venda sem unidade no Anapro'],['ALTO','os sistemas contam histórias diferentes sobre a venda'],['MÉDIO','conferir; parte se resolve sozinha com a próxima base'],['CONFORME','os sistemas batem'],['INCONCLUSIVO','só existe no Anapro e não tem venda: nada a conferir']].map(([n,t])=>`<tr><td><span class="cr ${n}">${n}</span></td><td style="text-align:left">${t}</td></tr>`).join('')}</tbody></table>
+  ${NIV.map(n=>`<tr><td><span class="cr ${n}">${n}</span></td><td style="text-align:left">${esc(NIVD[n][0])} <b>${esc(NIVD[n][1])}</b></td></tr>`).join('')}</tbody></table>
   <p class="note"><b>Tratativa</b> é a camada de trabalho: marque na ficha da unidade se está em tratativa, corrigida, falso positivo ou aceita. As planilhas não mudam. Se uma unidade marcada como corrigida continuar com alerta depois da próxima atualização das bases, ela volta como "corrigida, mas o alerta continua".</p>
   <p class="note"><b>Atalhos:</b> / busca · ↑ ↓ navegam entre unidades com a ficha aberta · Esc fecha.</p></div>
-  <div><h4 style="font-family:'Space Grotesk';margin-bottom:6px">Alertas</h4><table class="rt"><tbody>${Object.values(AL).map(([n,t,s,a])=>`<tr><td style="text-align:left"><span class="cr ${n}">${n}</span> <b>${esc(t)}</b><br><span style="color:var(--tb-graf)">${esc(s)}</span><br><em style="font-style:normal">O que fazer:</em> ${esc(a)}</td></tr>`).join('')}</tbody></table></div></div>`)}
+  <div><h4 style="font-family:'Space Grotesk';margin-bottom:6px">Alertas, do mais grave ao mais leve</h4><table class="rt"><tbody>${Object.values(AL).sort((x,y)=>ORD[x[0]]-ORD[y[0]]).map(([n,t,s,a])=>`<tr><td style="text-align:left"><span class="cr ${n}">${n}</span> <b>${esc(t)}</b><br><span style="color:var(--tb-graf)">${esc(s)}</span><br><em style="font-style:normal">O que fazer:</em> ${esc(a)}</td></tr>`).join('')}</tbody></table></div></div>`)}
 
 /* ------------------------------------------------ exportação */
 const EXP=[['Empreendimento','emp'],['Unidade','un'],['Bloco',u=>u.blocoT],['Andar','andar'],['Final','final'],['Tipologia','tip'],['Presença','presenca'],['Criticidade','crit'],['Alertas',u=>u.alTxt.join(' | ')],['Detalhe dos alertas',u=>u.al.map(a=>a[2]).filter(Boolean).join(' | ')],['O que fazer',u=>u.alC.map(c=>AL[c][3]).join(' | ')],
@@ -617,8 +645,8 @@ const EXP=[['Empreendimento','emp'],['Unidade','un'],['Bloco',u=>u.blocoT],['And
 function exporta(){if(!window.XLSX){toast('Biblioteca do Excel ainda carregando, tente de novo.',1);return}
   if(!F.length)return toast('Nenhuma unidade na seleção para exportar.',1);
   const wb=XLSX.utils.book_new();const n=F.length,c=f=>F.filter(f).length;
-  const res=[['Tabelão Vinculado · relatório da seleção'],['Gerado em',new Date().toLocaleString('pt-BR')],['Por',SES.email],['Seleção',descFiltro()],['Bases',baseTxt()],['Leitura',leitura().replace(/<[^>]+>/g,'')],[],['Indicador','Unidades','% da seleção'],
-   ['Unidades na seleção',n,1],...['CRÍTICO','ALTO','MÉDIO','CONFORME','INCONCLUSIVO'].map(k=>[k,c(u=>u.crit===k),n?c(u=>u.crit===k)/n:0]),['Cliente diferente',c(u=>u.cli==='DIFERENTE'),n?c(u=>u.cli==='DIFERENTE')/n:0],['Pendências sem tratativa',c(u=>TRAT_ABERTA.has(tratSit(u))),n?c(u=>TRAT_ABERTA.has(tratSit(u)))/n:0]];
+  const res=[['Inventário de Unidades · relatório da seleção'],['Gerado em',new Date().toLocaleString('pt-BR')],['Por',SES.email],['Seleção',descFiltro()],['Bases',baseTxt()],['Leitura',leitura().replace(/<[^>]+>/g,'')],[],['Indicador','Unidades','% da seleção'],
+   ['Unidades na seleção',n,1],...NIV.map(k=>[k,c(u=>u.crit===k),n?c(u=>u.crit===k)/n:0]),['Cliente diferente',c(u=>u.cli==='DIFERENTE'),n?c(u=>u.cli==='DIFERENTE')/n:0],['Pendências sem tratativa',c(u=>TRAT_ABERTA.has(tratSit(u))),n?c(u=>TRAT_ABERTA.has(tratSit(u)))/n:0]];
   const ws0=XLSX.utils.aoa_to_sheet(res);ws0['!cols']=[{wch:34},{wch:60},{wch:14}];XLSX.utils.book_append_sheet(wb,ws0,'Resumo');
   const rows=F.map(u=>Object.fromEntries(EXP.map(([t,f])=>[t,typeof f==='function'?f(u):(u[f]??'')])));
   const ws=XLSX.utils.json_to_sheet(rows,{header:EXP.map(e=>e[0])});ws['!autofilter']={ref:ws['!ref']};ws['!cols']=EXP.map(([t])=>({wch:Math.min(42,Math.max(10,t.length+2))}));XLSX.utils.book_append_sheet(wb,ws,'Relação');
@@ -632,17 +660,17 @@ function exporta(){if(!window.XLSX){toast('Biblioteca do Excel ainda carregando,
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(cz('Andar',cruz(F,u=>u.andar,u=>u.crit,oc))),'Por andar');
   const al=[];for(const u of F)for(const [nv,cc,d] of u.al)al.push({Empreendimento:u.emp,Unidade:u.un,'Nível':nv,Alerta:AL[cc][1],Detalhe:d,'O que fazer':AL[cc][3],Tratativa:tratSit(u),'Cliente 118':u.e_cliente||'','Cliente Anapro':u.a_cliente||'','Cliente movfin':u.m_cliente||''});
   al.sort((a,b)=>ORD[a['Nível']]-ORD[b['Nível']]);XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(al.length?al:[{Alerta:'nenhum'}]),'Alertas (1 por linha)');
-  const nmA='Tabelao_'+isoD(HOJE)+'_'+String(n)+'_unid.xlsx';XLSX.writeFile(wb,nmA);toast('<b>Exportado</b> '+nmA)}
+  const nmA='Inventario_'+isoD(HOJE)+'_'+String(n)+'_unid.xlsx';XLSX.writeFile(wb,nmA);toast('<b>Exportado</b> '+nmA)}
 
 /* ------------------------------------------------ admin: bases e acessos */
-// 118 e movfin (desde 09/12/2026) e Anapro e cadastro (desde 10/12/2026) sobem uma vez na Base Central; o Tabelão lê de lá e é refeito na publicação
+// 118 e movfin (desde 09/12/2026) e Anapro e cadastro (desde 10/12/2026) sobem uma vez na Base Central; o Inventário lê de lá e é refeito na publicação
 const BC='';const NA_BASE={erp118:'118',movfin:'movfin',anapro:'anapro',cadastro:'cadastro'};
 const FONTES=[['anapro','Anapro','Aba "Tabelao de Unidades - Anapro" baixada do Google Sheets (.xlsx ou .csv)'],['erp118','ERP 118','Relatório 118 (ex.: 11831.xlsx), aba Consulta1'],['movfin','Movimentação financeira','MOVIMENTAÇÃO FINANCEIRA.xlsx, 1ª aba'],['cadastro','Cadastro de empreendimentos','Planilha EMPREENDIMENTOS baixada do Google Sheets (.xlsx, aba BASE) ou só a aba BASE em .csv']];
 function abreAdmin(){const ult=f=>(INFO.cargas||[]).find(c=>c.fonte===f&&c.status==='ativa');
   const loc=/^(127\.0\.0\.1|localhost)$/.test(location.hostname);
-  abreMd('Bases e acessos','',`<div class="up">${FONTES.map(([f,t,d])=>{const u=ult(f);const di=u?dias(u.em):null;return `<div class="upc"><h5>${t}</h5><p>${d}<br><b>No banco:</b> ${u?`${fmt(u.linhas)} linhas · ${esc(u.arquivo||'')} · ${u.em} · ${esc(u.por||'')} <span class="tag ${di<=7?'k':di<=30?'w':'r'}">${di} dia(s)</span>`:'nenhuma carga'}</p>${NA_BASE[f]?`<p class="note" style="margin:6px 0">Sobe uma vez na <b>Base Central</b>, que já refaz o tabelão ao publicar.</p><a class="btn sm" href="${BC}#/carga/${NA_BASE[f]}">Atualizar na Base Central</a>`:`<input type="file" id="f_${f}" accept=".xlsx,.xls,.csv"><button class="btn sm" onclick="TB.enviaFonte('${f}')">Enviar e atualizar o tabelão</button>`}</div>`}).join('')}</div>
-   <p class="note">As quatro bases sobem na Base Central. Cada envio substitui a base anterior inteira daquela fonte e refaz o tabelão para todo mundo. As linhas originais ficam guardadas no banco com o número da linha da planilha. As tratativas não se perdem: ficam ligadas a empreendimento + unidade.</p>
-   ${loc?`<div class="frm"><button class="btn sec sm" onclick="TB.reconstroi()">Só refazer o tabelão</button></div>`:`<div class="frm"><button class="btn sec sm" onclick="TB.reconstroi()">Só refazer o tabelão</button></div>`}
+  abreMd('Bases e acessos','',`<div class="up">${FONTES.map(([f,t,d])=>{const u=ult(f);const di=u?dias(u.em):null;return `<div class="upc"><h5>${t}</h5><p>${d}<br><b>No banco:</b> ${u?`${fmt(u.linhas)} linhas · ${esc(u.arquivo||'')} · ${u.em} · ${esc(u.por||'')} <span class="tag ${di<=7?'k':di<=30?'w':'r'}">${di} dia(s)</span>`:'nenhuma carga'}</p>${NA_BASE[f]?`<p class="note" style="margin:6px 0">Sobe uma vez na <b>Base Central</b>, que já refaz o inventário ao publicar.</p><a class="btn sm" href="${BC}#/carga/${NA_BASE[f]}">Atualizar na Base Central</a>`:`<input type="file" id="f_${f}" accept=".xlsx,.xls,.csv"><button class="btn sm" onclick="TB.enviaFonte('${f}')">Enviar e atualizar o inventário</button>`}</div>`}).join('')}</div>
+   <p class="note">As quatro bases sobem na Base Central. Cada envio substitui a base anterior inteira daquela fonte e refaz o inventário para todo mundo. As linhas originais ficam guardadas no banco com o número da linha da planilha. As tratativas não se perdem: ficam ligadas a empreendimento + unidade.</p>
+   ${loc?`<div class="frm"><button class="btn sec sm" onclick="TB.reconstroi()">Só refazer o inventário</button></div>`:`<div class="frm"><button class="btn sec sm" onclick="TB.reconstroi()">Só refazer o inventário</button></div>`}
    <h4 style="font-family:'Space Grotesk';color:var(--tb-vinho);margin:18px 0 6px">Últimos envios</h4>
    <table class="rt"><thead><tr><th>Fonte</th><th>Arquivo</th><th>Linhas</th><th>Status</th><th>Quando</th><th>Por</th></tr></thead><tbody>${(INFO.cargas||[]).map(c=>`<tr><td>${c.fonte}${c.origem==='base'?' · Base Central':''}</td><td>${esc(c.arquivo||'')}</td><td>${fmt(c.linhas)}</td><td>${c.status}</td><td>${c.em}</td><td>${esc(c.por||'')}</td></tr>`).join('')}</tbody></table>
    <h4 style="font-family:'Space Grotesk';color:var(--tb-vinho);margin:18px 0 6px">De-para de empreendimentos</h4>
@@ -655,7 +683,7 @@ function abreAdmin(){const ult=f=>(INFO.cargas||[]).find(c=>c.fonte===f&&c.statu
 async function salvaAcesso(at){const em=$('#ace').value.trim();if(!em)return toast('Informe o e-mail',1);
   try{await rpc('tab_usuario_salvar',{p_email:em,p_papel:$('#acp').value,p_ativo:at});toast(at?'<b>Acesso liberado</b> '+esc(em):'<b>Acesso bloqueado</b> '+esc(em));abreAdmin()}catch(e){toast(esc(msgErro(e)),1)}}
 async function salvaDepara(o,d,rem){if(!o||!d)return toast('Informe os dois nomes',1);
-  try{await rpc('tab_depara_salvar',{p_origem:o,p_destino:d,p_obs:rem?null:'incluído por '+SES.email,p_remover:!!rem});INFO=await rpc('tab_info');abreAdmin();toast('<b>De-para salvo.</b> Clique em "Só refazer o tabelão" para aplicar.')}catch(e){toast(esc(msgErro(e)),1)}}
+  try{await rpc('tab_depara_salvar',{p_origem:o,p_destino:d,p_obs:rem?null:'incluído por '+SES.email,p_remover:!!rem});INFO=await rpc('tab_info');abreAdmin();toast('<b>De-para salvo.</b> Clique em "Só refazer o inventário" para aplicar.')}catch(e){toast(esc(msgErro(e)),1)}}
 
 /* leitura de planilha -> linhas {coluna: texto} */
 const snake=s=>String(s??'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
@@ -687,9 +715,9 @@ async function sobe(fonte,nome,buf){
   for(let i=0;i<L.rows.length;i+=T){await rpc('tab_carga_lote',{p_carga:id,p_linhas:L.rows.slice(i,i+T)});env+=Math.min(T,L.rows.length-i);
     load(true,'Enviando '+nome+'…',`${fmt(env)} de ${fmt(L.rows.length)} linhas`,100*env/L.rows.length)}
   await rpc('tab_carga_concluir',{p_carga:id});return {linhas:L.rows.length,faltam:L.faltam}}
-async function reconstroi(){const E=['de-para do 118','de-para do movfin','juntando o Anapro','juntando o 118','juntando o movfin','fechando o tabelão','juntando o cadastro de empreendimentos'];
-  for(let i=1;i<=E.length;i++){load(true,'Atualizando o tabelão…',`${i}/${E.length} · ${E[i-1]}`,100*(i-1)/E.length);await rpc('tab_reconstruir',{p_etapa:i})}
-  load(true,'Atualizando o tabelão…','pronto',100);INFO=await rpc('tab_info');await recarrega()}
+async function reconstroi(){const E=['de-para do 118','de-para do movfin','juntando o Anapro','juntando o 118','juntando o movfin','fechando o inventário','juntando o cadastro de empreendimentos'];
+  for(let i=1;i<=E.length;i++){load(true,'Atualizando o inventário…',`${i}/${E.length} · ${E[i-1]}`,100*(i-1)/E.length);await rpc('tab_reconstruir',{p_etapa:i})}
+  load(true,'Atualizando o inventário…','pronto',100);INFO=await rpc('tab_info');await recarrega()}
 async function enviaFonte(f){const inp=$('#f_'+f);const fl=inp&&inp.files[0];if(!fl)return toast('Escolha o arquivo primeiro',1);
   try{const r=await sobe(f,fl.name,await fl.arrayBuffer());await reconstroi();fechaMd();toast(`<b>${fmt(r.linhas)} linhas enviadas</b>${r.faltam.length?' · colunas ausentes no arquivo: '+esc(r.faltam.join(', ')):''}`)}
   catch(e){load(false);toast('<b>Falhou:</b> '+esc(msgErro(e)),1)}}
@@ -700,12 +728,12 @@ async function cargaLocal(){try{for(const [f,arq] of (location.search.includes('
 /* ------------------------------------------------ histórico: grava o resumo desta versão e lê a anterior */
 async function historico(){if(!INFO.versao||!U.length||UVER!==INFO.versao)return;
   try{const k='tab_hist_'+INFO.versao+'_'+VERSAO;if(!localStorage.getItem(k)){const L=contaNiv(U),ac={},cl={};for(const u of U){for(const c of u.alC)ac[c]=(ac[c]||0)+1;cl[u.cli]=(cl[u.cli]||0)+1}
-      const niv={};for(const u of U)if(u.pend)niv[u.ch]=u.crit[0]==='C'?'C':u.crit==='ALTO'?'A':'M';
+      const niv={};for(const u of U)if(u.pend)niv[u.ch]=codNiv(u);
       await rpc('tab_hist_salvar',{p_versao:INFO.versao,p_app:VERSAO,p_resumo:{total:U.length,niveis:L,alertas:ac,clientes:cl},p_niveis:niv});localStorage.setItem(k,'1')}
     HIST=await rpc('tab_hist',{p_versao:INFO.versao})}catch(e){HIST=null}}
 
 /* ------------------------------------------------ início */
-/* mostra um conjunto de linhas (info = de qual versão do tabelão elas são) */
+/* mostra um conjunto de linhas (info = de qual versão do inventário elas são) */
 let UVER=null;
 function mostra(rows,info){CORTE=info.corte_118||null;REBUILD=isoHM(info.reconstruido_em);UVER=info.versao;
   U=rows.map(deriva);for(const u of U)u.fv=FAC.map(f=>f[2](u));for(const k in ALLV)delete ALLV[k];tudo()}
@@ -721,15 +749,15 @@ async function recarrega(){
   if(temCopia){
     if(!U.length){load(true,'Abrindo a cópia salva…','',60);await new Promise(r=>setTimeout(r,20));if(!TRAT)TRAT=new Map();mostra(cache.rows,cache.info||{});load(false)}
     const de=(cache&&cache.info&&cache.info.reconstruido_em)||'versão anterior';
-    try{const rows=await baixaUnidades((f,t,m)=>sync(`<b>Atualizando o tabelão</b> · mostrando a cópia de ${esc(de)} · ${fmt(f)} de ${fmt(t)}${m?' · '+esc(m):''}`));
-      await carregaTrat();mostra(rows,INFO);sync('');toast('<b>Tabelão atualizado</b> · montado em '+esc(INFO.reconstruido_em||''));
+    try{const rows=await baixaUnidades((f,t,m)=>sync(`<b>Atualizando o inventário</b> · mostrando a cópia de ${esc(de)} · ${fmt(f)} de ${fmt(t)}${m?' · '+esc(m):''}`));
+      await carregaTrat();mostra(rows,INFO);sync('');toast('<b>Inventário atualizado</b> · montado em '+esc(INFO.reconstruido_em||''));
       historico().then(()=>{if(TAB==='ov')visao()})}
     catch(e){sync(`Não deu para baixar a versão nova (${esc(msgErro(e))}). Mostrando a cópia de ${esc(de)}. <a href="#" onclick="TB.recarrega();return false">Tentar de novo</a>`)}
     return}
-  try{const rows=await baixaUnidades((f,t,m)=>load(true,'Baixando o tabelão do banco…',`${fmt(f)} de ${fmt(t)} unidades${m?' · '+m:''}`,t?100*f/t:0));
+  try{const rows=await baixaUnidades((f,t,m)=>load(true,'Baixando o inventário do banco…',`${fmt(f)} de ${fmt(t)} unidades${m?' · '+m:''}`,t?100*f/t:0));
     load(true,'Conferindo as unidades…','',95);await new Promise(r=>setTimeout(r,20));await carregaTrat();mostra(rows,INFO);load(false);
     historico().then(()=>{if(TAB==='ov')visao()})}
-  catch(e){load(false);toast('<b>Não deu para baixar o tabelão:</b> '+esc(msgErro(e))+' <a href="#" style="color:#fff" onclick="TB.recarrega();return false">Tentar de novo</a>',1)}}
+  catch(e){load(false);toast('<b>Não deu para baixar o inventário:</b> '+esc(msgErro(e))+' <a href="#" style="color:#fff" onclick="TB.recarrega();return false">Tentar de novo</a>',1)}}
 async function inicia(){load(true,'Conectando…','',2);
   /* se o banco demorar a responder, abre com a cópia salva enquanto espera */
   const pInfo=rpc('tab_info');pInfo.catch(()=>{});let cedo=false;
@@ -747,11 +775,11 @@ async function inicia(){load(true,'Conectando…','',2);
   cabecalho();
   if(cedo){carregaVisoes();if(INFO.total){sync('<b>Conectado.</b> Conferindo se há versão nova…');await recarrega()}return}
   await carregaVisoes();estadoInicial(true);
-  if(!INFO.total){load(false);U=[];tudo();if(INFO.eu.papel==='admin')abreAdmin();else toast('O tabelão ainda não tem dados. Peça ao administrador para subir as bases.');return}
+  if(!INFO.total){load(false);U=[];tudo();if(INFO.eu.papel==='admin')abreAdmin();else toast('O inventário ainda não tem dados. Peça ao administrador para subir as bases.');return}
   await recarrega()}
 function cabecalho(){
   const p={admin:'Administrador',editor:'Editor (registra tratativas)',leitor:'Leitor (consulta)'}[INFO.eu.papel]||INFO.eu.papel;
-  $('#whoD').textContent=`${p.split(' (')[0]} · montado em ${INFO.reconstruido_em||'—'}`;$('#whoD').title=`${p} · Tabelão ${VERSAO}`;
+  $('#whoD').textContent=`${p.split(' (')[0]} · montado em ${INFO.reconstruido_em||'—'}`;$('#whoD').title=`${p} · Inventário ${VERSAO}`;
   $('#badm').style.display=INFO.eu.papel==='admin'?'':'none';
 }
 // abre: link compartilhado > visão padrão > último estado (sem banco ainda, a visão padrão fica de fora)

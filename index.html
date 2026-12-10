@@ -145,7 +145,7 @@ body.so-um .so-um-eu span{overflow:hidden;text-overflow:ellipsis;white-space:now
   <div class="login-form">
     <form onsubmit="event.preventDefault();entra()">
       <h2>Entrar</h2>
-      <p class="mini" style="margin:-6px 0 4px">Use o mesmo login do Tabelão, da Cobrança e dos outros sistemas. Entrando aqui, você já entra neles.</p>
+      <p class="mini" style="margin:-6px 0 4px">Use o mesmo login do Inventário, da Cobrança e dos outros sistemas. Entrando aqui, você já entra neles.</p>
       <label class="campo">E-mail<input id="le" type="email" autocomplete="username" required></label>
       <label class="campo">Senha<input id="ls" type="password" autocomplete="current-password" required></label>
       <div class="erro" id="lm" role="alert"></div>
@@ -189,7 +189,7 @@ body.so-um .so-um-eu span{overflow:hidden;text-overflow:ellipsis;white-space:now
 <div class="toast" id="toast" role="status"></div>
 
 <script>
-const VERSAO='2.11.0';
+const VERSAO='2.12.0';
 const SB={url:'https://jspfqktrbimrarimpzgh.supabase.co',key:'sb_publishable_v5q-FJsZbsufq31dqi3zlA_ddzJQ_f-'};
 const LOTE=2000;
 const $=s=>document.querySelector(s);
@@ -201,7 +201,7 @@ const isoDia=d=>`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;
 const dataBR=s=>s?String(s).slice(0,10).split('-').reverse().join('/'):'—';
 const dataHoraBR=s=>s?dataBR(s)+(String(s).length>10?' '+String(s).slice(11,16):''):'—';
 const diasDesde=s=>{if(!s)return null;const d=new Date(String(s).slice(0,10)+'T12:00:00');return Math.max(0,Math.floor((Date.now()-d)/864e5))};
-const NOMES_AREA={base:'Base Central',tabelao:'Tabelão',cobranca:'Cobrança',recompras:'Recompras','esteira-registro':'Esteira de Registro','esteira-repasse':'Esteira de Repasse',academy:'Academy',acomp:'Acompanhamento'};
+const NOMES_AREA={base:'Base Central',tabelao:'Inventário',cobranca:'Cobrança',recompras:'Recompras','esteira-registro':'Esteira de Registro','esteira-repasse':'Esteira de Repasse',academy:'Academy',acomp:'Acompanhamento'};
 // sistemas que já leem daqui (fase 2) e como cada um é refeito depois de publicar uma base
 const LIGADOS={'118':['tabelao','cobranca','recompras'],movfin:['tabelao','cobranca','recompras','esteira-repasse'],anapro:['tabelao'],cadastro:['tabelao'],
   rotina_fiador:['cobranca'],sla_fases:['recompras'],sla_sinteses:['recompras'],registro:['esteira-registro']};
@@ -215,7 +215,7 @@ const NA_PROXIMA={cobranca:{'118':'A Cobrança usa este 118 quando o admin dela 
 /* onde o admin do sistema refaz a conta com a base nova (botão na tela "Pronto") */
 const RECALCULA={cobranca:['#/cobranca/admin','Recalcular a Cobrança']};
 const REFAZ={tabelao:{fn:'bc_refaz_tabelao',etapas:['de-para do 118','de-para do movfin','Anapro','118','movfin','fechando','cadastro de empreendimentos']}};
-const CURTO_AREA={base:'Base',tabelao:'Tabelão',cobranca:'Cobrança',recompras:'Recompras','esteira-registro':'Est. Registro','esteira-repasse':'Est. Repasse',academy:'Academy',acomp:'Acomp.'};
+const CURTO_AREA={base:'Base',tabelao:'Inventário',cobranca:'Cobrança',recompras:'Recompras','esteira-registro':'Est. Registro','esteira-repasse':'Est. Repasse',academy:'Academy',acomp:'Acomp.'};
 const PAPEL_TXT={admin:'admin',editor:'editor',leitor:'leitor'};
 
 function toast(m,err){const t=$('#toast');t.innerHTML=m;t.className='toast on'+(err?' err':'');clearTimeout(t._h);t._h=setTimeout(()=>t.className='toast',err?8000:4000)}
@@ -370,7 +370,7 @@ function cartaoFonte(f){
       <dt>Linhas</dt><dd>${fmt(f.linhas)}</dd>
       ${f.arquivo?`<dt>Arquivo</dt><dd class="mono">${esc(f.arquivo)}</dd>`:''}
     </dl>
-    <div class="chips"><span class="chip ${fr.cls}">${fr.txt}</span>${leg?`<span class="chip">${f.origem==='sync'?'sincroniza sozinha':'ainda sobe pelo Tabelão'}</span>`:''}${sinc?`<span class="chip ok">sincroniza sozinha · ${f.codigo==='vendas_hist'?'de hora em hora':'a cada 15 min'}</span>`:`<span class="chip">a cada ${f.frequencia_dias||7} ${(f.frequencia_dias||7)===1?'dia':'dias'}</span>`}</div>
+    <div class="chips"><span class="chip ${fr.cls}">${fr.txt}</span>${leg?`<span class="chip">${f.origem==='sync'?'sincroniza sozinha':'ainda sobe pelo Inventário'}</span>`:''}${sinc?`<span class="chip ok">sincroniza sozinha · ${f.codigo==='vendas_hist'?'de hora em hora':'a cada 15 min'}</span>`:`<span class="chip">a cada ${f.frequencia_dias||7} ${(f.frequencia_dias||7)===1?'dia':'dias'}</span>`}</div>
     ${sinc&&f.sync_erro?`<div class="aviso w" style="margin-top:10px"><b>A última sincronização falhou</b>; vale a versão anterior. ${esc(f.sync_erro)}</div>`:''}
     <div class="alimenta">Alimenta: <b>${(f.usada_em||[]).length?esc(nomesApps(f.usada_em,f.codigo)):'nenhum módulo ainda'}</b>${f.situacao==='no_ar'&&(f.usada_em||[]).some(a=>!(LIGADOS[f.codigo]||[]).includes(a))?` <span class="mini">(✓ lê daqui; sem ✓ ainda usa cópia própria)</span>`:''}</div>
     ${f.situacao==='no_ar'&&ehEditor()?`<div class="pe">${sinc?`<a class="btn sec sm" href="#/vendas">Ver vendas</a>`:`<a class="btn sec sm" href="#/carga/${encodeURIComponent(f.codigo)}">Atualizar</a>`}${f.carga?`<button class="btn sec sm" onclick="baixaBase('${esc(f.codigo)}')">Baixar base (Excel)</button>`:''}</div>`:''}
@@ -405,7 +405,7 @@ async function semeiaSessoes(em,se){const cods=(EU.areas||[]).map(a=>a.codigo).f
   for(const c of cods){try{const j=await sbCall(SB.url+'/auth/v1/token?grant_type=password',{method:'POST',headers:sbH(),body:JSON.stringify({email:em,password:se})});
     localStorage.setItem(SESSAO_APP[c].k,JSON.stringify(SESSAO_APP[c].v(j)))}catch(e){console.warn('sessão do',c,'não criada:',msgErro(e))}}}
 const sistemas=()=>{const A=(EU.areas||[]).filter(a=>a.codigo!=='base'&&a.url);return EU.admin?A.concat(EXTRAS.filter(x=>!A.some(a=>a.codigo===x.codigo))):A};
-const curto=s=>({tabelao:'Tabelão',cobranca:'Cobrança',recompras:'Recompras',academy:'Academy',acomp:'Acompanhamento'})[s.codigo]||s.nome;
+const curto=s=>({tabelao:'Inventário',cobranca:'Cobrança',recompras:'Recompras',academy:'Academy',acomp:'Acompanhamento'})[s.codigo]||s.nome;
 const ICONE={tabelao:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/>',
   cobranca:'<circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18"/><path d="M7 6h1v4"/>',
   recompras:'<path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M8 16H3v5"/>',
@@ -436,7 +436,7 @@ function cartoesSistemas(){const S=sistemas();
    Cada módulo é mod/<codigo>.js (+ .css), gerado em modulos/build_<codigo>.py a partir da fonte dele.
    Carrega na primeira visita, monta numa <section data-mod> e fica vivo ao trocar de tela.
    Recebe o contexto da casca: sessão (rpc), avisos, sair, título e a tela pedida na rota. */
-const INTEGRADOS={tabelao:{grupo:'Carteira e repasse',ver:'2.10.0'},academy:{grupo:'Pessoas',ver:'2.5.0'},acomp:{grupo:'Pessoas',ver:'2.5.0'},recompras:{grupo:'Financeiro',ver:'2.10.0'},'esteira-registro':{grupo:'Carteira e repasse',ver:'2.10.0'},'esteira-repasse':{grupo:'Carteira e repasse',ver:'2.10.0'},cobranca:{grupo:'Financeiro',ver:'2.10.0'}};
+const INTEGRADOS={tabelao:{grupo:'Carteira e repasse',ver:'2.12.0'},academy:{grupo:'Pessoas',ver:'2.5.0'},acomp:{grupo:'Pessoas',ver:'2.5.0'},recompras:{grupo:'Financeiro',ver:'2.10.0'},'esteira-registro':{grupo:'Carteira e repasse',ver:'2.10.0'},'esteira-repasse':{grupo:'Carteira e repasse',ver:'2.12.0'},cobranca:{grupo:'Financeiro',ver:'2.10.0'}};
 const MOD_API={},MOD_CARGA={},MOD_TIT={};
 function trilhaMod(c){const t=MOD_TIT[c]||'';const s=sistemas().find(x=>x.codigo===c)||{nome:c};
   $('#trilha').innerHTML=unico()?`<a class="marca-mini" href="#/${c}"><img src="assets/logos/casinha.png" alt="Metrocasa"><b>${esc(s.nome||curto(s))}</b></a>`:`<span>${esc(INTEGRADOS[c].grupo)}</span><i>/</i><b>${esc(curto(s))}</b>`;document.title=`${t&&t!==curto(s)?t+' · ':''}${curto(s)} · Base Central`}
@@ -497,7 +497,7 @@ function leArquivo(fonte,buf,abaPref,nome){
     const ws=wb.Sheets[aba];const k=cab(ws);if(!k)throw new Error('A aba '+aba+' está vazia.');
     grade={off:k.rg.s.r,head:k.h,n:k.rg.e.r-k.rg.s.r+1,cel:(r,c)=>celula(ws[XLSX.utils.encode_cell({r:k.rg.s.r+r,c:k.rg.s.c+c})])}}
   const {idx,usados,extrasNomes}=mapaCabecalho(cols,grade.head);
-  // CSV montado a partir de uma carga antiga do Tabelão traz "linha_planilha": vale como número da linha
+  // CSV montado a partir de uma carga antiga do Inventário traz "linha_planilha": vale como número da linha
   const iLin=grade.head.findIndex(h=>snake(h)==='linha_planilha');if(iLin>=0)idx[iLin]=null;
   const linhas=[];
   for(let r=1;r<grade.n;r++){const o={linha:grade.off+r+1};let tem=false,ex=null;

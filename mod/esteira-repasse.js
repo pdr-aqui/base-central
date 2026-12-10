@@ -1391,7 +1391,7 @@ async function bcGrava(a,forcar){
     if(!r.ok){ bcAviso("Lido só neste navegador: sem permissão para gravar na Base Central.","err"); return; }
     BC_CARGA=r.carga; BC_VISTA=true;
     const ruim=(r.refeitos||[]).filter(x=>!x.ok);
-    bcAviso("Gravado na Base Central: "+fmt(r.linhas)+" linhas. Quem abrir a esteira (e o Tabelão, a Cobrança e o Recompras) já usa este movfin."+(ruim.length?" O Tabelão não terminou de atualizar: "+ruim[0].erro:""),ruim.length?"err":"ok");
+    bcAviso("Gravado na Base Central: "+fmt(r.linhas)+" linhas. Quem abrir a esteira (e o Inventário, a Cobrança e o Recompras) já usa este movfin."+(ruim.length?" O Inventário não terminou de atualizar: "+ruim[0].erro:""),ruim.length?"err":"ok");
   }catch(e){ bcAviso("Lido só neste navegador: não gravou na Base Central ("+e.message+").","err"); }
 }
 
