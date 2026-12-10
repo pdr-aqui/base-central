@@ -797,7 +797,7 @@ table.t{width:100%;border-collapse:collapse;font-size:8.2pt;font-variant-numeric
 .t thead th.rot,.t .l{text-align:left}.t tbody th.rot.wrap{white-space:normal;max-width:none;width:62mm}.t td.nt{font-size:7.2pt;color:var(--xgraf)}
 .t tr.tot td,.t tr.tot th{background:var(--xrosa);font-weight:700;border-top:.4mm solid var(--xvinho);border-bottom:0}
 .t td.hl{background:#FBF1F2}.t td.cr{color:var(--xvermelho);font-weight:700}
-.t.emp{font-size:7.6pt}.t.emp td,.t.emp tbody th.rot{padding:.85mm 1.2mm;font-size:7.6pt}
+.t.emp{font-size:7.6pt}.t.emp td,.t.emp tbody th.rot{padding:.72mm 1.2mm;font-size:7.6pt}
 .dot{display:inline-block;width:2.6mm;height:2.6mm;border-radius:50%;margin-right:1.6mm;vertical-align:-.3mm}
 .br{height:2.6mm;background:var(--xneutro)}.br i{display:block;height:100%}
 .nv{font-family:"Space Grotesk";font-weight:700;font-size:6.8pt;padding:.3mm 1.6mm;border-radius:2mm;background:var(--xneutro);color:var(--xgraf)}.nv.r{background:var(--xrosa);color:var(--xvermelho)}
