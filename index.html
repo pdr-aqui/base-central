@@ -59,6 +59,42 @@
 @media (max-width:980px){.mods-host{padding:var(--s-5) var(--s-4) var(--s-8)}}
 .erro{color:var(--crit);font-size:var(--t-sm);min-height:20px}
 table.acc td,table.acc th{padding:8px 6px}table.acc td:first-child{overflow-wrap:normal;min-width:150px}table.acc .btn.lk{padding:2px 0;font-size:12px}
+/* vendas */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:var(--s-3)}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-3);padding:var(--s-4) var(--s-5);display:flex;flex-direction:column;gap:6px}
+.kpi small{font-size:var(--t-xs);color:var(--ink-3);font-weight:600;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.kpi b.num{font-size:var(--t-3xl);line-height:1.05}
+.kpi span{font-size:var(--t-xs);color:var(--ink-2)}.kpi span b{color:var(--ink);font-weight:600}
+.graf{width:100%;height:auto;display:block}
+.graf .gl{stroke:var(--line-2);stroke-width:1;stroke-dasharray:2 4}
+.graf .eixo{stroke:var(--line-2);stroke-width:1}
+.graf .ba{fill:var(--surface-2);stroke:var(--ink-4);stroke-width:1.2}
+.graf .bb{fill:var(--mc-red-50);stroke:var(--mc-red);stroke-width:1.2}
+.graf .and{stroke-dasharray:4 3}
+.graf .vl{font:600 11px var(--f-num);fill:var(--ink-2);text-anchor:middle}
+.graf .mx{font:500 12px var(--f-ui);fill:var(--ink-3);text-anchor:middle}
+.leg{display:flex;gap:16px;font-size:var(--t-xs);color:var(--ink-2);align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.leg i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:6px;border:1.2px solid}
+.leg .a{background:var(--surface-2);border-color:var(--ink-4)}.leg .b{background:var(--mc-red-50);border-color:var(--mc-red)}.leg .and{border-style:dashed;border-color:var(--mc-red);background:var(--mc-red-50)}
+.leg select{border:1px solid var(--line-2);border-radius:var(--r-1);padding:3px 6px;background:var(--surface);font-size:var(--t-xs);font-weight:600}
+.seg{display:inline-flex;border:1px solid var(--line-2);border-radius:var(--r-1);overflow:hidden;flex-wrap:wrap;background:var(--surface)}
+.seg button{padding:6px 11px;font-size:var(--t-xs);font-weight:600;color:var(--ink-2);border-left:1px solid var(--line)}
+.seg button:first-child{border-left:0}.seg button:hover{background:var(--hover)}.seg button.on{background:var(--ink);color:#fff}
+.hb{display:grid;grid-template-columns:minmax(110px,1fr) minmax(80px,1.6fr) auto;gap:12px;align-items:center;padding:7px 0;border-top:1px solid var(--line);font-size:var(--t-sm)}
+.hb:first-of-type{border-top:0}
+.hb .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hb .tr{height:12px;border-radius:3px;background:var(--surface-2)}
+.hb .tr i{display:block;height:100%;min-width:2px;border-radius:3px;background:var(--mc-red-50);border:1px solid var(--mc-red)}
+.hb .tr i.cz{background:var(--surface-2);border-color:var(--ink-4)}
+.hb .v{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}.hb .v small{color:var(--ink-3);margin-left:6px}
+.hb-grupo{font:600 11px/1 var(--f-ui);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);margin:16px 0 4px;display:flex;justify-content:space-between}
+.hb-grupo:first-child{margin-top:0}
+.larga .hb{grid-template-columns:minmax(200px,1.3fr) minmax(80px,2fr) auto}
+.rola{overflow-x:auto}
+.rola .graf{min-width:640px}
+@media (max-width:620px){.hb,.larga .hb{grid-template-columns:minmax(0,1.3fr) minmax(36px,1fr) auto;gap:8px}.kpi b.num{font-size:var(--t-2xl)}}
+tr.clic{cursor:pointer}tr.sel td{background:var(--mc-red-50)!important}
+.nota{font-size:var(--t-xs);color:var(--ink-3);margin:10px 0 0}
 /* login: o único momento de marca em tela cheia */
 .login{position:fixed;inset:0;display:none;grid-template-columns:1.05fr 1fr;background:var(--surface);z-index:50}
 .login.on{display:grid}
@@ -137,7 +173,7 @@ body.so-um .so-um-eu span{overflow:hidden;text-overflow:ellipsis;white-space:now
 <div class="toast" id="toast" role="status"></div>
 
 <script>
-const VERSAO='2.8.0';
+const VERSAO='2.9.0';
 const SB={url:'https://jspfqktrbimrarimpzgh.supabase.co',key:'sb_publishable_v5q-FJsZbsufq31dqi3zlA_ddzJQ_f-'};
 const LOTE=2000;
 const $=s=>document.querySelector(s);
@@ -218,24 +254,25 @@ function monta(){navPadrao();roteia()}
 /* uma página só: sem papel na Base Central e acesso a um único sistema já integrado → abre direto nele, em tela cheia */
 const unico=()=>{if(!EU||ehLeitor()||ehEditor()||ehAdmin())return null;const S=sistemas();return S.length===1&&INTEGRADOS[S[0].codigo]?S[0].codigo:null};
 /* menu lateral: o mesmo para todo o produto. Módulos ainda não integrados abrem separados (marcados) até a fase deles. */
-const TELAS={inicio:['Início','inicio'],carga:['Atualizar bases','upload'],historico:['Histórico','historico'],acessos:['Pessoas e acessos','pessoas']};
+const TELAS={inicio:['Início','inicio'],carga:['Atualizar bases','upload'],historico:['Histórico','historico'],vendas:['Vendas','vendas'],acessos:['Pessoas e acessos','pessoas']};
 const GRUPOS=[['Carteira e repasse',['tabelao','esteira-registro','esteira-repasse']],['Financeiro',['cobranca','recompras']],['Pessoas',['academy','acomp']]];
 function navPadrao(){const r=rotaAtual()[0];const S=sistemas();
   const it=(k,ok)=>ok?`<a class="it${r===k?' on':''}" href="#/${k}">${icone(TELAS[k][1])}<span>${TELAS[k][0]}</span></a>`:'';
   const mod=s=>INTEGRADOS[s.codigo]?`<a class="it${r===s.codigo?' on':''}" href="#/${s.codigo}">${icone(s.codigo)}<span>${esc(curto(s))}</span></a>`
     :`<a class="it" href="${esc(s.url)}" target="_blank" rel="noopener" title="${esc(s.nome)} ainda abre separado; entra no produto na fase dele">${icone(s.codigo)}<span>${esc(curto(s))}</span><span class="tag">↗</span></a>`;
-  let h=it('inicio',true)+'<div class="grupo">Dados</div>'+it('carga',ehEditor())+it('historico',ehLeitor());
+  let h=it('inicio',true)+'<div class="grupo">Dados</div>'+it('carga',ehEditor())+it('historico',ehLeitor())+(ehLeitor()?'<div class="grupo">Comercial</div>'+it('vendas',true):'');
   for(const [g,cods] of GRUPOS){const L=cods.map(c=>S.find(x=>x.codigo===c)).filter(Boolean);if(L.length)h+=`<div class="grupo">${g}</div>`+L.map(mod).join('')}
   if(ehAdmin())h+='<div class="grupo">Administração</div>'+it('acessos',true);
   $('#nav').innerHTML=h}
 function marcaNav(){const r=rotaAtual()[0];document.querySelectorAll('#nav a.it').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#/'+r));
   if(INTEGRADOS[r]){document.body.classList.remove('menu-on');return}
-  const t=TELAS[r]?TELAS[r][0]:'Início';$('#trilha').innerHTML=r==='inicio'||!TELAS[r]?'<b>Base Central</b>':`<span>Base Central</span><i>/</i><b>${r==='acessos'?'Administração':'Dados'}</b>`;
+  const t=TELAS[r]?TELAS[r][0]:'Início';$('#trilha').innerHTML=r==='inicio'||!TELAS[r]?'<b>Base Central</b>':`<span>Base Central</span><i>/</i><b>${r==='acessos'?'Administração':r==='vendas'?'Comercial':'Dados'}</b>`;
   document.title=(r==='inicio'?'':t+' · ')+'Base Central · Metrocasa';document.body.classList.remove('menu-on')}
 function frescos(){const F=(EU.fontes||[]).filter(f=>f.situacao==='no_ar');
-  $('#frescos').innerHTML=F.map(f=>{const x=frescor(f);return `<a class="fresco ${x.cls==='ok'?'':x.cls}" href="#/carga/${encodeURIComponent(f.codigo)}" title="${esc(f.nome)} · posição ${dataBR(f.data_base)} · ${x.txt}">${f.codigo==='118'?'118':'movfin'} · ${dataBR(f.data_base).slice(0,5)}</a>`}).join('')}
+  const ROT={'118':'118',movfin:'movfin',vendas:'vendas',vendas_hist:'histórico'};
+  $('#frescos').innerHTML=F.map(f=>{const x=frescor(f);const sinc=f.origem==='sync';return `<a class="fresco ${x.cls==='ok'?'':x.cls}${sinc&&f.sync_erro?' w':''}" href="${sinc?'#/vendas':'#/carga/'+encodeURIComponent(f.codigo)}" title="${esc(f.nome)} · ${sinc?'conferida '+dataHoraBR(f.conferida):'posição '+dataBR(f.data_base)} · ${x.txt}">${ROT[f.codigo]||esc(f.codigo)} · ${sinc&&f.codigo==='vendas'?String(f.conferida||'').slice(11,16)||dataBR(f.data_base).slice(0,5):dataBR(f.data_base).slice(0,5)}</a>`}).join('')}
 /* Ctrl+K: ir para qualquer tela ou módulo */
-function destinos(){const D=[];for(const k in TELAS){if(unico()||k==='carga'&&!ehEditor()||k==='historico'&&!ehLeitor()||k==='acessos'&&!ehAdmin())continue;D.push({t:TELAS[k][0],h:'#/'+k,g:'Base Central'})}
+function destinos(){const D=[];for(const k in TELAS){if(unico()||k==='carga'&&!ehEditor()||(k==='historico'||k==='vendas')&&!ehLeitor()||k==='acessos'&&!ehAdmin())continue;D.push({t:TELAS[k][0],h:'#/'+k,g:'Base Central'})}
   for(const f of (EU.fontes||[]).filter(f=>f.situacao==='no_ar'&&ehEditor()))D.push({t:'Atualizar '+f.nome,h:'#/carga/'+encodeURIComponent(f.codigo),g:'Base'});
   for(const s of sistemas()){if(INTEGRADOS[s.codigo]){D.push({t:s.nome,h:'#/'+s.codigo,g:INTEGRADOS[s.codigo].grupo});const api=MOD_API[s.codigo];
       if(api)for(const v in api.telas)D.push({t:`${curto(s)} · ${api.telas[v][0]}`,h:`#/${s.codigo}/${v}`,g:INTEGRADOS[s.codigo].grupo})}
@@ -260,6 +297,7 @@ function roteia(){if(!EU)return;const r=rotaAtual();
   mostraModulo(null);window.scrollTo(0,0);
   if(r[0]==='carga'&&ehEditor())return telaCarga(r[1]);
   if(r[0]==='historico'&&ehLeitor())return telaHistorico();
+  if(r[0]==='vendas'&&ehLeitor())return telaVendas();
   if(r[0]==='acessos'&&ehAdmin())return telaAcessos();
   telaInicio()}
 window.addEventListener('hashchange',roteia);
@@ -288,7 +326,7 @@ function cartaoFonte(f){
     <div class="chips"><span class="chip ${fr.cls}">${fr.txt}</span>${leg?`<span class="chip">${f.origem==='sync'?'sincroniza sozinha':'ainda sobe pelo Tabelão'}</span>`:''}${sinc?`<span class="chip ok">sincroniza sozinha · ${f.codigo==='vendas_hist'?'de hora em hora':'a cada 15 min'}</span>`:`<span class="chip">a cada ${f.frequencia_dias||7} ${(f.frequencia_dias||7)===1?'dia':'dias'}</span>`}</div>
     ${sinc&&f.sync_erro?`<div class="aviso w" style="margin-top:10px"><b>A última sincronização falhou</b>; vale a versão anterior. ${esc(f.sync_erro)}</div>`:''}
     <div class="alimenta">Alimenta: <b>${(f.usada_em||[]).length?esc(nomesApps(f.usada_em,f.codigo)):'nenhum módulo ainda'}</b>${f.situacao==='no_ar'&&(f.usada_em||[]).some(a=>!(LIGADOS[f.codigo]||[]).includes(a))?` <span class="mini">(✓ lê daqui; sem ✓ ainda usa cópia própria)</span>`:''}</div>
-    ${f.situacao==='no_ar'&&ehEditor()?`<div class="pe">${sinc?'':`<a class="btn sec sm" href="#/carga/${encodeURIComponent(f.codigo)}">Atualizar</a>`}${f.carga?`<button class="btn sec sm" onclick="baixaBase('${esc(f.codigo)}')">Baixar base (Excel)</button>`:''}</div>`:''}
+    ${f.situacao==='no_ar'&&ehEditor()?`<div class="pe">${sinc?`<a class="btn sec sm" href="#/vendas">Ver vendas</a>`:`<a class="btn sec sm" href="#/carga/${encodeURIComponent(f.codigo)}">Atualizar</a>`}${f.carga?`<button class="btn sec sm" onclick="baixaBase('${esc(f.codigo)}')">Baixar base (Excel)</button>`:''}</div>`:''}
   </div>`}
 function telaInicio(){const F=EU.fontes||[];
   const vivas=F.filter(f=>f.situacao!=='planejada');const ruins=vivas.map(f=>[f,frescor(f)]).filter(([f,x])=>x.cls!=='ok');
@@ -331,6 +369,7 @@ const ICONE={tabelao:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="
   inicio:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   upload:'<path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/>',
   historico:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  vendas:'<path d="M3 3v18h18"/><rect x="7" y="11" width="3" height="6" rx=".5"/><rect x="12" y="7" width="3" height="10" rx=".5"/><rect x="17" y="13" width="3" height="4" rx=".5"/>',
   pessoas:'<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/><path d="M18 14c2 .6 3 2.7 3 6"/>'};
 const icone=c=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ICONE[c]||ICONE[c.split('-')[0]]||ICONE.tabelao}</svg>`;
 function leDaBase(c){const F=(EU.fontes||[]).filter(f=>(LIGADOS[f.codigo]||[]).includes(c));
@@ -614,6 +653,107 @@ async function telaHistorico(){
         :l.acao.startsWith('acesso')?`${esc(d.email)} · ${esc(NOMES_AREA[d.area]||d.area)}${d.papel&&l.acao==='acesso_salvo'?' · '+esc(d.papel):''}`
         :l.acao==='pessoa_salva'?`${esc(d.email)} · ${d.ativo===false?'bloqueada':d.admin?'administrador geral':'sem admin geral'}`:l.acao==='voltar_carga'?`${esc(nomeF(d.fonte))} · carga ${d.de} → ${d.para}`:d.versao?'':esc(JSON.stringify(d));
       return `<tr><td data-r="Quando" class="nw">${dataHoraBR(l.em)}</td><td data-r="Quem" class="nw">${esc(String(l.por||'').split('@')[0])}</td><td data-r="O quê">${esc(ACAO[l.acao]||l.acao)}</td><td data-r="Detalhe">${det}</td></tr>`}).join('')}</tbody></table>`:'<div class="vazio">Nada registrado ainda.</div>'}</div>`}
+
+/* ------------------------------------------------ vendas: base atual + histórico, ligadas à ETV (2.9.0) */
+const MES_NOME=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const mesTxt=m=>m?MES_NOME[+m.slice(5,7)-1]+'/'+m.slice(2,4):'—';
+const mesAdd=(m,n)=>{let y=+m.slice(0,4),k=+m.slice(5,7)-1+n;y+=Math.floor(k/12);k=((k%12)+12)%12;return y+'-'+p2(k+1)};
+const mi=v=>v==null?'—':(v/1e6).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})+' mi';
+const milT=v=>v==null||!isFinite(v)?'—':Math.round(v/1000).toLocaleString('pt-BR')+' mil';
+const pctF=(a,b)=>b?(100*a/b).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})+'%':'—';
+const VINC_TXT={fora_da_etv:'apelido não está na ETV',antes_da_entrada:'venda antes da entrada do apelido',sem_vendedor:'sem vendedor na planilha'};
+// mesmo critério de base.tipo_venda (só para agrupar os estágios na tela)
+const tipoEst=e=>{const k=String(e||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/\s+/g,' ').trim();
+  if(k==='VENDA - SV - VALIDADO CEF (SV)'||k==='VENDA - SV - VALIDADO DIRETO/NR (SV)')return 'venda';
+  if(!k||k==='(VAZIO)'||/^[-. ]+$/.test(k))return 'vazio';if(/^TROCA/.test(k))return 'troca';if(/^METROCASA PRESTADORES/.test(k))return 'prestador';
+  if(/DESIST|VALIDADO EM OUTRA UNIDADE/.test(k))return 'descartada';return 'pre_venda'};
+let VS=null;
+async function telaVendas(recarrega){
+  if(!VS||recarrega||Date.now()-VS.em>5*60e3){
+    if(!VS||recarrega)$('#app').innerHTML=`<div class="tela"><div class="cab"><div><h1>Vendas</h1><p>Carregando a base de vendas…</p></div></div><div class="esqueleto"></div></div>`;
+    let R;try{R=await rpc('bc_vendas_resumo')}catch(e){if(rotaAtual()[0]==='vendas')$('#app').innerHTML=`<div class="painel vazio">${esc(msgErro(e))}</div>`;return}
+    if(rotaAtual()[0]!=='vendas')return;
+    const ma=R.mes_atual,anos=[...new Set(R.por_mes.map(x=>x.mes.slice(0,4)))].sort();
+    const det=[...new Set(R.por_diretor.map(x=>x[0]))].sort();
+    VS={R,ma,anos,det,em:Date.now(),mes:VS&&det.includes(VS.mes)?VS.mes:ma,anoB:VS?VS.anoB:ma.slice(0,4),anoA:VS?VS.anoA:String(+ma.slice(0,4)-1),
+      todos:VS?VS.todos:false,empTodos:false}}
+  pintaVendas()}
+function vsMes(m){VS.mes=m;VS.empTodos=false;pintaVendas();const d=$('#vs-det');if(d)d.scrollIntoView({behavior:'smooth',block:'start'})}
+function hbLinhas(L,tot,cz,mxG){const mx=mxG||Math.max(1,...L.map(x=>x[1]));
+  return L.map(([nm,n,extra])=>`<div class="hb"><span class="nm" title="${esc(nm)}">${esc(nm)}</span><span class="tr"><i class="${cz?'cz':''}" style="width:${(100*n/mx).toFixed(1)}%"></i></span><span class="v"><b>${fmt(n)}</b><small>${pctF(n,tot)}</small>${extra?`<small>${extra}</small>`:''}</span></div>`).join('')}
+function grafAnos(a,b,PM,ma){const W=960,H=260,top=24,bot=34,gw=W/12,bw=Math.min(30,gw/2-6);const vs=[];
+  for(let i=1;i<=12;i++)for(const y of [a,b]){const x=PM[y+'-'+p2(i)];if(x)vs.push(x.vendas)}
+  const mx=Math.max(1,...vs)*1.08,Y=v=>top+(H-top-bot)*(1-v/mx);
+  let s=`<svg viewBox="0 0 ${W} ${H}" class="graf" role="img" aria-label="Vendas validadas por mês, ${a} e ${b}">`;
+  for(const f of [.25,.5,.75])s+=`<line x1="0" x2="${W}" y1="${Y(mx*f).toFixed(1)}" y2="${Y(mx*f).toFixed(1)}" class="gl"/>`;
+  for(let i=1;i<=12;i++){const cx=gw*(i-.5);
+    [[a,'ba',-3-bw],[b,'bb',3]].forEach(([y,cl,dx])=>{const m=y+'-'+p2(i),x=PM[m];if(!x)return;const yy=Y(x.vendas),and=m===ma;
+      s+=`<rect x="${(cx+dx).toFixed(1)}" y="${yy.toFixed(1)}" width="${bw}" height="${Math.max(1,H-bot-yy).toFixed(1)}" rx="2" class="${cl}${and?' and':''}"><title>${mesTxt(m)}: ${fmt(x.vendas)} vendas${and?' (mês em andamento)':''}</title></rect>`
+        +`<text x="${(cx+dx+bw/2).toFixed(1)}" y="${(yy-6).toFixed(1)}" class="vl">${fmt(x.vendas)}</text>`});
+    s+=`<text x="${cx.toFixed(1)}" y="${H-12}" class="mx">${MES_NOME[i-1]}</text>`}
+  return s+`<line x1="0" x2="${W}" y1="${H-bot}" y2="${H-bot}" class="eixo"/></svg>`}
+function pintaVendas(){if(rotaAtual()[0]!=='vendas')return;const {R,ma}=VS;const PM={};for(const x of R.por_mes)PM[x.mes]=x;
+  const ant=mesAdd(ma,-1),A=PM[ma]||{},P=PM[ant]||{},Y=PM[mesAdd(ma,-12)]||{},T=R.atual_por_tipo||{};
+  const fv=fonteDe('vendas')||{},fh=fonteDe('vendas_hist')||{};
+  // acumulado do ano até o último mês fechado x o mesmo período do ano anterior
+  const ano=ma.slice(0,4),mf=+ant.slice(5,7),ytd=(y)=>{let n=0;for(let i=1;i<=mf;i++)n+=(PM[y+'-'+p2(i)]||{}).vendas||0;return n};
+  const yB=ant.slice(0,4)===ano?ytd(ano):null,yA=ant.slice(0,4)===ano?ytd(String(+ano-1)):null;
+  const opAno=sel=>VS.anos.map(y=>`<option${y===sel?' selected':''}>${y}</option>`).join('');
+  const linhas=R.por_mes.slice().reverse().slice(0,VS.todos?999:13);
+  const emA=R.por_emp.filter(x=>x[0]===VS.mes),drA=R.por_diretor.filter(x=>x[0]===VS.mes),svA=R.sem_vinculo.filter(x=>x[0]===VS.mes);
+  const totM=(PM[VS.mes]||{}).vendas||0;
+  const est=Object.entries(R.atual_por_estagio||{}).map(([k,n])=>[k,n,tipoEst(k)]);const totA=est.reduce((s,x)=>s+x[1],0),mxE=Math.max(1,...est.map(x=>x[1]));
+  const GR=[['venda','Vendas validadas'],['pre_venda','Em andamento (pré-venda e venda não validada)'],['prestador','Compra própria (prestadores)'],['troca','Troca'],['descartada','Descartadas'],['vazio','Sem estágio']];
+  $('#app').innerHTML=`<div class="tela">
+    <div class="cab"><div><h1>Vendas</h1><p>Base atual e histórico da planilha de vendas, com o consultor de cada venda pela ETV. A base atual se atualiza sozinha a cada 15 min e o histórico de hora em hora.</p></div>
+      <div class="acoes"><span class="chip ${fv.sync_erro||fh.sync_erro?'w':'ok'}" title="${esc(fv.sync_erro||fh.sync_erro||'')}">${fv.sync_erro||fh.sync_erro?'última sincronização falhou':'base atual conferida '+esc(dataHoraBR(fv.conferida||fv.em))}</span>
+      <button class="btn sec sm" onclick="telaVendas(true)">Recarregar</button></div></div>
+    <div class="kpis">
+      <div class="kpi"><small>Vendas validadas · ${mesTxt(ma)} <span class="chip w">em andamento${R.semana?' · '+esc(String(R.semana).toLowerCase()):''}</span></small><b class="num">${fmt(A.vendas)}</b>
+        <span>${mesTxt(ant)} fechou com <b>${fmt(P.vendas)}</b> · ${mesTxt(mesAdd(ma,-12))}: <b>${fmt(Y.vendas)}</b></span></div>
+      <div class="kpi"><small>VGV validado · ${mesTxt(ma)}</small><b class="num">${mi(A.vgv)}</b>
+        <span>ticket médio <b>${milT(A.vendas?A.vgv/A.vendas:null)}</b> · ${mesTxt(ant)}: <b>${mi(P.vgv)}</b></span></div>
+      <div class="kpi"><small>Em andamento na base atual</small><b class="num">${fmt(T.pre_venda||0)}</b>
+        <span>${pctF(T.pre_venda||0,totA)} das ${fmt(totA)} linhas · <b>${fmt(T.descartada||0)}</b> descartadas · <b>${fmt(T.vazio||0)}</b> sem estágio</span></div>
+      <div class="kpi"><small>Casadas com a ETV · ${mesTxt(ant)}</small><b class="num">${pctF(P.vinculadas||0,P.vendas)}</b>
+        <span><b>${fmt(P.vinculadas)}</b> de ${fmt(P.vendas)} · parceria <b>${fmt(P.parceria)}</b> · sem vínculo <b>${fmt(P.sem_vinculo)}</b></span></div>
+    </div>
+    <h2 class="sec">Vendas validadas por mês <small>${yB!=null?`${ano} até ${mesTxt(ant)}: ${fmt(yB)} · ${+ano-1} no mesmo período: ${fmt(yA)}${yA?` (${yB>=yA?'+':''}${pctF(yB-yA,yA)})`:''}`:''}</small></h2>
+    <div class="painel">
+      <div class="leg"><span><i class="a"></i><select aria-label="Ano de comparação" onchange="VS.anoA=this.value;pintaVendas()">${opAno(VS.anoA)}</select></span>
+        <span><i class="b"></i><select aria-label="Ano" onchange="VS.anoB=this.value;pintaVendas()">${opAno(VS.anoB)}</select></span>
+        <span><i class="and"></i>mês em andamento</span></div>
+      <div class="rola">${grafAnos(VS.anoA,VS.anoB,PM,ma)}</div>
+    </div>
+    <h2 class="sec">Mês a mês <small>clique num dos últimos 6 meses para ver diretor, empreendimento e vínculo</small></h2>
+    <div class="painel"><div class="rola"><table class="t resp"><thead><tr><th>Mês</th><th class="n">Vendas</th><th class="n">x ano anterior</th><th class="n">VGV</th><th class="n">Ticket médio</th><th class="n">Trocas</th><th class="n">Prestadores</th><th class="n">Casadas com a ETV</th></tr></thead><tbody>
+      ${linhas.map(x=>{const y=PM[mesAdd(x.mes,-12)],d=y?x.vendas-y.vendas:null,ok=VS.det.includes(x.mes);
+        return `<tr class="${ok?'clic':''}${x.mes===VS.mes?' sel':''}" ${ok?`onclick="vsMes('${x.mes}')"`:''}><td data-r="Mês" class="nw"><b>${mesTxt(x.mes)}</b>${x.mes===ma?' <span class="chip w">em andamento</span>':''}</td>
+          <td data-r="Vendas" class="n"><b>${fmt(x.vendas)}</b></td>
+          <td data-r="x ano anterior" class="n">${d==null||x.mes===ma?'<span class="mini">—</span>':`<span class="dif ${d>=0?'up':'dn'}">${d>=0?'+':''}${fmt(d)} (${d>=0?'+':''}${pctF(d,y.vendas)})</span>`}</td>
+          <td data-r="VGV" class="n">${mi(x.vgv)}</td><td data-r="Ticket médio" class="n">${milT(x.vendas?x.vgv/x.vendas:null)}</td>
+          <td data-r="Trocas" class="n">${fmt(x.trocas)}</td><td data-r="Prestadores" class="n">${fmt(x.prestadores)}</td>
+          <td data-r="Casadas com a ETV" class="n">${fmt(x.vinculadas)} <span class="mini">${pctF(x.vinculadas,x.vendas)}</span></td></tr>`}).join('')}
+    </tbody></table></div>
+    <div style="margin-top:12px"><button class="btn lk" onclick="VS.todos=!VS.todos;pintaVendas()">${VS.todos?'Mostrar só os últimos 13 meses':`Mostrar todos os ${R.por_mes.length} meses (desde ${mesTxt(R.por_mes[0].mes)})`}</button></div></div>
+    <h2 class="sec" id="vs-det">Detalhe de ${mesTxt(VS.mes)} <small>${fmt(totM)} vendas validadas${VS.mes===ma?' até agora':''}</small></h2>
+    <div style="margin:-4px 0 12px"><div class="seg">${VS.det.map(m=>`<button class="${m===VS.mes?'on':''}" onclick="vsMes('${m}')">${mesTxt(m)}</button>`).join('')}</div></div>
+    <div class="cols2">
+      <div class="painel"><h4 class="hb-grupo"><span>Por diretor</span><span>vendas · % do mês · VGV</span></h4>${drA.length?hbLinhas(drA.map(x=>[x[1],x[2],mi(x[3])]),totM):'<div class="vazio">Sem vendas no mês.</div>'}
+        <p class="nota">Diretor da linha da venda; se vier vazio, o da ETV.</p></div>
+      <div class="painel"><h4 class="hb-grupo"><span>Por empreendimento</span><span>vendas · % do mês · VGV</span></h4>${emA.length?hbLinhas(emA.slice(0,VS.empTodos?999:10).map(x=>[x[1],x[2],mi(x[3])]),totM):'<div class="vazio">Sem vendas no mês.</div>'}
+        ${emA.length>10?`<p class="nota"><button class="btn lk" onclick="VS.empTodos=!VS.empTodos;pintaVendas()">${VS.empTodos?'Mostrar só os 10 maiores':`Ver os ${emA.length} empreendimentos`}</button></p>`:''}</div>
+    </div>
+    ${VS.mes===ma?`<h2 class="sec">Base atual por estágio <small>${fmt(totA)} linhas da planilha agora</small></h2>
+    <div class="painel larga">${GR.map(([t,nm])=>{const L=est.filter(x=>x[2]===t).sort((a,b)=>b[1]-a[1]);if(!L.length)return '';const n=L.reduce((s,x)=>s+x[1],0);
+      return `<div class="hb-grupo"><span>${nm}</span><span>${fmt(n)} · ${pctF(n,totA)}</span></div>`+hbLinhas(L.map(x=>[x[0],x[1]]),totA,t!=='venda'&&t!=='pre_venda',mxE)}).join('')}</div>`:''}
+    <h2 class="sec">Vendas sem consultor na ETV · ${mesTxt(VS.mes)} <small>${fmt((PM[VS.mes]||{}).sem_vinculo)} vendas · ${fmt((PM[VS.mes]||{}).parceria)} de parceria ficam fora desta lista</small></h2>
+    <div class="painel">${svA.length?`<table class="t resp"><thead><tr><th>Vendedor na planilha</th><th>Motivo</th><th class="n">Vendas</th></tr></thead><tbody>
+      ${svA.map(x=>`<tr><td data-r="Vendedor"><b>${esc(x[1])}</b></td><td data-r="Motivo">${esc(VINC_TXT[x[2]]||x[2])}</td><td data-r="Vendas" class="n">${fmt(x[3])}</td></tr>`).join('')}</tbody></table>`
+      :'<div class="vazio">Todas as vendas do mês casaram com um consultor da ETV (ou são de parceria).</div>'}
+      <p class="nota">A venda casa pelo apelido (sem * e sem acento) com quem entrou até a data do contrato; havendo apelido repetido, vale a entrada mais recente. A ETV no banco só tem consultores e coordenadores, então venda de gerente aparece aqui.</p></div>
+  </div>`;
+  document.title='Vendas · Base Central · Metrocasa'}
 
 /* ------------------------------------------------ pessoas e acessos */
 async function telaAcessos(){
