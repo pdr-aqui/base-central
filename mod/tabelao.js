@@ -6,7 +6,7 @@ RAIZ.innerHTML="\n<header class=\"hd\">\n  <nav class=\"nav\" id=\"tbnav\">\n   
 {const pr=RAIZ.querySelector('#prt');const v=document.getElementById('prt');if(v&&v!==pr)v.remove();document.body.appendChild(pr)}
 const TELAS={"ov": ["Visão geral"], "un": ["Unidades"], "em": ["Empreendimentos"]};
 const TB=window.TB={};
-const VERSAO='2.10.0';
+const VERSAO='2.11.0';
 const SB={url:'https://jspfqktrbimrarimpzgh.supabase.co',key:'sb_publishable_v5q-FJsZbsufq31dqi3zlA_ddzJQ_f-'};
 const $=s=>RAIZ.querySelector(s)||document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -256,7 +256,7 @@ const FAC=[
  ['tip','Tipologia',u=>u.tip,'uni',null,null,'Do cadastro de empreendimentos (especial ou planta); sem cadastro, a do Anapro.'],
  ['andar','Andar',u=>u.andar,'uni',(a,b)=>(ANDN[a]??999)-(ANDN[b]??999),null,'Tirado do código da unidade (ex.: 1-0314 = bloco 1, 3º andar, final 14).'],
  ['bloco','Bloco',u=>u.blocoT||'—','uni',null,null,'Tirado do código da unidade, antes do traço.'],
- ['tu','Tipo de unidade',u=>u.c_tipo||'—','uni',null,null,'Apartamento, vaga, loja… pelo cadastro de empreendimentos.'],
+ ['tu','Tipo de unidade',u=>u.c_tipo||'—','uni',null,null,'Tipo pelo cadastro de empreendimentos (vagas e lojas ficam fora do inventário).'],
  ['cat','Categoria de uso',u=>u.c_cat_uso||'—','uni',null,null,'Destinação no cadastro de empreendimentos (HIS, HMP, R2V…).'],
  ['reg','Região',u=>u.c_regiao||'—','uni',null,null,'Região do empreendimento no cadastro.'],
  ['cls','Classificação',u=>u.c_classif||'—','uni',null,null,'Classificação do empreendimento no cadastro.'],
@@ -668,11 +668,11 @@ function ajuda(){abreMd('Como ler o Inventário','',`<div class="rg"><div>
   <table class="rt"><thead><tr><th>Nível</th><th style="text-align:left">Quer dizer</th></tr></thead><tbody>
   ${NIV.map(n=>`<tr><td><span class="cr ${n}">${n}</span></td><td style="text-align:left">${esc(NIVD[n][0])} <b>${esc(NIVD[n][1])}</b></td></tr>`).join('')}</tbody></table>
   <p class="note"><b>Tratativa</b> é a camada de trabalho: marque na ficha da unidade se está em tratativa, corrigida, falso positivo ou aceita. As planilhas não mudam. Se uma unidade marcada como corrigida continuar com alerta depois da próxima atualização das bases, ela volta como "corrigida, mas o alerta continua".</p>
-  <p class="note"><b>Vagas</b> ficam fora do inventário (não entram em nenhuma contagem, tela, relatório ou Excel).</p>
+  <p class="note"><b>Vagas e lojas</b> ficam fora do inventário (não entram em nenhuma contagem, tela, relatório ou Excel).</p>
   <p class="note"><b>Atalhos:</b> / busca · ↑ ↓ navegam entre unidades com a ficha aberta · Esc fecha.</p></div>
   <div><h4 style="font-family:'Space Grotesk';margin-bottom:6px">Alertas, do mais grave ao mais leve</h4><table class="rt"><tbody>${Object.values(AL).sort((x,y)=>ORD[x[0]]-ORD[y[0]]).map(([n,t,s,a])=>`<tr><td style="text-align:left"><span class="cr ${n}">${n}</span> <b>${esc(t)}</b><br><span style="color:var(--tb-graf)">${esc(s)}</span><br><em style="font-style:normal">O que fazer:</em> ${esc(a)}</td></tr>`).join('')}</tbody></table></div></div>`)}
 
-/* ------------------------------------------------ overview do inventário (PDF executivo, todas as unidades, sem vagas) */
+/* ------------------------------------------------ overview do inventário (PDF executivo, todas as unidades, sem vagas e lojas) */
 const POSC=[['Vendida','#5C0A10','venda ativa no 118 (normal ou quitada)'],['A lançar no 118','#922F39','vendida no Anapro, ainda sem venda ativa no 118'],
  ['Em aprovação','#C98088','venda em aprovação no Anapro'],['Disponível','#C41420','à venda no Anapro'],['Venda suspensa','#E9C6C9','venda suspensa no Anapro'],
  ['Permuta','#6B6065','unidade de permuta no Anapro'],['Fora de venda','#A99FA3','fora de venda no Anapro'],['Sem Anapro','#DCD5D7','não está no Anapro (só 118 cancelado ou cadastro)']];
@@ -707,7 +707,7 @@ function htmlOverview(){
   folha('Inventário de unidades · posição '+data,'Como estão as nossas unidades',`
    <div class="capa"><h1>Inventário de Unidades</h1>
     <p class="lead">${fmt(n)} unidades em ${emps} empreendimentos, cruzando Anapro, 118 e movfin. ${pc(vend,n)} estão vendidas no 118; o estoque à venda soma ${fmt(est)} unidades (${pc(est,n,1)}) e a permuta, ${fmt(perm)}.</p></div>
-   <div class="kpis k5">${kpi(fmt(n),'',emps+' empreendimentos · sem vagas','Unidades')}${kpi(fmt(vend),pc(vend,n),'venda ativa no 118','Vendidas')}${kpi(fmt(est),pc(est,n,1),'disponível '+fmt(disp)+' · suspensa '+fmt(susp),'Estoque à venda',1)}${kpi(fmt(perm),pc(perm,n,1),'permuta no Anapro','Permuta')}${kpi(fmt(outras),pc(outras,n,1),'a lançar '+fmt(lanc)+' · fora/sem Anapro '+fmt(outras-lanc),'Outras posições')}</div>
+   <div class="kpis k5">${kpi(fmt(n),'',emps+' empreendimentos · sem vagas e lojas','Unidades')}${kpi(fmt(vend),pc(vend,n),'venda ativa no 118','Vendidas')}${kpi(fmt(est),pc(est,n,1),'disponível '+fmt(disp)+' · suspensa '+fmt(susp),'Estoque à venda',1)}${kpi(fmt(perm),pc(perm,n,1),'permuta no Anapro','Permuta')}${kpi(fmt(outras),pc(outras,n,1),'a lançar '+fmt(lanc)+' · fora/sem Anapro '+fmt(outras-lanc),'Outras posições')}</div>
    <h3>Posição das unidades <span>pelo 118 (venda ativa) e, sem venda, pelo status do Anapro</span></h3>
    <div class="stk">${POSC.filter(([k])=>pq(k)).map(([k,c])=>{const w=100*pq(k)/n;return `<i style="flex:${pq(k)};background:${c}">${w>=7?`<b>${fmt(pq(k))}</b> ${pc(pq(k),n)}`:''}</i>`}).join('')}</div>
    <table class="t pos"><thead><tr><th class="rot">Posição</th><th>Unidades<br><u>qtd · %</u></th><th class="l" style="width:34%"></th><th class="l">Critério</th></tr></thead><tbody>
@@ -764,9 +764,9 @@ function htmlOverview(){
    <h3>Alertas encontrados <span>uma unidade pode ter mais de um</span></h3>
    <table class="t"><thead><tr><th class="rot">Alerta</th><th>Nível</th><th>Unidades<br><u>qtd · %</u></th><th class="l">O que fazer</th></tr></thead><tbody>
     ${acL.map(([c,q])=>`<tr><th class="rot wrap">${esc(AL[c][1])}</th><td><span class="nv ${AL[c][0]==='CRÍTICO'||AL[c][0]==='ALTO'?'r':''}">${AL[c][0]}</span></td><td>${vq(q,n,1)}</td><td class="l nt">${esc(AL[c][3])}</td></tr>`).join('')||'<tr><td colspan="4">Nenhum alerta.</td></tr>'}</tbody></table>
-   <p class="nota"><b>Fontes:</b> ${esc(bases)}. Inventário montado em ${esc(INFO.reconstruido_em||'—')}. <b>Critérios:</b> uma linha por unidade (empreendimento + unidade), juntando Anapro (estoque comercial), 118 · UAU (vendas), movfin (repasse) e cadastro de empreendimentos. Mesma venda no 118 e no movfin (ligadas pelo contrato) = unidade ok, mesmo com nome ou CPF diferente; recompra e transferência assistida não contam como comprador diferente. Estoque = disponível ou venda suspensa no Anapro. Vagas fora da contagem (${fmt(VAGAS_FORA)} unidades).</p>`);
+   <p class="nota"><b>Fontes:</b> ${esc(bases)}. Inventário montado em ${esc(INFO.reconstruido_em||'—')}. <b>Critérios:</b> uma linha por unidade (empreendimento + unidade), juntando Anapro (estoque comercial), 118 · UAU (vendas), movfin (repasse) e cadastro de empreendimentos. Mesma venda no 118 e no movfin (ligadas pelo contrato) = unidade ok, mesmo com nome ou CPF diferente; recompra e transferência assistida não contam como comprador diferente. Estoque = disponível ou venda suspensa no Anapro. Vagas e lojas fora da contagem (${fmt(VAGAS_FORA)} unidades).</p>`);
 
-  const tot=pages.length,rod=`Inventário de Unidades · todas as unidades, sem vagas · posição ${esc(data)}`;
+  const tot=pages.length,rod=`Inventário de Unidades · todas as unidades, sem vagas e lojas · posição ${esc(data)}`;
   return pages.map(([sec,tit,corpo],i)=>`<section class="folha"><header class="cab"><div class="marca"><img src="${LOGO}"><span>Operações — Pedro Aquino</span></div><div class="tit"><div class="sec">${esc(sec)}</div><h2>${esc(tit)}</h2></div></header>
     <div class="corpo">${corpo}</div><footer class="rod"><span>${rod}</span><span>${i+1} / ${tot}</span></footer></section>`).join('')}
 const CSS_OV=`@font-face{font-family:Inter;font-weight:400;src:url(FONTE/inter-latin-400-normal.woff2) format("woff2")}@font-face{font-family:Inter;font-weight:500;src:url(FONTE/inter-latin-500-normal.woff2) format("woff2")}@font-face{font-family:Inter;font-weight:600;src:url(FONTE/inter-latin-600-normal.woff2) format("woff2")}@font-face{font-family:"Space Grotesk";font-weight:600;src:url(FONTE/space-grotesk-latin-600-normal.woff2) format("woff2")}@font-face{font-family:"Space Grotesk";font-weight:700;src:url(FONTE/space-grotesk-latin-700-normal.woff2) format("woff2")}
@@ -809,7 +809,7 @@ function abreOverview(){if(!U.length){toast('O inventário ainda não carregou.'
   const w=window.open('','_blank');if(!w){toast('O navegador bloqueou a nova aba. Libere pop-ups para este site e tente de novo.',1);return}
   const fonte=new URL('assets/fonts',location.href).href,data=String(INFO.reconstruido_em||'').slice(0,10).split('/').reverse().join('-');
   w.document.open();w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Inventario_Overview_${data}</title><style>${CSS_OV.replaceAll('FONTE',fonte)}</style></head><body>
-    <div class="barra"><span>Overview do inventário · ${fmt(U.length)} unidades, sem vagas</span><button onclick="window.print()">Salvar em PDF</button><span>no diálogo, escolha "Salvar como PDF"</span></div>${htmlOverview()}</body></html>`);w.document.close()}
+    <div class="barra"><span>Overview do inventário · ${fmt(U.length)} unidades, sem vagas e lojas</span><button onclick="window.print()">Salvar em PDF</button><span>no diálogo, escolha "Salvar como PDF"</span></div>${htmlOverview()}</body></html>`);w.document.close()}
 
 /* ------------------------------------------------ exportação */
 const EXP=[['Empreendimento','emp'],['Unidade','un'],['Bloco',u=>u.blocoT],['Andar','andar'],['Final','final'],['Tipologia','tip'],['Presença','presenca'],['Gravidade','crit'],['Alertas',u=>u.alTxt.join(' | ')],['Detalhe dos alertas',u=>u.al.map(a=>a[2]).filter(Boolean).join(' | ')],['O que fazer',u=>u.alC.map(c=>AL[c][3]).join(' | ')],
@@ -912,7 +912,7 @@ async function historico(){if(!INFO.versao||!U.length||UVER!==INFO.versao)return
 /* ------------------------------------------------ início */
 /* mostra um conjunto de linhas (info = de qual versão do inventário elas são) */
 let UVER=null,RECOMP=new Map(),VAGAS_FORA=0;
-const ehVaga=u=>/VAGA/i.test(u.un||'')||/VAGA/i.test(u.c_tipo||'')||/VAGA/i.test(u.tip||'')||/VAGA/i.test(u.a_tipologia||'');
+const ehVaga=u=>[u.un,u.c_tipo,u.tip,u.a_tipologia,u.c_especial,u.c_cat_uso].some(x=>/VAGA|LOJA/i.test(x||''));
 function mostra(rows,info){CORTE=info.corte_118||null;RECOMP=new Map(((INFO&&INFO.recompras)||info.recompras||[]).map(r=>[r[0],{ant:r[1],data:r[2]}]));REBUILD=isoHM(info.reconstruido_em);UVER=info.versao;
   U=rows.map(deriva);const nT=U.length;U=U.filter(u=>!ehVaga(u));VAGAS_FORA=nT-U.length;for(const u of U)u.fv=FAC.map(f=>f[2](u));for(const k in ALLV)delete ALLV[k];tudo()}
 async function carregaTrat(){try{TRAT=new Map((await rpc('tab_tratativas')).map(([e,un,s,no,por,em])=>[e+' · '+un,{status:s,nota:no,por,em}]))}catch(e){if(!TRAT)TRAT=new Map()}}
