@@ -320,8 +320,8 @@ function chips(){const h=[];for(const [k,t] of FAC){const s=SEL[k];if(!s||!s.siz
     else for(const v of s)h.push(`<span class="tb-chip" title="remover" onclick="TB.tiraChip('${k}',this.dataset.v)" data-v="${esc(v)}"><b>${esc(t)}:</b> ${esc(v)} ×</span>`)}
   if(PER.de||PER.ate)h.push(`<span class="tb-chip" onclick="TB.limpaPer()"><b>Período (${REFTX[PER.ref]}):</b> ${PER.de?dBR(PER.de):'…'} a ${PER.ate?dBR(PER.ate):'…'} ×</span>`);
   if(Q)h.push(`<span class="tb-chip" onclick="TB.limpaBusca()"><b>Busca:</b> ${esc(QTXT)} ×</span>`);
-  $('#chips').innerHTML=(VATUAL?`<span class="cnt" style="margin-right:4px">Visão <b>${esc(VATUAL)}</b>${VSNAP&&VSNAP!==snapEst()?' <i style="color:var(--tb-med)">(alterada)</i>':''} ·</span>`:'')+(h.join('')||'<span class="cnt">Sem filtros: todas as unidades.</span>');
-  $('#cnt').innerHTML=`<b>${fmt(F.length)}</b> de ${fmt(U.length)} unidades`;$('#blimpa').style.visibility=h.length||VATUAL||SELD?'visible':'hidden'}
+  $('#chips').innerHTML=(VATUAL?`<span class="cnt" style="margin-right:4px">Visão <b>${esc(VATUAL)}</b>${VSNAP&&VSNAP!==snapEst()?' <i style="color:var(--tb-med)">(alterada)</i>':''} ·</span>`:'')+(h.join('')||`<span class="cnt">Sem filtro: todas as <b>${fmt(U.length)}</b> unidades.</span>`);
+  $('#cnt').innerHTML=h.length||SELD?`<b>${fmt(F.length)}</b> de ${fmt(U.length)} unidades`:'';$('#blimpa').style.visibility=h.length||VATUAL||SELD?'visible':'hidden'}
 
 /* ------------------------------------------------ estado, visões salvas e link */
 const estado=()=>({s:Object.fromEntries(Object.entries(SEL).filter(([,v])=>v.size).map(([k,v])=>[k,[...v]])),q:QTXT||'',p:PER.de||PER.ate?PER:null,o:ORDEM});
@@ -477,7 +477,7 @@ function visao(){const el=$('#ov'),n=F.length;
     <div class="cd"><h3>Tipos de alerta <small>${pl(pend,'unidade','unidades')} com alerta</small></h3><p class="sub">Agrupados por gravidade. Clique num tipo para ver as unidades; passe o mouse para ler o que significa.</p>
       <div class="al-l">${gruposAl||'<div class="ins k">Nenhum alerta nesta seleção: os sistemas batem.</div>'}</div></div>
     <div class="cd"><h3>Onde estão as pendências graves <small>críticas e altas por empreendimento</small></h3><p class="sub">Os empreendimentos com mais críticas e altas. Clique para ver as unidades.</p>
-      ${top.length?`<table class="et"><thead><tr><th>Empreendimento</th><th>Críticas</th><th>Altas</th><th>% das unid.</th></tr></thead><tbody>${top.map(o=>`<tr class="ck" onclick="TB.setFiltro('emp',${jsq(o.emp)},'un')"><td><b>${esc(o.emp)}</b>${o.z>3?' <span class="tag r" title="taxa muito acima da média da seleção (mais de 3 desvios)">acima do padrão</span>':''}</td><td style="color:var(--tb-crit);font-weight:${o.c?700:400}">${fmt(o.c)}</td><td style="color:var(--tb-alto)">${fmt(o.a)}</td><td>${pc(o.c+o.a,o.n,1)}</td></tr>`).join('')}</tbody></table>
+      ${top.length?`<table class="et"><thead><tr><th>Empreendimento</th>${L['CRÍTICO']?'<th>Críticas</th>':''}<th>Altas</th><th>% das unid.</th></tr></thead><tbody>${top.map(o=>`<tr class="ck" onclick="TB.setFiltro('emp',${jsq(o.emp)},'un')"><td><b>${esc(o.emp)}</b>${o.z>3?' <span class="tag r" title="taxa muito acima da média da seleção (mais de 3 desvios)">acima do padrão</span>':''}</td>${L['CRÍTICO']?`<td style="color:var(--tb-crit);font-weight:${o.c?700:400}">${fmt(o.c)}</td>`:''}<td style="color:var(--tb-alto)">${fmt(o.a)}</td><td>${pc(o.c+o.a,o.n,1)}</td></tr>`).join('')}</tbody></table>
       <div class="ins ${fora.length?'w':''}">${totCA?`Os 5 empreendimentos com mais pendências graves concentram <b>${pc(top5,totCA)}</b> das críticas e altas. `:''}${fora.length?`${pl(fora.length,'empreendimento','empreendimentos')} com taxa muito acima da média (${pc(pr,1,1)}): ${fora.slice(0,4).map(o=>esc(o.emp)+' '+pc(o.c+o.a,o.n,0)).join(', ')}.`:`Nenhum empreendimento foge muito da média (${pc(pr,1,1)} de críticas e altas).`}</div>`:'<div class="ins k">Nenhuma pendência crítica ou alta nesta seleção.</div>'}
       <p class="mais-l"><a onclick="TB.aba('em')">Ver todos os empreendimentos →</a></p></div>
   </div>
@@ -794,7 +794,7 @@ async function inicia(){load(true,'Conectando…','',2);
   await recarrega()}
 function cabecalho(){
   const p={admin:'Administrador',editor:'Editor (registra tratativas)',leitor:'Leitor (consulta)'}[INFO.eu.papel]||INFO.eu.papel;
-  $('#whoD').textContent=`Montado em ${INFO.reconstruido_em||'—'}${INFO.corte_118?' · corte do 118: '+dBR(INFO.corte_118):''}`;$('#whoD').title=`Seu acesso: ${p} · Inventário ${VERSAO}`;
+  $('#whoD').textContent=`Montado em ${String(INFO.reconstruido_em||'—').replace(/\/\d{4}/,'')}${INFO.corte_118?' · 118 até '+dBR(INFO.corte_118).slice(0,5):''}`;$('#whoD').title=`Seu acesso: ${p} · Inventário ${VERSAO}`;
   $('#badm').style.display=INFO.eu.papel==='admin'?'':'none';
 }
 // abre: link compartilhado > visão padrão > último estado (sem banco ainda, a visão padrão fica de fora)
