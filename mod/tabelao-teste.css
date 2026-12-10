@@ -262,6 +262,7 @@
 [data-mod="tabelao"] .cl.PROVÁVEL{color:var(--tb-med)}
 [data-mod="tabelao"] .cl.DIFERENTE{color:var(--tb-crit)}
 [data-mod="tabelao"] .cl.UM,[data-mod="tabelao"] .cl.SEM,[data-mod="tabelao"] .cl.GENÉRICO{color:var(--tb-graf);font-weight:500}
+[data-mod="tabelao"] .mkt{color:#5B3B8C;font-weight:700}
 [data-mod="tabelao"] .mk{display:inline-block;font-size:9.5px;font-weight:700;padding:0 5px;border-radius:7px;margin-left:4px;vertical-align:1px;background:#F1ECF7;color:#5B3B8C;border:1px solid #D9CCEB;letter-spacing:.02em}
 [data-mod="tabelao"] .tt{display:inline-block;font-size:10px;font-weight:700;padding:0 5px;border-radius:7px;margin-left:4px;vertical-align:1px}
 [data-mod="tabelao"] .tt.em_tratativa{background:var(--tb-info-bg);color:var(--tb-info)}
@@ -649,6 +650,7 @@
 #prt .cl.PROVÁVEL{color:var(--tb-med)}
 #prt .cl.DIFERENTE{color:var(--tb-crit)}
 #prt .cl.UM,#prt .cl.SEM,#prt .cl.GENÉRICO{color:var(--tb-graf);font-weight:500}
+#prt .mkt{color:#5B3B8C;font-weight:700}
 #prt .mk{display:inline-block;font-size:9.5px;font-weight:700;padding:0 5px;border-radius:7px;margin-left:4px;vertical-align:1px;background:#F1ECF7;color:#5B3B8C;border:1px solid #D9CCEB;letter-spacing:.02em}
 #prt .tt{display:inline-block;font-size:10px;font-weight:700;padding:0 5px;border-radius:7px;margin-left:4px;vertical-align:1px}
 #prt .tt.em_tratativa{background:var(--tb-info-bg);color:var(--tb-info)}
