@@ -127,6 +127,7 @@ const VS_DIAS=15;   // venda aprovada no Anapro há até 15 dias sem venda no 11
 const pl=(n,a,b)=>fmt(n)+' '+(n===1?a:b);
 const AL={
  TD:['CRÍTICO','Venda ativa no 118 e unidade à venda no Anapro','O 118 tem venda ativa (normal ou quitada), mas o Anapro ainda oferece a unidade como disponível: risco de vender a mesma unidade duas vezes.','Bloquear a unidade no Anapro ou, se a venda caiu, cancelar no 118.'],
+ DP:['MÉDIO','Distrato em andamento no 118 e unidade já à venda no Anapro','A venda está em distrato pendente no 118 (ainda não cancelada) e o Anapro já liberou a unidade para venda.','Concluir o distrato no 118 antes de vender de novo.'],
  TF:['CRÍTICO','Venda ativa no 118 e unidade fora do Anapro','O 118 tem venda ativa para uma unidade que não aparece no Anapro (falta a unidade ou o nome do empreendimento/unidade está escrito diferente).','Conferir o nome; incluir a unidade no Anapro ou criar o de-para em Bases e acessos.'],
  VV:['CRÍTICO','Duas ou mais vendas ativas no 118','A mesma unidade tem duas ou mais vendas não canceladas no 118.','Cancelar no 118 a venda que não vale.'],
  TM:['ALTO','Venda ativa no 118 em unidade de permuta no Anapro','O Anapro marca a unidade como permuta, mas o 118 tem venda ativa: confirmar se a unidade podia ser vendida.','Confirmar se a unidade saiu da permuta; ajustar o Anapro ou o 118.'],
@@ -143,7 +144,7 @@ const AL={
  TB:['BAIXO','Venda ativa no 118 e unidade fora de venda ou bloqueada no Anapro','O 118 tem venda ativa e o Anapro marca a unidade como fora de venda, suspensa ou bloqueada. Não há risco de venda dupla; é o status do Anapro que está desatualizado.','Atualizar o status no Anapro.'],
  TP:['BAIXO','Venda ativa no 118 e ainda em aprovação no Anapro','O 118 já tem a venda, mas o Anapro ainda está em aprovação ou negociação.','Concluir a venda no Anapro.']};
 /* nomes antigos (visões salvas, links e atalhos antigos) -> nomes novos */
-const ALIAS={'alerta':{'Travada no 118 e disponível no Anapro':[AL.TD[1]],'Travada no 118 e fora do Anapro':[AL.TF[1]],'Mais de uma venda vigente no 118':[AL.VV[1]],
+const ALIAS={'alerta':{'Travada no 118 e disponível no Anapro':[AL.TD[1],AL.DP[1]],'Travada no 118 e fora do Anapro':[AL.TF[1]],'Mais de uma venda vigente no 118':[AL.VV[1]],
   'Travada no 118, bloqueada ou permuta no Anapro':[AL.TB[1],AL.TM[1]],'Vendida no Anapro sem venda ativa no 118':[AL.VS[1],AL.VR[1]],
   'Vendas canceladas no 118 e unidade fora do Anapro':[AL.CF[1]],'Repasse ativo no movfin com venda cancelada no 118':[AL.RC[1]],
   'Distrato no movfin com a mesma venda vigente no 118':[AL.DV[1]],'Travada no 118 e em aprovação no Anapro':[AL.TP[1]],
@@ -196,7 +197,7 @@ function deriva(r){
   u.cliNome=cE||cM||cA||u.e_cliente||u.m_cliente||u.a_cliente||'';
   // alertas: [nível, código, detalhe]
   const al=[],ad=(c,d)=>al.push([AL[c][0],c,d||'']);const g=u.a_grupo||'';const aDt=u.dt.a;
-  if(u.e_travada&&/DISPONÍVEL/.test(g))ad('TD');
+  if(u.e_travada&&/DISPONÍVEL/.test(g)){if(u.e_situacao==='DISTRATO PENDENTE')ad('DP',u.e_finalidade?'118: '+u.e_finalidade:'');else ad('TD')}
   if(u.e_travada&&!u.a_n)ad('TF');
   if((u.e_n_vig||0)>1)ad('VV',`${u.e_n_vig} vendas vigentes: ${u.e_vendas_vigentes||''}`);
   if(u.e_travada&&/PERMUTA/.test(g))ad('TM',`Anapro: ${u.a_status||''}`);
@@ -418,7 +419,7 @@ function visao(){const el=$('#ov'),n=F.length;
   if(pend)fr.push(TRAT.size?`<b>${pl(abertas.length,'pendência','pendências')}</b> ainda sem tratativa${abC?` (${pl(abC,'crítica','críticas')})`:''}.`:'Nenhuma pendência tem tratativa registrada ainda: abra uma unidade e marque o que foi feito.');
   // deltas com a atualização anterior (só sem filtros, para não comparar coisas diferentes)
   const ant=HIST&&HIST.anterior,antR=ant&&HIST.serie.find(s=>s.versao===ant.versao);
-  const dl=nv=>{if(filtrado||!antR||!antR.resumo||!antR.resumo.niveis)return '';const d=L[nv]-(antR.resumo.niveis[nv]||0);if(!d)return 'igual à atualização anterior';
+  const dl=nv=>{if(filtrado||!antR||!antR.resumo||!antR.resumo.niveis||(ant.app&&ant.app!==VERSAO))return '';const d=L[nv]-(antR.resumo.niveis[nv]||0);if(!d)return 'igual à atualização anterior';
     const ruim=nv==='CONFORME'?d<0:d>0;return `<span class="${ruim?'up':'dn'}">${d>0?'+':''}${fmt(d)}</span> desde ${esc(ant.em.slice(0,10))}`};
   const kc=nv=>`<div class="kc" style="--c:${COR[nv]}" onclick="TB.setFiltro('crit','${nv}','un')" title="${esc(NIVD[nv].join(' '))} Clique para ver as unidades."><div class="l"><span class="lv ${nv}"></span>${NIVTX[nv]}</div><div class="v">${fmt(L[nv])}<small>${pc(L[nv],n,1)}</small></div><div class="d">${dl(nv)||esc(NIVD[nv][1])}</div></div>`;
   // concentração por empreendimento
@@ -437,7 +438,7 @@ function visao(){const el=$('#ov'),n=F.length;
   // tratativas
   const TC={};for(const u of F){const s=tratSit(u);TC[s]=(TC[s]||0)+1}
   // bases
-  const bases=[['anapro','Anapro'],['erp118','ERP 118'],['movfin','Movimentação financeira'],['cadastro','Cadastro de empreendimentos']].map(([f,t])=>{const c=(INFO.cargas||[]).find(x=>x.fonte===f&&x.status==='ativa');const d=c?dias(c.em):null;return {t,c,d}});
+  const bases=[['anapro','Anapro'],['erp118','118 · UAU'],['movfin','Movfin'],['cadastro','Cadastro de empreendimentos']].map(([f,t])=>{const c=(INFO.cargas||[]).find(x=>x.fonte===f&&x.status==='ativa');const d=c?dias(c.em):null;return {t,c,d}});
   const velhas=bases.filter(b=>b.d===null||b.d>7);
   // cliente
   const CC=new Map();for(const u of comp)CC.set(u.cli,(CC.get(u.cli)||0)+1);
@@ -524,7 +525,7 @@ const TC=[['emp','Empreendimento','1.45fr','e0'],['un','Unid.','.85fr','e0'],
  ['e','Situação · finalidade','1.3fr','e'],['venda','Venda','.7fr','e'],['cliE','Cliente','1.2fr','e'],
  ['m','Situação','1fr','m'],['cliM','Cliente','1.15fr','m'],
  ['cli','Mesmo cliente?','1fr','c'],['crit','Alerta · tratativa','1.6fr','c']];
-const GRP=[['',2,''],['Anapro',2,'g-a'],['ERP 118',3,'g-e'],['Movimentação financeira',2,'g-m'],['Conclusão',2,'g-c']];
+const GRP=[['',2,''],['Anapro',2,'g-a'],['118 · UAU',3,'g-e'],['Movfin',2,'g-m'],['Conclusão',2,'g-c']];
 const RH=38;
 function cab(){document.documentElement.style.setProperty('--gc',TC.map(t=>t[2]).join(' '));
   $('#th').innerHTML=GRP.map(([t,s,c])=>`<div class="gp ${c}" style="--s:${s};${t?'':'border-color:transparent'}">${t}</div>`).join('')+
@@ -568,15 +569,15 @@ async function marcaTrat(st){const u=SELU;if(!u)return;const nota=$('#tnota')?$(
 async function abre(i){const u=F[i];if(!u){fechaDr();return}SELU=u;SELI=i;desenha();
   $('#drt').textContent=u.emp+' · '+u.un;$('#drs').innerHTML=`${i+1} de ${fmt(F.length)} na seleção · presente em: ${esc(u.presenca||'—')}${u.obs_vinculo?' · vínculo: '+esc(u.obs_vinculo):''}`;
   const dl=o=>'<dl>'+o.filter(x=>x[1]!==null&&x[1]!==undefined&&x[1]!=='').map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')+'</dl>';
-  $('#drb').innerHTML=`${u.al.length?u.al.map(([n,c,d])=>`<div class="al ${n}"><span class="cr ${n}">${n}</span><div class="tx"><b>${esc(AL[c][1])}</b>${d?`<small>${esc(d)}</small>`:''}<small>${esc(AL[c][2])}</small><small><em>O que fazer:</em> ${esc(AL[c][3])}</small></div></div>`).join(''):`<div class="al CONFORME"><span class="cr ${u.crit}">${u.crit}</span><div class="tx">${u.crit==='CONFORME'?'Sem divergência entre os sistemas.':'Unidade só existe no Anapro e não tem venda: nada para conferir.'}</div></div>`}
+  $('#drb').innerHTML=`${u.al.length?u.al.map(([n,c,d])=>`<div class="al ${n}"><span class="cr ${n}" title="${esc(NIVD[n].join(' '))}">${n}</span><div class="tx"><b>${esc(AL[c][1])}</b>${d?`<small>${esc(d)}</small>`:''}<small>${esc(AL[c][2])}</small><small><em>O que fazer:</em> ${esc(AL[c][3])}</small></div></div>`).join(''):`<div class="al CONFORME"><span class="cr ${u.crit}">${u.crit}</span><div class="tx">${u.crit==='CONFORME'?'Sem divergência entre os sistemas.':u.presenca==='Só no cadastro'?'Unidade só existe no cadastro de empreendimentos, sem venda: nada para conferir.':'Unidade em estoque: só existe no Anapro e não tem venda, nada para conferir.'}</div></div>`}
   ${blocoTrat(u)}
   <div class="cad">${[['Bloco',u.blocoT],['Andar',u.andar],['Final',u.final],['Tipo',u.c_tipo],['Tipologia',u.c_tipologia],['Especial',u.c_especial],['Área',u.c_area?u.c_area+' m²':''],['Cat. uso',u.c_cat_uso],['Classificação',u.c_classif],['Região',u.c_regiao],['Entrega',u.c_entrega],['% obra',u.c_obra],['Endereço',u.c_endereco]].filter(x=>x[1]).map(([k,v])=>`<div><span>${k}</span><b>${esc(v)}</b></div>`).join('')}${u.c_n?'':'<div class="fora">Unidade fora do cadastro de empreendimentos</div>'}</div>
   <div class="c3">
    <div class="sc" style="border-top-color:#C98088"><h5 style="color:var(--tb-vinho)">Anapro</h5>${u.a_n?dl([['Status',u.a_status],['Estágio',u.a_estagio],['Cliente',u.a_cliente],['Data venda',u.a_data_venda],['Preço venda',u.a_preco_venda],['Classificação',u.a_classif],['Tipologia',u.a_tipologia],['Equipe',u.a_equipe],['Corretor',u.a_corretor],['Linhas',u.a_n>1?u.a_n+' (duplicada)':null]]):'<p class="note">Unidade não existe no Anapro.</p>'}</div>
-   <div class="sc" style="border-top-color:var(--tb-vinho)"><h5 style="color:var(--tb-vinho)">ERP 118</h5>${u.e_n_reg?dl([['Situação',u.e_situacao],['Venda de referência',u.e_num_venda?u.e_num_venda+' · '+dBR(u.e_data_venda):''],['StatusVenda',u.e_status_venda],['Finalidade',u.e_finalidade],['Escritura',u.e_status_escritura],['Cliente',u.e_cliente],['CPF',u.e_cpf],['Valor venda',u.e_valor_venda],['Tipo',u.e_tipo_venda],['Carteira',u.e_carteira],['Contrato',u.e_contrato],['Vendas no 118',`${u.e_n_reg} (vigentes: ${u.e_n_vig||0})`],['Vigentes',u.e_vendas_vigentes]]):'<p class="note">Sem nenhuma venda no 118.</p>'}</div>
-   <div class="sc" style="border-top-color:var(--tb-info)"><h5 style="color:var(--tb-info)">Movimentação financeira</h5>${u.m_n?dl([['Situação',u.m_situacao],['Fase',u.m_fase],['Síntese',u.m_sintese],['Data status',u.m_data_status],['Cliente',u.m_cliente],['CPF',u.m_cpf],['2º comprador',u.m_segundo],['Banco',u.m_banco],['Contrato CRM',u.m_contrato_crm+(u.m_via_contrato?' (mesmo do 118)':' (≠ venda do 118)')],['Contrato financ.',u.m_contrato_fin],['Minuta',u.m_data_minuta],['Retirada',u.m_data_retirada],['Registros',u.m_n]]):'<p class="note">Sem registro no movfin.</p>'}</div>
+   <div class="sc" style="border-top-color:var(--tb-vinho)"><h5 style="color:var(--tb-vinho)">118 · UAU</h5>${u.e_n_reg?dl([['Situação',u.e_situacao],['Venda de referência',u.e_num_venda?u.e_num_venda+' · '+dBR(u.e_data_venda):''],['Status da venda',u.e_status_venda],['Finalidade',u.e_finalidade],['Escritura',u.e_status_escritura],['Cliente',u.e_cliente],['CPF',u.e_cpf],['Valor venda',u.e_valor_venda],['Tipo',u.e_tipo_venda],['Carteira',u.e_carteira],['Contrato',u.e_contrato],['Vendas no 118',`${u.e_n_reg} (ativas: ${u.e_n_vig||0})`],['Ativas',u.e_vendas_vigentes]]):'<p class="note">Sem nenhuma venda no 118.</p>'}</div>
+   <div class="sc" style="border-top-color:var(--tb-info)"><h5 style="color:var(--tb-info)">Movfin · repasse</h5>${u.m_n?dl([['Situação',u.m_situacao],['Fase',u.m_fase],['Síntese',u.m_sintese],['Data status',u.m_data_status],['Cliente',u.m_cliente],['CPF',u.m_cpf],['2º comprador',u.m_segundo],['Banco',u.m_banco],['Contrato CRM',u.m_contrato_crm+(u.m_via_contrato?' (mesmo do 118)':' (≠ venda do 118)')],['Contrato financ.',u.m_contrato_fin],['Minuta',u.m_data_minuta],['Retirada',u.m_data_retirada],['Registros',u.m_n]]):'<p class="note">Sem registro no movfin.</p>'}</div>
   </div>
-  <div class="cmp"><h5>Cliente nos três sistemas · conclusão: <span class="cl ${clsCli(u.cli)}">${esc(u.cli)}</span></h5>
+  <div class="cmp"><h5>Comprador nos três sistemas · conclusão: <span class="cl ${clsCli(u.cli)}">${esc(u.cli)}</span></h5>
    <table>${Object.entries(u.cmp).map(([k,v])=>`<tr><td style="width:150px">${LBL_CMP[k]}</td><td><b>${esc(v||'sem nome para comparar')}</b></td></tr>`).join('')||'<tr><td>Só um sistema tem cliente atual: não há o que comparar.</td></tr>'}</table>
    <p class="note">${u.m_segundo?'2º comprador no movfin: <b>'+esc(u.m_segundo)+'</b>. ':''}Compara só o cliente atual de cada sistema: Anapro vendida/em aprovação, 118 com venda não cancelada, movfin fora de distrato. CPF decide entre 118 e movfin. "Igual (grafia)" = uma letra de diferença; "Nome ampliado" = um nome contém o outro inteiro (ex.: casou e ganhou um SILVA); "Nome alterado" = mesmo 1º nome e mais um nome em comum.</p></div>
   <div class="raw" id="raw"><p class="note">Carregando linhas originais…</p></div>`;
@@ -585,7 +586,7 @@ async function abre(i){const u=F[i];if(!u){fechaDr();return}SELU=u;SELI=i;desenh
   try{const d=await rpc('tab_detalhe',{p_emp:u.emp,p_un:u.un});if(SELU!==u)return;
     const rot=f=>Object.fromEntries((INFO.colunas[f]||[]).map(([c,r])=>[c,r]));
     const bloco=(f,t,L)=>{const R=rot(f);return `<details ${L.length?'open':''}><summary>${t} · ${L.length} linha(s)</summary>${L.map(o=>`<div class="tb-kv"><h6>linha ${o.linha} da planilha${o.vinculo?' · vínculo: '+esc(o.vinculo):''}</h6>${Object.keys(R).filter(c=>o[c]!==null&&String(o[c]).trim()!=='').map(c=>`<div>${esc(R[c])}</div><div>${esc(o[c])}</div>`).join('')}</div>`).join('')}</details>`};
-    $('#raw').innerHTML='<h5 style="font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--tb-graf);margin-bottom:4px">Linhas originais (como vieram das planilhas)</h5>'+bloco('anapro','Anapro',d.anapro)+bloco('erp118','ERP 118 (todas as vendas da unidade)',d.erp118)+bloco('movfin','Movimentação financeira',d.movfin)+bloco('cadastro','Cadastro de empreendimentos',d.cadastro||[])}
+    $('#raw').innerHTML='<h5 style="font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--tb-graf);margin-bottom:4px">Linhas originais (como vieram das planilhas)</h5>'+bloco('anapro','Anapro',d.anapro)+bloco('erp118','118 · UAU (todas as vendas da unidade)',d.erp118)+bloco('movfin','Movfin · movimentação financeira',d.movfin)+bloco('cadastro','Cadastro de empreendimentos',d.cadastro||[])}
   catch(e){$('#raw').innerHTML='<p class="note">Não foi possível ler as linhas originais: '+esc(msgErro(e))+'</p>'}}
 function fechaDr(){$('#dr').classList.remove('on');SELU=null;SELI=-1;desenha()}
 
