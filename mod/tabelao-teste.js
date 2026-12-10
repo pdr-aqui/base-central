@@ -748,7 +748,7 @@ function htmlOverview(){
   const E=[...conta(A,u=>u.emp).keys()].map(e=>{const F=A.filter(u=>u.emp===e),c=f=>F.filter(f).length,Ln=contaNiv(F);
     return {e,reg:(F.find(u=>u.c_regiao)||{}).c_regiao||'—',n:F.length,v:c(u=>posCom(u)==='Vendida'),l:c(u=>/A lançar|Em aprovação/.test(posCom(u))),s:c(u=>/Disponível|Venda suspensa/.test(posCom(u))),p:c(u=>posCom(u)==='Permuta'),
       conf:Ln.CONFORME/((F.length-Ln.ESTOQUE)||1),pend:Ln['CRÍTICO']+Ln.ALTO+Ln['MÉDIO']}}).sort((a,b)=>b.s-a.s||b.n-a.n);
-  const POR=44,np=Math.ceil(E.length/POR);
+  const np=Math.ceil(E.length/46),POR=Math.ceil(E.length/np);
   for(let i=0;i<np;i++){const fat=E.slice(i*POR,(i+1)*POR),ult=i===np-1;
     folha('Por empreendimento'+(np>1?` · ${i+1} de ${np}`:''),'Unidades por empreendimento',`
      <table class="t emp"><thead><tr><th class="rot">Empreendimento</th><th>Região</th><th>Unid.</th><th>Vendidas<br><u>qtd · %</u></th><th>A lançar /<br>aprovação</th><th>Estoque<br><u>qtd · %</u></th><th>Permuta<br><u>qtd · %</u></th><th>Conformidade</th><th>Pendências<br><u>crít.+alta+média</u></th></tr></thead><tbody>
@@ -794,7 +794,7 @@ table.t{width:100%;border-collapse:collapse;font-size:8.2pt;font-variant-numeric
 .t th u{text-decoration:none;text-transform:none;letter-spacing:0;opacity:.75;font-weight:500}
 .t td{text-align:center;padding:1.05mm 1.4mm;border-bottom:.2mm solid var(--xrl)}.t td small{font-size:.67em;color:var(--xgraf);margin-left:1mm}
 .t tbody th.rot{font-family:"Space Grotesk";font-weight:600;font-size:8.2pt;text-transform:none;letter-spacing:0;color:var(--xtinta);text-align:left;border-bottom:.2mm solid var(--xrl);padding:1.05mm 1.4mm;max-width:64mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
-.t thead th.rot,.t .l{text-align:left}.t th.wrap{white-space:normal}.t td.nt{font-size:7.2pt;color:var(--xgraf)}
+.t thead th.rot,.t .l{text-align:left}.t tbody th.rot.wrap{white-space:normal;max-width:none;width:62mm}.t td.nt{font-size:7.2pt;color:var(--xgraf)}
 .t tr.tot td,.t tr.tot th{background:var(--xrosa);font-weight:700;border-top:.4mm solid var(--xvinho);border-bottom:0}
 .t td.hl{background:#FBF1F2}.t td.cr{color:var(--xvermelho);font-weight:700}
 .t.emp{font-size:7.6pt}.t.emp td,.t.emp tbody th.rot{padding:.85mm 1.2mm;font-size:7.6pt}
