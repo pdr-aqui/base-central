@@ -680,7 +680,7 @@ function ajuda(){abreMd('Como ler o Inventário','',`<div class="rg"><div>
 const POSC=[['Vendida','#5C0A10','confirmada nos sistemas ou venda recente'],
  ['Em aprovação','#C98088','em aprovação no Anapro e proposta na base de vendas'],['Disponível','#C41420','à venda no Anapro'],['Venda suspensa','#E9C6C9','venda suspensa no Anapro'],
  ['Permuta','#6B6065','unidade de permuta no Anapro'],['Fora de venda','#A99FA3','fora de venda no Anapro, sem cliente nos sistemas'],['A verificar','#922F39','só no Anapro, proposta presa ou fora do Anapro']];
-const VORI=[['V118','venda ativa no 118','normal ou quitada'],['VMOV','Anapro + movfin','com processo no movfin; 118 a lançar'],['VBV','venda na base de vendas','validada na planilha; 118 a lançar'],['VREC','venda recente no Anapro','até '+VS_DIAS+' dias: prazo normal de lançamento no 118'],['VFV','fora de venda com cliente','cliente no 118 e no movfin']];
+const VORI=[['V118','venda ativa no 118','normal ou quitada'],['VMOV','Anapro + movfin','com processo no movfin; 118 a lançar'],['VBV','venda na base de vendas','validada na planilha, sem distrato; 118 a lançar'],['VREC','venda recente no Anapro','até '+VS_DIAS+' dias: prazo normal de lançamento no 118'],['VFV','fora de venda com cliente','cliente no 118 e no movfin']];
 const movAtivo=u=>!!u.m_n&&u.m_situacao!=='DISTRATO';
 /* base de vendas (planilha, base.mv_vendas) cruzada no banco por tab_vendas_cruz, só para vendida/em aprovação no Anapro sem 118:
    [emp, un, 'tipo|origem|estágio' da mesma unidade, 'EMP UNID' de venda validada do mesmo cliente em outra unidade] */
@@ -692,7 +692,7 @@ const vRecente=u=>{const a=u.dt.a;if(!a)return false;if(CORTE&&a>CORTE)return tr
 function posMac(u){const g=u.a_grupo||'',s=(u.a_status||'').trim().toUpperCase();
   if(u.e_travada)return 'V118';if(u.fvCli)return 'VFV';
   if(/VENDIDA|EM PROCESSO/.test(g)){const ap=/EM PROCESSO/.test(g);if(movAtivo(u))return 'VMOV';
-    const z=VCZ&&VCZ.get(u.ch);if(z&&z.t==='venda')return 'VBV';
+    const z=VCZ&&VCZ.get(u.ch);if(z&&z.t==='venda'&&(z.org==='atual'||(!(+u.e_n_reg)&&u.m_situacao!=='DISTRATO')))return 'VBV';
     if(!ap&&vRecente(u))return 'VREC';
     if(VCZ&&z){if(!z.t&&z.outra)return 'VPR';if(z.t==='descartada')return 'VDS';if(ap&&!z.t)return 'APN'}
     return ap?'APR':'VER'}
@@ -757,11 +757,11 @@ function htmlOverview(){
    <table class="t pos"><thead><tr><th class="rot">Posição</th><th>Unidades<br><u>qtd · %</u></th><th class="l" style="width:30%"></th><th class="l">Critério</th></tr></thead><tbody>
     ${POSC.map(([k,c,d])=>`<tr><th class="rot"><i class="dot" style="background:${c}"></i>${k}</th><td>${vq(pq(k),n,1)}</td><td class="l"><div class="br"><i style="width:${(100*pq(k)/lmax).toFixed(1)}%;background:${c}"></i></div></td><td class="l nt">${d}</td></tr>`+(k==='Vendida'?VORI.map(([o,t,cr])=>`<tr class="sub"><th class="rot">· ${t}</th><td>${vq(po(o),n,1)}</td><td></td><td class="l nt">${esc(cr)}</td></tr>`).join(''):'')).join('')}
     <tr class="tot"><th class="rot">Total</th><td>${vq(n,n)}</td><td></td><td></td></tr></tbody></table>
-   <div class="cols2"><div><h3>Onde está o estoque <span>10 empreendimentos com mais unidades à venda</span></h3>
+   <div class="cols2"><div><h3>Onde está o estoque <span>8 empreendimentos com mais unidades à venda</span></h3>
     <table class="t"><thead><tr><th class="rot">Empreendimento</th><th>Estoque<br><u>qtd · % do estoque</u></th><th>Disponível</th><th>Suspensa</th><th>% das unid.<br><u>do empreend.</u></th></tr></thead><tbody>
-    ${estE.slice(0,10).map(([e,q])=>{const F=A.filter(u=>u.emp===e);const d=F.filter(u=>posCom(u)==='Disponível').length;return `<tr><th class="rot">${esc(curtoEmp(e))}</th><td>${vq(q,est)}</td><td>${fmt(d)}</td><td>${fmt(q-d)}</td><td>${pc(q,totE.get(e))}</td></tr>`}).join('')}
-    <tr class="tot"><th class="rot">10 maiores</th><td>${vq(estE.slice(0,10).reduce((a,b)=>a+b[1],0),est)}</td><td></td><td></td><td></td></tr></tbody></table></div>
-    <div class="leit"><b>Leitura.</b> ${pc(vend,n)} das unidades estão vendidas e ${pc(nOk,n,1)} estão sem problema entre Anapro, 118 e movfin. O estoque está em ${fmt(estE.length)} empreendimentos; os 10 maiores concentram ${pc(estE.slice(0,10).reduce((a,b)=>a+b[1],0),est)} dele. ${nProb?`Das ${fmt(nProb)} unidades com problema, o principal é "${esc(pTop[0])}" (${fmt(pTop[1])}).`:'Nenhuma unidade com problema entre os sistemas.'}</div></div>`);
+    ${estE.slice(0,8).map(([e,q])=>{const F=A.filter(u=>u.emp===e);const d=F.filter(u=>posCom(u)==='Disponível').length;return `<tr><th class="rot">${esc(curtoEmp(e))}</th><td>${vq(q,est)}</td><td>${fmt(d)}</td><td>${fmt(q-d)}</td><td>${pc(q,totE.get(e))}</td></tr>`}).join('')}
+    <tr class="tot"><th class="rot">8 maiores</th><td>${vq(estE.slice(0,8).reduce((a,b)=>a+b[1],0),est)}</td><td></td><td></td><td></td></tr></tbody></table></div>
+    <div class="leit"><b>Leitura.</b> ${pc(vend,n)} das unidades estão vendidas e ${pc(nOk,n,1)} estão sem problema entre Anapro, 118 e movfin. O estoque está em ${fmt(estE.length)} empreendimentos; os 8 maiores concentram ${pc(estE.slice(0,8).reduce((a,b)=>a+b[1],0),est)} dele. ${nProb?`Das ${fmt(nProb)} unidades com problema, o principal é "${esc(pTop[0])}" (${fmt(pTop[1])}).`:'Nenhuma unidade com problema entre os sistemas.'}</div></div>`);
 
   /* 1b · relação fechada */
   const RF=relFechada(A),PR=[...conta(A,u=>u.presenca||'—')].sort((a,b)=>b[1]-a[1]);
@@ -796,7 +796,7 @@ function htmlOverview(){
    <h3>Etapa do repasse <span>movfin</span></h3>${tipoCol(msK.map(k=>[k,V.filter(u=>u.ms===k)]),'Etapa no movfin')}
    <div class="cols2"><div><h3>Situação no 118</h3>${tipoCol(stK.map(k=>[k,V.filter(u=>sit(u)===k)]),'Situação')}</div>
     <div><h3>Status da escritura no 118</h3><table class="t"><thead><tr><th class="rot">Escritura</th><th>Vendidas<br><u>qtd · %</u></th></tr></thead><tbody>${esK.map(k=>`<tr><th class="rot">${esc(k)}</th><td>${vq(ES.get(k),nv,1)}</td></tr>`).join('')}<tr class="tot"><th class="rot">Total</th><td>${vq(nv,nv)}</td></tr></tbody></table></div></div>
-   <p class="nota">Vendida (visão macro) = venda ativa no 118 (normal ou quitada, inclusive distrato pendente ou retomada) · ou vendida/em aprovação no Anapro com processo no movfin · ou com venda validada na base de vendas (planilha) · ou vendida no Anapro há até ${VS_DIAS} dias (prazo normal de lançamento no 118) · ou fora de venda no Anapro com cliente no 118 e no movfin. CEF/direto pelo 118; sem venda no 118, pela classificação do Anapro. No inventário há ${fmt(rec)} unidades com recompra e ${fmt(ta)} com transferência assistida.</p>`);
+   <p class="nota">Vendida (visão macro) = venda ativa no 118 (normal ou quitada, inclusive distrato pendente ou retomada) · ou vendida/em aprovação no Anapro com processo no movfin · ou com venda validada na base de vendas (planilha) e sem distrato no 118 ou no movfin · ou vendida no Anapro há até ${VS_DIAS} dias (prazo normal de lançamento no 118) · ou fora de venda no Anapro com cliente no 118 e no movfin. CEF/direto pelo 118; sem venda no 118, pela classificação do Anapro. No inventário há ${fmt(rec)} unidades com recompra e ${fmt(ta)} com transferência assistida.</p>`);
 
   /* 3 · região, tipologia, entrega */
   folha('Distribuição','Região, tipologia e ano de entrega',`
