@@ -80,6 +80,15 @@ table.acc td,table.acc th{padding:8px 6px}table.acc td:first-child{overflow-wrap
   table.t.resp td{display:flex;justify-content:space-between;gap:10px;border:0;padding:3px 4px;text-align:right}
   table.t.resp td::before{content:attr(data-r);color:var(--ink-3);font-size:12px;text-align:left}
 }
+/* quem só tem um sistema (e nenhum papel na Base Central): só esse sistema, sem menu */
+.so-um-eu{display:none}
+body.so-um .shell{grid-template-columns:1fr}
+body.so-um .side,body.so-um .menu-bt,body.so-um .frescos,body.so-um .busca-bt{display:none}
+body.so-um .so-um-eu{display:flex;align-items:center;gap:10px;margin-left:auto;font-size:var(--t-sm);color:var(--ink-2);min-width:0}
+body.so-um .so-um-eu span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trilha .marca-mini{display:flex;align-items:center;gap:8px;color:var(--ink);text-decoration:none}
+.trilha .marca-mini img{width:22px;height:22px}
+@media (max-width:560px){body.so-um .so-um-eu span{display:none}}
 </style>
 </head>
 <body>
@@ -117,6 +126,7 @@ table.acc td,table.acc th{padding:8px 6px}table.acc td:first-child{overflow-wrap
       <div class="trilha" id="trilha"></div>
       <div class="frescos" id="frescos"></div>
       <button class="busca-bt" onclick="abreBusca()" title="Ir para qualquer tela"><span>Ir para…</span><kbd>Ctrl K</kbd></button>
+      <div class="so-um-eu"><span id="euMini"></span><button class="btn sec sm" onclick="sair()" title="Sai da Base Central">Sair</button></div>
     </header>
     <main id="app"><div class="esqueleto"></div></main>
     <div id="mods" class="mods-host"></div>
@@ -127,7 +137,7 @@ table.acc td,table.acc th{padding:8px 6px}table.acc td:first-child{overflow-wrap
 <div class="toast" id="toast" role="status"></div>
 
 <script>
-const VERSAO='2.5.0';
+const VERSAO='2.6.0';
 const SB={url:'https://jspfqktrbimrarimpzgh.supabase.co',key:'sb_publishable_v5q-FJsZbsufq31dqi3zlA_ddzJQ_f-'};
 const LOTE=2000;
 const $=s=>document.querySelector(s);
@@ -200,10 +210,13 @@ async function inicia(){
     if(e.status===400||e.status===401||/sem_login/.test(e.message)){SES=null;sesSalva();mostraLogin('Sessão expirada. Entre de novo.');return}
     $('#app').innerHTML=`<div class="painel vazio">Não deu para falar com o banco: ${esc(msgErro(e))}<br><br><button class="btn" onclick="inicia()">Tentar de novo</button></div>`;return}
   $('#shell').hidden=false;$('#eu').hidden=false;$('#euN').textContent=EU.email;$('#euA').textContent=(EU.email||'?').slice(0,1).toUpperCase();
+  $('#euMini').textContent=EU.email;document.body.classList.toggle('so-um',!!unico());
   $('#euP').textContent=EU.admin?'administrador geral':EU.papel_base?'Base Central: '+EU.papel_base:'';frescos();
   $('#rod').textContent=`Base Central ${VERSAO} · ${EU.admin?'administrador geral':EU.papel_base?'Base Central: '+EU.papel_base:'sem papel na Base Central'}`;
   monta()}
 function monta(){navPadrao();roteia()}
+/* uma página só: sem papel na Base Central e acesso a um único sistema já integrado → abre direto nele, em tela cheia */
+const unico=()=>{if(!EU||ehLeitor()||ehEditor()||ehAdmin())return null;const S=sistemas();return S.length===1&&INTEGRADOS[S[0].codigo]?S[0].codigo:null};
 /* menu lateral: o mesmo para todo o produto. Módulos ainda não integrados abrem separados (marcados) até a fase deles. */
 const TELAS={inicio:['Início','inicio'],carga:['Atualizar bases','upload'],historico:['Histórico','historico'],acessos:['Pessoas e acessos','pessoas']};
 const GRUPOS=[['Carteira e repasse',['tabelao','esteira-registro','esteira-repasse']],['Financeiro',['cobranca','recompras']],['Pessoas',['academy','acomp']]];
@@ -222,7 +235,7 @@ function marcaNav(){const r=rotaAtual()[0];document.querySelectorAll('#nav a.it'
 function frescos(){const F=(EU.fontes||[]).filter(f=>f.situacao==='no_ar');
   $('#frescos').innerHTML=F.map(f=>{const x=frescor(f);return `<a class="fresco ${x.cls==='ok'?'':x.cls}" href="#/carga/${encodeURIComponent(f.codigo)}" title="${esc(f.nome)} · posição ${dataBR(f.data_base)} · ${x.txt}">${f.codigo==='118'?'118':'movfin'} · ${dataBR(f.data_base).slice(0,5)}</a>`}).join('')}
 /* Ctrl+K: ir para qualquer tela ou módulo */
-function destinos(){const D=[];for(const k in TELAS){if(k==='carga'&&!ehEditor()||k==='historico'&&!ehLeitor()||k==='acessos'&&!ehAdmin())continue;D.push({t:TELAS[k][0],h:'#/'+k,g:'Base Central'})}
+function destinos(){const D=[];for(const k in TELAS){if(unico()||k==='carga'&&!ehEditor()||k==='historico'&&!ehLeitor()||k==='acessos'&&!ehAdmin())continue;D.push({t:TELAS[k][0],h:'#/'+k,g:'Base Central'})}
   for(const f of (EU.fontes||[]).filter(f=>f.situacao==='no_ar'&&ehEditor()))D.push({t:'Atualizar '+f.nome,h:'#/carga/'+encodeURIComponent(f.codigo),g:'Base'});
   for(const s of sistemas()){if(INTEGRADOS[s.codigo]){D.push({t:s.nome,h:'#/'+s.codigo,g:INTEGRADOS[s.codigo].grupo});const api=MOD_API[s.codigo];
       if(api)for(const v in api.telas)D.push({t:`${curto(s)} · ${api.telas[v][0]}`,h:`#/${s.codigo}/${v}`,g:INTEGRADOS[s.codigo].grupo})}
@@ -241,6 +254,7 @@ document.addEventListener('click',e=>{if(document.body.classList.contains('menu-
 const rotaAtual=()=>(location.hash.replace(/^#\/?/,'')||'inicio').split('/');
 function roteia(){if(!EU)return;const r=rotaAtual();
   if(r[0]==='app'){location.replace('#/inicio');return}
+  const u=unico();if(u&&r[0]!==u){location.replace('#/'+u);return}
   marcaNav();
   if(INTEGRADOS[r[0]]&&sistemas().some(x=>x.codigo===r[0]))return abreModulo(r[0],r[1]);
   mostraModulo(null);window.scrollTo(0,0);
@@ -338,7 +352,7 @@ function cartoesSistemas(){const S=sistemas();
 const INTEGRADOS={tabelao:{grupo:'Carteira e repasse',ver:'2.4.0'},academy:{grupo:'Pessoas',ver:'2.5.0'},acomp:{grupo:'Pessoas',ver:'2.5.0'},recompras:{grupo:'Financeiro',ver:'2.1.0'},'esteira-registro':{grupo:'Carteira e repasse',ver:'2.2.0'}};
 const MOD_API={},MOD_CARGA={},MOD_TIT={};
 function trilhaMod(c){const t=MOD_TIT[c]||'';const s=sistemas().find(x=>x.codigo===c)||{nome:c};
-  $('#trilha').innerHTML=`<span>${esc(INTEGRADOS[c].grupo)}</span><i>/</i><b>${esc(curto(s))}</b>`;document.title=`${t&&t!==curto(s)?t+' · ':''}${curto(s)} · Base Central`}
+  $('#trilha').innerHTML=unico()?`<a class="marca-mini" href="#/${c}"><img src="assets/logos/casinha.png" alt="Metrocasa"><b>${esc(s.nome||curto(s))}</b></a>`:`<span>${esc(INTEGRADOS[c].grupo)}</span><i>/</i><b>${esc(curto(s))}</b>`;document.title=`${t&&t!==curto(s)?t+' · ':''}${curto(s)} · Base Central`}
 const carregaJs=src=>new Promise((ok,erro)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=()=>erro(new Error('não carregou '+src));document.head.appendChild(e)});
 const carregaCss=href=>{if(!document.querySelector(`link[href="${href}"]`)){const l=document.createElement('link');l.rel='stylesheet';l.href=href;document.head.appendChild(l)}};
 function mostraModulo(c){$('#app').hidden=!!c;document.querySelectorAll('#mods>.mod-raiz').forEach(x=>x.hidden=x.dataset.mod!==c)}
