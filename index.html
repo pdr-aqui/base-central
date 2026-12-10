@@ -118,6 +118,10 @@ tr.clic{cursor:pointer}tr.sel td{background:var(--mc-red-50)!important}
 }
 /* quem só tem um sistema (e nenhum papel na Base Central): só esse sistema, sem menu */
 .so-um-eu{display:none}
+.senha-box form{display:flex;flex-direction:column;gap:12px;padding:22px 24px}.senha-box h2{font-size:var(--t-xl)}
+.senha-bt{display:flex;justify-content:flex-end;gap:10px;margin-top:4px}
+.senha-box .campo input{border:1px solid var(--line-2);padding:7px 11px;font-size:var(--t-md)}
+.senha-box .campo input:focus{border-color:var(--info)}
 body.so-um .shell{grid-template-columns:1fr}
 body.so-um .side,body.so-um .menu-bt,body.so-um .frescos,body.so-um .busca-bt{display:none}
 body.so-um .so-um-eu{display:flex;align-items:center;gap:10px;margin-left:auto;font-size:var(--t-sm);color:var(--ink-2);min-width:0}
@@ -146,6 +150,7 @@ body.so-um .so-um-eu span{overflow:hidden;text-overflow:ellipsis;white-space:now
       <label class="campo">Senha<input id="ls" type="password" autocomplete="current-password" required></label>
       <div class="erro" id="lm" role="alert"></div>
       <button class="btn" id="lb" type="submit">Entrar</button>
+      <p class="mini">Esqueceu a senha? Peça a um administrador uma senha provisória; depois de entrar, troque em <b>senha</b>, ao lado do seu nome.</p>
     </form>
   </div>
 </section>
@@ -154,7 +159,7 @@ body.so-um .so-um-eu span{overflow:hidden;text-overflow:ellipsis;white-space:now
   <aside class="side" aria-label="Menu">
     <a class="side-marca" href="#/inicio"><img src="assets/logos/casinha.png" alt=""><span><small>Metrocasa</small><b>Base Central</b></span></a>
     <nav id="nav" aria-label="Seções"></nav>
-    <div class="side-pe" id="eu" hidden><div class="av" id="euA"></div><div class="quem"><b id="euN"></b><span id="euP"></span></div><button onclick="sair()" title="Sai da Base Central e de todos os sistemas">sair</button></div>
+    <div class="side-pe" id="eu" hidden><div class="av" id="euA"></div><div class="quem"><b id="euN"></b><span id="euP"></span></div><button onclick="abreSenha()" title="Trocar a sua senha">senha</button><button onclick="sair()" title="Sai da Base Central e de todos os sistemas">sair</button></div>
   </aside>
   <div class="work">
     <header class="ctx">
@@ -162,18 +167,29 @@ body.so-um .so-um-eu span{overflow:hidden;text-overflow:ellipsis;white-space:now
       <div class="trilha" id="trilha"></div>
       <div class="frescos" id="frescos"></div>
       <button class="busca-bt" onclick="abreBusca()" title="Ir para qualquer tela"><span>Ir para…</span><kbd>Ctrl K</kbd></button>
-      <div class="so-um-eu"><span id="euMini"></span><button class="btn sec sm" onclick="sair()" title="Sai da Base Central">Sair</button></div>
+      <div class="so-um-eu"><span id="euMini"></span><button class="btn sec sm" onclick="abreSenha()" title="Trocar a sua senha">Trocar senha</button><button class="btn sec sm" onclick="sair()" title="Sai da Base Central">Sair</button></div>
     </header>
     <main id="app"><div class="esqueleto"></div></main>
     <div id="mods" class="mods-host"></div>
     <div class="rod mini" id="rod"></div>
   </div>
 </div>
+<div class="cmdk" id="senhaM" onclick="if(event.target===this)fechaSenha()"><div class="cmdk-box senha-box" role="dialog" aria-modal="true" aria-labelledby="senhaT">
+  <form onsubmit="event.preventDefault();trocaSenha()">
+    <h2 id="senhaT">Trocar minha senha</h2>
+    <p class="mini">Vale para a Base Central e para todos os sistemas em que você entra com este e-mail.</p>
+    <label class="campo">Senha atual<input id="sa" type="password" autocomplete="current-password" required></label>
+    <label class="campo">Nova senha<input id="sn" type="password" autocomplete="new-password" minlength="8" required></label>
+    <label class="campo">Repita a nova senha<input id="sr" type="password" autocomplete="new-password" minlength="8" required></label>
+    <p class="mini">Pelo menos 8 caracteres, diferente da atual.</p>
+    <div class="erro" id="sm" role="alert"></div>
+    <div class="senha-bt"><button class="btn sec" type="button" onclick="fechaSenha()">Cancelar</button><button class="btn" id="sb" type="submit">Trocar senha</button></div>
+  </form></div></div>
 <div class="cmdk" id="cmdk" onclick="if(event.target===this)fechaBusca()"><div class="cmdk-box" role="dialog" aria-label="Ir para"><input id="cmdkI" placeholder="Ir para… (tela, módulo, base)" autocomplete="off"><ul id="cmdkL"></ul></div></div>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
-const VERSAO='2.10.0';
+const VERSAO='2.11.0';
 const SB={url:'https://jspfqktrbimrarimpzgh.supabase.co',key:'sb_publishable_v5q-FJsZbsufq31dqi3zlA_ddzJQ_f-'};
 const LOTE=2000;
 const $=s=>document.querySelector(s);
@@ -240,6 +256,30 @@ async function entra(){const em=$('#le').value.trim(),se=$('#ls').value;if(!em||
     SES={email:em,access:j.access_token,refresh:j.refresh_token};sesSalva();try{localStorage.setItem('bc_email',em)}catch(e){}
     $('#login').classList.remove('on');$('#ls').value='';await inicia();SEMEANDO=semeiaSessoes(em,se).finally(()=>SEMEANDO=null)}
   catch(e){SES=null;sesSalva();$('#lm').textContent=msgErro(e)}finally{$('#lb').disabled=false}}
+/* troca de senha: confere a atual, grava a nova e renova as sessões (Base Central e sistemas) com ela */
+function abreSenha(){if(!SES)return;['#sa','#sn','#sr'].forEach(i=>$(i).value='');$('#sm').textContent='';$('#senhaM').classList.add('on');document.body.classList.remove('menu-on');setTimeout(()=>$('#sa').focus(),60)}
+function fechaSenha(){$('#senhaM').classList.remove('on')}
+async function trocaSenha(){const at=$('#sa').value,nv=$('#sn').value,rp=$('#sr').value,em=SES&&SES.email,msg=t=>$('#sm').textContent=t;
+  if(!em){msg('Entre de novo antes de trocar a senha.');return}
+  if(nv.length<8){msg('A nova senha precisa ter pelo menos 8 caracteres.');return}
+  if(nv!==rp){msg('A repetição não confere com a nova senha.');return}
+  if(nv===at){msg('A nova senha precisa ser diferente da atual.');return}
+  $('#sb').disabled=true;msg('');
+  try{let j;
+    try{j=await sbCall(SB.url+'/auth/v1/token?grant_type=password',{method:'POST',headers:sbH(),body:JSON.stringify({email:em,password:at})})}
+    catch(e){if(/Invalid login|invalid_grant|invalid_credentials/i.test(e.message)){msg('A senha atual não confere.');return}throw e}
+    await sbCall(SB.url+'/auth/v1/user',{method:'PUT',headers:sbH(j.access_token),body:JSON.stringify({password:nv})});
+    const k=await sbCall(SB.url+'/auth/v1/token?grant_type=password',{method:'POST',headers:sbH(),body:JSON.stringify({email:em,password:nv})});
+    SES={email:em,access:k.access_token,refresh:k.refresh_token};sesSalva();
+    fechaSenha();toast('Senha trocada. Use a nova senha da próxima vez, aqui e nos outros sistemas.');
+    semeiaSessoes(em,nv).catch(()=>{})}
+  catch(e){const m=String(e&&e.message||e);
+    msg(/same_password|different from the old/i.test(m)?'A nova senha precisa ser diferente da atual.'
+      :/weak|at least|characters/i.test(m)?'Senha fraca: use uma senha mais longa, com letras e números.'
+      :/reauthentication|nonce/i.test(m)?'O servidor pediu confirmação extra. Saia, entre de novo e tente outra vez.'
+      :msgErro(e))}
+  finally{$('#sb').disabled=false}}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#senhaM').classList.contains('on'))fechaSenha()});
 function sair(){const s=SES;SES=null;sesSalva();for(const a in SESSAO_APP)try{localStorage.removeItem(SESSAO_APP[a].k)}catch(e){}if(s&&s.access)fetch(SB.url+'/auth/v1/logout',{method:'POST',headers:sbH(s.access)}).catch(()=>{});location.hash='';location.reload()}
 
 /* ------------------------------------------------ papéis */
