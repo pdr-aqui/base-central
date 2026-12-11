@@ -189,7 +189,7 @@ body.so-um .so-um-eu span{overflow:hidden;text-overflow:ellipsis;white-space:now
 <div class="toast" id="toast" role="status"></div>
 
 <script>
-const VERSAO='2.27.0';
+const VERSAO='2.28.0';
 const SB={url:'https://jspfqktrbimrarimpzgh.supabase.co',key:'sb_publishable_v5q-FJsZbsufq31dqi3zlA_ddzJQ_f-'};
 const LOTE=2000;
 const $=s=>document.querySelector(s);
@@ -201,10 +201,11 @@ const isoDia=d=>`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;
 const dataBR=s=>s?String(s).slice(0,10).split('-').reverse().join('/'):'—';
 const dataHoraBR=s=>s?dataBR(s)+(String(s).length>10?' '+String(s).slice(11,16):''):'—';
 const diasDesde=s=>{if(!s)return null;const d=new Date(String(s).slice(0,10)+'T12:00:00');return Math.max(0,Math.floor((Date.now()-d)/864e5))};
-const NOMES_AREA={base:'Base Central',tabelao:'Inventário',cobranca:'Cobrança',recompras:'Recompras','esteira-registro':'Esteira de Registro','esteira-repasse':'Esteira de Repasse',contratos:'Conferência de Contratos',academy:'Academy',acomp:'Acompanhamento'};
+const NOMES_AREA={base:'Base Central',tabelao:'Inventário',cobranca:'Cobrança',recompras:'Recompras','esteira-registro':'Esteira de Registro','esteira-repasse':'Esteira de Repasse',contratos:'Conferência de Contratos',cobranca2:'Cobrança 2',academy:'Academy',acomp:'Acompanhamento'};
 // sistemas que já leem daqui (fase 2) e como cada um é refeito depois de publicar uma base
 const LIGADOS={'118':['tabelao','cobranca','recompras'],movfin:['tabelao','cobranca','recompras','esteira-repasse'],anapro:['tabelao'],cadastro:['tabelao'],
-  rotina_fiador:['cobranca'],sla_fases:['recompras'],sla_sinteses:['recompras'],registro:['esteira-registro'],vendas:['contratos']};
+  rotina_fiador:['cobranca'],sla_fases:['recompras'],sla_sinteses:['recompras'],registro:['esteira-registro'],vendas:['contratos'],
+  crm_carteira:['cobranca2'],crm_agendamentos:['cobranca2'],crm_saidas:['cobranca2'],crm_produtividade:['cobranca2'],crm_recebido:['cobranca2']};
 /* apps ligados que não se refazem ao publicar: usam a base nova na próxima atualização deles */
 const NA_PROXIMA={cobranca:{'118':'A Cobrança usa este 118 quando o admin dela recalcular a base (Cobrança › Base e acessos › Processar).',movfin:'A Cobrança aprende os contratos novos deste movfin quando o admin dela recalcular a base.',
     rotina_fiador:'A Cobrança usa esta rotina quando o admin dela recalcular a base (Cobrança › Base e acessos › Processar). O 118 também vem daqui: não precisa subir nada lá.'},
@@ -215,7 +216,7 @@ const NA_PROXIMA={cobranca:{'118':'A Cobrança usa este 118 quando o admin dela 
 /* onde o admin do sistema refaz a conta com a base nova (botão na tela "Pronto") */
 const RECALCULA={cobranca:['#/cobranca/admin','Recalcular a Cobrança']};
 const REFAZ={tabelao:{fn:'bc_refaz_tabelao',etapas:['de-para do 118','de-para do movfin','Anapro','118','movfin','fechando','cadastro de empreendimentos']}};
-const CURTO_AREA={base:'Base',tabelao:'Inventário',cobranca:'Cobrança',recompras:'Recompras','esteira-registro':'Est. Registro','esteira-repasse':'Est. Repasse',contratos:'Contratos',academy:'Academy',acomp:'Acomp.'};
+const CURTO_AREA={base:'Base',tabelao:'Inventário',cobranca:'Cobrança',recompras:'Recompras','esteira-registro':'Est. Registro','esteira-repasse':'Est. Repasse',contratos:'Contratos',cobranca2:'Cobrança 2',academy:'Academy',acomp:'Acomp.'};
 const PAPEL_TXT={admin:'admin',editor:'editor',leitor:'leitor'};
 
 function toast(m,err){const t=$('#toast');t.innerHTML=m;t.className='toast on'+(err?' err':'');clearTimeout(t._h);t._h=setTimeout(()=>t.className='toast',err?8000:4000)}
@@ -302,7 +303,7 @@ function monta(){navPadrao();roteia()}
 const unico=()=>{if(!EU||ehLeitor()||ehEditor()||ehAdmin())return null;const S=sistemas();return S.length===1&&INTEGRADOS[S[0].codigo]?S[0].codigo:null};
 /* menu lateral: o mesmo para todo o produto. Módulos ainda não integrados abrem separados (marcados) até a fase deles. */
 const TELAS={inicio:['Início','inicio'],carga:['Atualizar bases','upload'],historico:['Histórico','historico'],vendas:['Vendas','vendas'],acessos:['Pessoas e acessos','pessoas']};
-const GRUPOS=[['Carteira e repasse',['tabelao','esteira-registro','esteira-repasse','contratos']],['Financeiro',['cobranca','recompras']],['Pessoas',['academy','acomp']]];
+const GRUPOS=[['Carteira e repasse',['tabelao','esteira-registro','esteira-repasse','contratos']],['Financeiro',['cobranca','cobranca2','recompras']],['Pessoas',['academy','acomp']]];
 function navPadrao(){const r=rotaAtual()[0];const S=sistemas();
   const it=(k,ok)=>ok?`<a class="it${r===k?' on':''}" href="#/${k}">${icone(TELAS[k][1])}<span>${TELAS[k][0]}</span></a>`:'';
   const mod=s=>INTEGRADOS[s.codigo]?`<a class="it${r===s.codigo?' on':''}" href="#/${s.codigo}">${icone(s.codigo)}<span>${esc(curto(s))}</span></a>`
@@ -405,9 +406,10 @@ async function semeiaSessoes(em,se){const cods=(EU.areas||[]).map(a=>a.codigo).f
   for(const c of cods){try{const j=await sbCall(SB.url+'/auth/v1/token?grant_type=password',{method:'POST',headers:sbH(),body:JSON.stringify({email:em,password:se})});
     localStorage.setItem(SESSAO_APP[c].k,JSON.stringify(SESSAO_APP[c].v(j)))}catch(e){console.warn('sessão do',c,'não criada:',msgErro(e))}}}
 const sistemas=()=>{const A=(EU.areas||[]).filter(a=>a.codigo!=='base'&&a.url);return EU.admin?A.concat(EXTRAS.filter(x=>!A.some(a=>a.codigo===x.codigo))):A};
-const curto=s=>({tabelao:'Inventário',cobranca:'Cobrança',recompras:'Recompras',academy:'Academy',acomp:'Acompanhamento',contratos:'Contratos'})[s.codigo]||s.nome;
+const curto=s=>({tabelao:'Inventário',cobranca:'Cobrança',recompras:'Recompras',academy:'Academy',acomp:'Acompanhamento',contratos:'Contratos',cobranca2:'Cobrança 2'})[s.codigo]||s.nome;
 const ICONE={tabelao:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/>',
   cobranca:'<circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18"/><path d="M7 6h1v4"/>',
+  cobranca2:'<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/><circle cx="19" cy="8" r="1.5"/>',
   recompras:'<path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M8 16H3v5"/>',
   montagem:'<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/>',
   academy:'<path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/>',
@@ -437,7 +439,7 @@ function cartoesSistemas(){const S=sistemas();
    Cada módulo é mod/<codigo>.js (+ .css), gerado em modulos/build_<codigo>.py a partir da fonte dele.
    Carrega na primeira visita, monta numa <section data-mod> e fica vivo ao trocar de tela.
    Recebe o contexto da casca: sessão (rpc), avisos, sair, título e a tela pedida na rota. */
-const INTEGRADOS={tabelao:{grupo:'Carteira e repasse',ver:'2.24.0'},academy:{grupo:'Pessoas',ver:'2.5.0'},acomp:{grupo:'Pessoas',ver:'2.5.0'},recompras:{grupo:'Financeiro',ver:'2.10.0'},'esteira-registro':{grupo:'Carteira e repasse',ver:'2.25.0'},'esteira-repasse':{grupo:'Carteira e repasse',ver:'2.12.0'},cobranca:{grupo:'Financeiro',ver:'2.10.0'},contratos:{grupo:'Carteira e repasse',ver:'2.27.0'}};
+const INTEGRADOS={tabelao:{grupo:'Carteira e repasse',ver:'2.24.0'},academy:{grupo:'Pessoas',ver:'2.5.0'},acomp:{grupo:'Pessoas',ver:'2.5.0'},recompras:{grupo:'Financeiro',ver:'2.10.0'},'esteira-registro':{grupo:'Carteira e repasse',ver:'2.25.0'},'esteira-repasse':{grupo:'Carteira e repasse',ver:'2.12.0'},cobranca:{grupo:'Financeiro',ver:'2.10.0'},contratos:{grupo:'Carteira e repasse',ver:'2.27.0'},cobranca2:{grupo:'Financeiro',ver:'2.28.0'}};
 const MOD_API={},MOD_CARGA={},MOD_TIT={};
 function trilhaMod(c){const t=MOD_TIT[c]||'';const s=sistemas().find(x=>x.codigo===c)||{nome:c};
   $('#trilha').innerHTML=unico()?`<a class="marca-mini" href="#/${c}"><img src="assets/logos/casinha.png" alt="Metrocasa"><b>${esc(s.nome||curto(s))}</b></a>`:`<span>${esc(INTEGRADOS[c].grupo)}</span><i>/</i><b>${esc(curto(s))}</b>`;document.title=`${t&&t!==curto(s)?t+' · ':''}${curto(s)} · Base Central`}
@@ -876,7 +878,7 @@ async function telaAcessos(){
       <p class="mini" style="margin:0 0 12px">Base Central · leitor: vê a situação das bases e o histórico · editor: também sobe bases e baixa a base completa (tem CPF) · admin: também libera acessos. Esteira de Registro: qualquer papel abre a esteira. Conferência de Contratos: qualquer papel abre a conferência. A pessoa precisa ter login no Supabase.</p>
       <div style="display:grid;grid-template-columns:2fr 1fr 1fr auto auto;gap:10px;align-items:end" id="facc">
         <label class="campo">E-mail<input id="ae" type="email" placeholder="nome@metrocasa.com.br" list="emails"></label>
-        <label class="campo">Onde<select id="aa"><option value="base">Base Central</option><option value="esteira-registro">Esteira de Registro</option><option value="contratos">Conferência de Contratos</option></select></label>
+        <label class="campo">Onde<select id="aa"><option value="base">Base Central</option><option value="esteira-registro">Esteira de Registro</option><option value="contratos">Conferência de Contratos</option><option value="cobranca2">Cobrança 2</option></select></label>
         <label class="campo">Papel<select id="ap"><option value="leitor">leitor</option><option value="editor">editor</option><option value="admin">admin</option></select></label>
         <button class="btn" onclick="salvaAcesso(false)">Liberar</button><button class="btn sec" onclick="salvaAcesso(true)">Remover</button>
       </div><datalist id="emails">${P.map(p=>`<option value="${esc(p.email)}">`).join('')}</datalist></div>
