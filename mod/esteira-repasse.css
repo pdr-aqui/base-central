@@ -286,7 +286,8 @@ body.rp-prt [data-mod="esteira-repasse"]{font-size:10.5px}
 [data-mod="esteira-repasse"] .rp-cab{align-items:flex-end}
 [data-mod="esteira-repasse"] .rp-cab .acoes{align-items:center;flex-wrap:wrap;justify-content:flex-end}
 [data-mod="esteira-repasse"] .rp-cab .acoes .hint{display:inline-flex;align-items:center;gap:4px}
-[data-mod="esteira-repasse"] .rp-cab #status,[data-mod="esteira-repasse"] .rp-cab #bcMsg{flex-basis:100%;text-align:right}[data-mod="esteira-repasse"] .rp-cab #status:empty,[data-mod="esteira-repasse"] .rp-cab #bcMsg:empty{display:none}
+[data-mod="esteira-repasse"] .rp-cab #status,[data-mod="esteira-repasse"] .rp-cab #bcMsg,[data-mod="esteira-repasse"] .rp-cab #ajMsg{flex-basis:100%;text-align:right}[data-mod="esteira-repasse"] .rp-cab #status:empty,[data-mod="esteira-repasse"] .rp-cab #bcMsg:empty,[data-mod="esteira-repasse"] .rp-cab #ajMsg:empty{display:none}
+[data-mod="esteira-repasse"] .rp-cab #ajMsg .btn{margin-left:8px}
 [data-mod="esteira-repasse"] .pastebox,[data-mod="esteira-repasse"] .mopanel{border:1px solid var(--line);border-radius:var(--r-3);margin:0 0 var(--s-4)}
 [data-mod="esteira-repasse"] .page{margin:0 auto;page:rp}
 /* o .kpi da Base Central é em coluna; aqui o ícone fica ao lado do número, alinhado à caixa */
