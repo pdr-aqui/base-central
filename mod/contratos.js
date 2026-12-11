@@ -21,6 +21,20 @@ const COL = {
   CF: 'POS-CHAVES', CG: 'POS-CHAVES UAU', CJ: 'FINANC. CEF', CK: 'FINANC. CEF UAU'
 };
 const ANALISTAS = ['AX', 'AY', 'AZ', 'BA', 'BB', 'BC', 'BD', 'BE', 'BF', 'BG']; // uma coluna por analista; o título é o nome
+/* a mesma aba na Base Central: "Base de vendas · base atual" (bruto.t_vendas, sincronizada a cada 15 min). Coluna do banco de
+   cada letra usada; o banco liga a coluna pelo título, então a letra não importa lá. O título volta junto e passa pela mesma conferência de layout. */
+const BC_COL = {
+  B: 'empreendimento', G: 'cliente', J: 'processo', K: 'estagio', O: 'exportacao_uau', P: 'ret_ate_3_200', Q: 'data_de_contrato_anapro',
+  R: 'data_de_contrato_uau', S: 'status_exp', U: 'renda_cliente_his_1_4_863_his_2_9_726', V: 'escritura_uau_verde_cef_demand_fut_azul_direto',
+  W: 'finalid_uau', X: 'plano_index', Y: 'manutencao', AA: 'tipologia', AE: 'status_a_repassar', AW: 'godoi_check',
+  AX: 'patrick', AY: 'davi', AZ: 'jessica', BA: 'luiz', BB: 'miller', BC: 'sthefani', BD: 'gislene', BE: 'flavia', BF: 'godoi', BG: 'thalita',
+  BH: 'vendedor_a_parceiro_a', BI: 'gerente', BJ: 'gestor', BO: 'inadimplencia_uau', BP: 'entrada_receber_uau', BR: 'carta_de_credito_receber_uau',
+  BT: 'desconto_receber_uau', BZ: 'vlrvenda', CA: 'vlrvenda_uau', CB: 'garantido', CC: 'garantido_uau', CD: 'pre_chaves', CE: 'pre_chaves_uau',
+  CF: 'pro_soluto_pos_chaves', CG: 'pos_chaves_uau', CJ: 'financ_cef', CK: 'financ_cef_uau'
+};
+/* na base atual a coluna B (EMPREENDIMENTO) vem vazia: o nome da venda é EMPREEND + BLOCO-UNIDADE (+ " NR" quando CAT. USO = NR),
+   como a RESUMO mostra; conferido igual nas 728 linhas de 11/12/2026 */
+const BC_EXTRA = ['empreend', 'bloco', 'unidade', 'cat_uso'];
 
 /* ---------------------------------------------------------------- parâmetros */
 const ESTAGIOS = ['VENDA - COMPLETO E VALIDADO', 'VENDA - AGUARDANDO ASSINATURA', 'VENDA - SV - VALIDADO CEF (SV)', 'VENDA - SV - VALIDADO DIRETO/NR (SV)'];
@@ -100,6 +114,24 @@ function rendaTextoErrado(cel) {
 const normativo = tip => { const t = sa(tip); return !/\b2D\b/.test(t) && (/STUDIO/.test(t) || /\b1D\b/.test(t)); };
 const semG = s => sa(s).replace(/\(G\)/g, '').trim();
 
+/* linhas da Base Central ({cols, rotulos, rows}, como bc_linhas devolve) → a mesma grade da aba colada, cada valor na sua letra */
+function gradeBase(m) {
+  const letra = Object.fromEntries(Object.entries(BC_COL).map(([l, c]) => [c, l]));
+  const cols = m.cols || [], ix = c => cols.indexOf(c);
+  const pos = cols.map(c => letra[c] ? ci(letra[c]) : (BC_EXTRA.includes(c) ? -1 : (() => { throw new Error('Coluna inesperada da base de vendas: ' + c) })()));
+  const larg = ci('CK') + 1, iB = ci('B');
+  const txt = v => v == null ? '' : String(v).trim();
+  const linha = (vals, cab) => {
+    const r = Array.from({ length: larg }, () => ({ t: '' }));
+    pos.forEach((k, j) => { if (k >= 0) r[k] = { t: vals[j] == null ? '' : String(vals[j]) } });
+    if (!cab && !r[iB].t.trim()) {
+      const e = txt(vals[ix('empreend')]), b = txt(vals[ix('bloco')]), u = txt(vals[ix('unidade')]);
+      if (e && e !== '---') r[iB] = { t: [e, b && u ? b + '-' + u : (b || u), sa(vals[ix('cat_uso')]) === 'NR' ? 'NR' : ''].filter(Boolean).join(' ') };
+    }
+    return r;
+  };
+  return [linha(m.rotulos || [], true)].concat((m.rows || []).map(v => linha(v, false)));
+}
 /* ---------------------------------------------------------------- grade → linhas
    grade = lista de linhas; cada célula {t: texto como aparece, n?: número do Excel, tipo?: 's'|'n'|'d'} */
 function cabecalho(grade) {
@@ -224,15 +256,16 @@ function grade(texto) {
   return L;
 }
 
-return { DESCR, COL, ESTAGIOS, DEPARA, PARES, TIPOS, TIPO, RENDA_RET1, VGV_RET1, FIN_RET1, ler, conferir, rodar, grade, numero, sa, ci, noEscopo, reais };
+return { DESCR, COL, BC_COL, BC_COLS: Object.values(BC_COL).concat(BC_EXTRA), gradeBase, ESTAGIOS, DEPARA, PARES, TIPOS, TIPO, RENDA_RET1, VGV_RET1, FIN_RET1, ler, conferir, rodar, grade, numero, sa, ci, noEscopo, reais };
 })();
 
 
 /* Conferência de Contratos · tela do módulo (#/contratos). Usa só o motor CC (regras.js) para contar e exportar.
-   Nada vai para o banco: a aba RESUMO colada ou subida fica só neste navegador, enquanto a página estiver aberta. */
+   Abre lendo a aba RESUMO da própria Base Central ("Base de vendas · base atual", sincronizada a cada 15 min; 11/12/2026, pedido do Pedro).
+   Colar ou subir outra planilha continua como alternativa. Nada é gravado: a conferência fica só nesta página. */
 function montaContratos(RAIZ, CTX) {
 'use strict';
-const VERSAO_MOD = '1.0.0';
+const VERSAO_MOD = '1.1.0';
 const $ = s => RAIZ.querySelector(s), $$ = s => [...RAIZ.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = n => Number(n || 0).toLocaleString('pt-BR');
@@ -249,10 +282,10 @@ RAIZ.innerHTML = `
   <div class="cab">
     <div><h1>Conferência de Contratos</h1>
       <p>Parâmetros de cada venda na planilha de controle (UAU × Anapro × formulário): o erro, onde está e o que fazer.</p>
-      <div class="cc-fonte" id="ccFonte">Nenhuma planilha carregada.</div></div>
+      <div class="cc-fonte" id="ccFonte">Lendo a base de vendas da Base Central…</div></div>
     <div class="acoes">
-      <button class="btn" data-a="colar">Colar aba RESUMO</button>
-      <button class="btn sec" data-a="arquivo">Subir CSV ou Excel</button>
+      <button class="btn" data-a="base" id="ccBase" title="Lê de novo a base de vendas da Base Central (sincronizada a cada 15 min)">Atualizar</button>
+      <button class="btn sec" data-a="colar" title="Conferir outra planilha: colar a aba RESUMO ou subir CSV/Excel">Outra planilha</button>
       <input type="file" id="ccArq" accept=".csv,.tsv,.txt,.xlsx,.xls" hidden>
       <div class="cc-exp"><button class="btn sec" data-a="menuExp" id="ccExpBt" disabled aria-haspopup="true">Exportar Excel ▾</button>
         <div class="cc-menu" id="ccMenu" hidden>
@@ -265,19 +298,19 @@ RAIZ.innerHTML = `
   <div class="painel cc-colar" id="ccColar" hidden>
     <ol class="cc-passos"><li>Na planilha <b>Base_&lt;mês&gt;_26</b>, abra a aba <b>RESUMO</b>.</li><li>Clique em qualquer célula, <kbd>Ctrl</kbd>+<kbd>A</kbd> e <kbd>Ctrl</kbd>+<kbd>C</kbd> (com a linha de títulos).</li><li>Cole aqui embaixo com <kbd>Ctrl</kbd>+<kbd>V</kbd>.</li></ol>
     <textarea id="ccTxt" placeholder="Cole aqui a aba RESUMO inteira…" spellcheck="false"></textarea>
-    <div class="cc-linha"><button class="btn" data-a="conferirColado">Conferir</button><button class="btn sec" data-a="fechaColar">Cancelar</button>
-      <span class="mini meta">Nada é gravado: os dados ficam só nesta página.</span></div>
+    <div class="cc-linha"><button class="btn" data-a="conferirColado">Conferir</button><button class="btn sec" data-a="arquivo">Subir CSV ou Excel</button><button class="btn ghost" data-a="fechaColar">Cancelar</button>
+      <span class="mini meta">Só para conferir outra planilha (outro mês, por exemplo). A do mês já vem da Base Central. Nada é gravado.</span></div>
   </div>
 
   <div class="painel cc-regras" id="ccRegras" hidden></div>
 
   <div id="ccVazio" class="painel cc-vazio">
-    <h2>Traga a aba RESUMO para conferir</h2>
-    <p>A tela lê a planilha de controle do mês e aponta, venda por venda, o que hoje é achado pela cor das células.</p>
+    <h2 id="ccVazioT">Lendo a base de vendas…</h2>
+    <p id="ccVazioP">A aba RESUMO da planilha de controle já está na Base Central (base atual, sincronizada a cada 15 minutos). A tela confere venda por venda o que hoje é achado pela cor das células.</p>
     <div class="cc-tres">
-      <div><b>1 · Colar</b><span>Na aba RESUMO: <kbd>Ctrl</kbd>+<kbd>A</kbd>, <kbd>Ctrl</kbd>+<kbd>C</kbd> e "Colar aba RESUMO". É o caminho mais rápido.</span></div>
-      <div><b>2 · ou subir o CSV</b><span>Arquivo › Fazer download › Valores separados por vírgula (.csv) com a aba RESUMO aberta.</span></div>
-      <div><b>3 · Filtrar e exportar</b><span>Por venda, consultor, analista ou tipo de erro. O Excel sai com o que está na tela ou com tudo.</span></div>
+      <div><b>1 · Abre sozinha</b><span>Lê a base atual da Base Central. "Atualizar" lê de novo; a base se atualiza a cada 15 minutos.</span></div>
+      <div><b>2 · Filtrar</b><span>Por venda, consultor, analista, estágio ou tipo de erro. Cada linha diz a coluna, o encontrado e o que fazer.</span></div>
+      <div><b>3 · Exportar</b><span>O Excel sai com o que está na tela ou com a conferência completa.</span></div>
     </div>
     <div class="cc-est"><span class="mini">Confere só as vendas em</span> ${CC.ESTAGIOS.map(e => `<span class="chip">${esc(e)}</span>`).join('')}</div>
   </div>
@@ -301,11 +334,11 @@ RAIZ.innerHTML = `
 </div>`;
 
 /* ---------------------------------------------------------------- entrada */
-function carrega(grade, como) {
+function carrega(grade, como, quando) {
   let r;
   try { r = CC.rodar(grade) } catch (e) { CTX.toast('<b>Não deu para conferir</b> · ' + esc(e.message).replace(/\n/g, '<br>'), 1); return false }
   if (!r.vendas.length) { CTX.toast(`Li ${fmt(r.linhas)} linhas, mas nenhuma venda nos estágios conferidos. Confira se colou a aba RESUMO.`, 1); return false }
-  RES = r; FONTE = { como, quando: new Date() };
+  RES = r; FONTE = { como, quando: quando || new Date() };
   Object.assign(F, { q: '', tipo: '', consultor: '', analista: '', estagio: '', modo: 'auto' });
   $('#ccQ').value = '';
   $('#ccVazio').hidden = true; $('#ccRes').hidden = false; $('#ccColar').hidden = true; $('#ccExpBt').disabled = false;
@@ -313,6 +346,26 @@ function carrega(grade, como) {
   const nErr = r.vendas.filter(V => V.achados.some(a => a.modo === 'auto')).length;
   CTX.toast(`<b>Conferido</b> · ${fmt(r.vendas.length)} vendas · ${fmt(nErr)} com erro`);
   return true;
+}
+/* a aba RESUMO que a Base Central já tem: "Base de vendas · base atual" */
+let LENDO = false;
+const dataBC = s => { const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(s || ''); return m ? new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5]) : null };
+async function lerBase() {
+  if (LENDO) return; LENDO = true; $('#ccBase').disabled = true;
+  const vazio = (t, p) => { if (RES) return; $('#ccVazioT').textContent = t; if (p != null) $('#ccVazioP').innerHTML = p };
+  if (!RES) $('#ccFonte').textContent = 'Lendo a base de vendas da Base Central…';
+  try {
+    if (!CTX.linhas) throw new Error('sem_leitura');
+    const m = await CTX.linhas('vendas', CC.BC_COLS, (n, t) => vazio(`Lendo a base de vendas… ${Math.round(100 * n / Math.max(t, 1))}%`));
+    if (!m) { vazio('A base de vendas ainda não tem carga na Base Central.', 'Use "Outra planilha" para colar a aba RESUMO.'); if (!RES) $('#ccFonte').textContent = 'Base de vendas sem carga.'; return }
+    carrega(CC.gradeBase(m), 'base de vendas da Base Central (base atual), atualizada', dataBC(m.em));
+  } catch (e) {
+    const msg = String(e && e.message || e);
+    const t = /sem_permissao/.test(msg) ? 'Seu acesso ainda não lê a base de vendas.' : 'Não deu para ler a base de vendas.';
+    const p = /sem_permissao/.test(msg) ? 'Peça ao Pedro para liberar a Conferência de Contratos em Pessoas e acessos. Enquanto isso, "Outra planilha" confere a aba RESUMO colada.'
+      : esc(msg) + '<br>Tente "Atualizar" ou use "Outra planilha" para colar a aba RESUMO.';
+    if (RES) CTX.toast('<b>' + t + '</b> ' + p, 1); else { vazio(t, p); $('#ccFonte').textContent = t }
+  } finally { LENDO = false; $('#ccBase').disabled = false }
 }
 function leTexto(txt, como) { if (!String(txt).trim()) { CTX.toast('Cole a aba RESUMO antes de conferir.', 1); return false } return carrega(CC.grade(txt), como) }
 /* Excel: célula de número vem com o número (n) e o tipo (renda como texto é erro); data vira dd/mm/aaaa */
@@ -435,7 +488,7 @@ async function exporta(tudo) {
   const wr = wb.addWorksheet('Resumo');
   wr.columns = [{ width: 34 }, { width: 16 }, { width: 70 }];
   wr.addRow(['Conferência de Contratos · Metrocasa']).font = { bold: true, size: 14, color: { argb: VINHO } };
-  [['Base', 'Planilha de controle do setor de contratos, aba RESUMO (' + FONTE.como + ')'], ['Conferida em', agoraTxt(FONTE.quando)], ['Exportado em', agoraTxt(agora)],
+  [['Base', 'Planilha de controle do setor de contratos, aba RESUMO (' + FONTE.como + ')'], ['Posição da planilha', agoraTxt(FONTE.quando)], ['Exportado em', agoraTxt(agora)],
    ['Exportado por', CTX.email || '—'], ['Filtros', filtroTxt || 'nenhum'], ['Linhas da planilha', RES.linhas], ['Vendas conferidas (4 estágios)', RES.vendas.length],
    ['Linhas exportadas na aba Erros', L.length], ['Versão', 'Conferência de Contratos ' + VERSAO_MOD]].forEach(r => wr.addRow(r));
   wr.addRow([]);
@@ -473,7 +526,8 @@ async function exporta(tudo) {
 RAIZ.addEventListener('click', e => {
   const b = e.target.closest('[data-a]'); if (!b || !RAIZ.contains(b)) { if (!e.target.closest('.cc-exp')) $('#ccMenu').hidden = true; return }
   const a = b.dataset.a;
-  if (a === 'colar') { $('#ccColar').hidden = false; $('#ccTxt').focus() }
+  if (a === 'base') lerBase();
+  else if (a === 'colar') { $('#ccColar').hidden = !$('#ccColar').hidden; if (!$('#ccColar').hidden) $('#ccTxt').focus() }
   else if (a === 'fechaColar') $('#ccColar').hidden = true;
   else if (a === 'conferirColado') { if (leTexto($('#ccTxt').value, 'aba RESUMO colada')) $('#ccTxt').value = '' }
   else if (a === 'arquivo') $('#ccArq').click();
@@ -497,6 +551,7 @@ CTX.titulo('Conferência de Contratos');
 window.CC_TESTE = () => RES && { lidas: RES.linhas, escopo: RES.vendas.length, conta: RES.conta,
   tipos: Object.fromEntries(CC.TIPOS.map(([c]) => [c, RES.vendas.filter(V => V.achados.some(a => a.tipo === c)).map(V => V.linha)])) };
 window.CC_CARREGA = (txt, como) => leTexto(txt, como || 'teste');
+lerBase();
 return { ir() {}, aoMostrar() { CTX.titulo('Conferência de Contratos') }, telas: {} };
 }
 
