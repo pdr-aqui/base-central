@@ -1443,7 +1443,10 @@ async function ajCarrega(){
     const r=await CTX.rpc("bc_ajustes_ler",{p_area:AJ_AREA});
     AJ.pode=!!r.pode_gravar; AJ.itens=r.itens||{}; AJ.lido=true;
     Object.keys(AJ.itens).forEach(k=>{ if(!ajChave(k)) return; const v=AJ.itens[k].valor;
-      try{ if(v==null) localStorage.removeItem(k); else localStorage.setItem(k, typeof v==="string"?v:JSON.stringify(v)); }catch(e){} });
+      try{ const atual=localStorage.getItem(k), novo=v==null?null:(typeof v==="string"?v:JSON.stringify(v));
+        // o que este navegador tinha e a Base Central substitui fica guardado (ajbak_), por segurança
+        if(atual!=null && atual!==novo && localStorage.getItem("ajbak_"+k)==null) localStorage.setItem("ajbak_"+k, atual);
+        if(novo==null) localStorage.removeItem(k); else localStorage.setItem(k, novo); }catch(e){} });
     if(RAWROWS) recompute();
     if($id("moPanel") && $id("moPanel").style.display==="block") renderMO();
   }catch(e){ AJ.lido=false; const m=$id("ajMsg"); if(m){ m.textContent='Não deu para ler os ajustes da Base Central ('+e.message+'): valem os deste navegador.'; m.className="msg err"; } return; }
