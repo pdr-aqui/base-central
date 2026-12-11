@@ -749,7 +749,8 @@ function rgRender(){
   const porFase={}, rotulo={};
   (BASE?BASE.recs:[]).forEach(r=>{ porFase[r.fase]=(porFase[r.fase]||0)+1; if(!rotulo[r.fase]) rotulo[r.fase]=r.faseRaw; });
   const comRegra=new Set(R.fases.map(f=>NK(f.fase)));
-  const semRegra=Object.keys(porFase).filter(k=>k&&!comRegra.has(k)).sort((a,b)=>porFase[b]-porFase[a]);
+  // só as ASSINADO… importam: as outras fases sem regra (DISTRATO, VENDA DIRETA…) ficam fora da carteira, como deve ser
+  const semRegra=Object.keys(porFase).filter(k=>k.indexOf("ASSINADO")===0&&!comRegra.has(k)).sort((a,b)=>porFase[b]-porFase[a]);
   // sínteses do grupo escolhido para "até aguardando" (como estão na base) + as já marcadas
   const AA=R.ate_aguardando, gS=AA.grupo_sinteses, fGrp=Object.fromEntries(R.fases.map(f=>[NK(f.fase),f.grupo]));
   const sints={}; (BASE?BASE.recs:[]).forEach(r=>{ if(fGrp[r.fase]===gS){ const k=r.sint||""; (sints[k]=sints[k]||{lbl:r.sintRaw||"(sem síntese)",n:0}).n++; } });
@@ -780,8 +781,8 @@ function rgRender(){
       +'<td class="rg-bt">'+(pode?(i?'<button class="btn sec sm" title="Subir" onclick="ER.rgFaseSobe('+i+')">↑</button>':'')+'<button class="btn sec sm" title="Tirar a regra desta fase" onclick="ER.rgFaseTira('+i+')">✕</button>':'')+'</td></tr>').join("")
     +'</tbody></table>'
     +'<div class="rg-linha"><label>Fase que começa com ASSINADO e não está na lista vai para <select'+dis+' onchange="ER.rgSet(\'assinado_sem_regra\',this.value);ER.rgRender()">'+optG(R.assinado_sem_regra)+'</select></label></div>'
-    +'<div class="rg-linha mini">Fase que não começa com ASSINADO e não está na lista fica fora da carteira.</div>'
-    +(semRegra.length?'<div class="rg-sem"><b>Fases que aparecem no relatório e não têm regra</b>'+semRegra.map((k,i)=>'<span class="rg-chip">'+esc(rotulo[k])+' <i>'+fmt(porFase[k])+'</i>'+(pode?' <button class="btn sec sm" onclick="ER.rgFasePoeSem('+i+')">+ regra</button>':'')+'</span>').join("")+'</div>':'')
+    +'<div class="rg-linha mini">Fase que não começa com ASSINADO e não está na lista (DISTRATO, VENDA DIRETA, NEGOCIAÇÃO…) fica fora da carteira.</div>'
+    +(semRegra.length?'<div class="rg-sem"><b>Fases ASSINADO… que aparecem no relatório e não têm regra (hoje caem em "'+esc(T(R.grupos[R.assinado_sem_regra].nome))+'")</b>'+semRegra.map((k,i)=>'<span class="rg-chip">'+esc(rotulo[k])+' <i>'+fmt(porFase[k])+'</i>'+(pode?' <button class="btn sec sm" onclick="ER.rgFasePoeSem('+i+')">+ regra</button>':'')+'</span>').join("")+'</div>':'')
     +(pode?'<div class="rg-linha"><label>Nova fase <input id="rgNovaFase" placeholder="ex.: ASSINADO - COM VENDEDOR" value="'+esc(RG.novaFase)+'" oninput="ER.rgNota(\'novaFase\',this.value)"></label>'
       +'<label>grupo <select onchange="ER.rgNota(\'novaFaseGrp\',this.value)">'+optG(RG.novaFaseGrp)+'</select></label><button class="btn sec" onclick="ER.rgFasePoe(ER.$id(\'rgNovaFase\').value,ER.RG_GRP())">Adicionar</button></div>':'')
     +'</section>';

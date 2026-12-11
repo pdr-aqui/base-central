@@ -233,6 +233,7 @@
 /* o PDF herdava o body da esteira; aqui o body é o do produto: fixa o que o ds.css mudaria */
 #pdoc{font-size:14px;line-height:1.45;letter-spacing:normal}#pdoc .folha .cab{gap:0;flex-wrap:nowrap}
 #pdoc h1,#pdoc h2,#pdoc h3,#pdoc h4{line-height:normal;letter-spacing:normal}
+#pdoc .folha tr.s td:first-child{white-space:normal}   /* síntese longa (COM EXIGÊNCIA – REGISTRO) quebra a linha em vez de estourar a largura */
 /* ---------- regras (11/12/2026) ---------- */
 [data-mod="esteira-registro"] .er-regras{padding:24px 28px 32px}
 [data-mod="esteira-registro"] .rg-cab{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:12px}
