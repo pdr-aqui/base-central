@@ -233,4 +233,36 @@
 /* o PDF herdava o body da esteira; aqui o body é o do produto: fixa o que o ds.css mudaria */
 #pdoc{font-size:14px;line-height:1.45;letter-spacing:normal}#pdoc .folha .cab{gap:0;flex-wrap:nowrap}
 #pdoc h1,#pdoc h2,#pdoc h3,#pdoc h4{line-height:normal;letter-spacing:normal}
+#pdoc .folha tr.s td:first-child{white-space:normal}   /* síntese longa (COM EXIGÊNCIA – REGISTRO) quebra a linha em vez de estourar a largura */
+/* ---------- regras (11/12/2026) ---------- */
+[data-mod="esteira-registro"] .er-regras{padding:24px 28px 32px}
+[data-mod="esteira-registro"] .rg-cab{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:12px}
+[data-mod="esteira-registro"] .rg-cab h2{margin:0 0 4px;font:600 22px/1.2 "Space Grotesk",var(--f-ui)} [data-mod="esteira-registro"] .rg-cab p{margin:0 0 4px;color:var(--ink-3)}
+[data-mod="esteira-registro"] .rg-err{color:var(--mc-red)}
+[data-mod="esteira-registro"] .er-regras .aviso{margin:0 0 12px}
+[data-mod="esteira-registro"] .rg-sec{border-top:1px solid var(--line);padding:16px 0 6px}
+[data-mod="esteira-registro"] .rg-sec h3{margin:0 0 10px;font:600 15px/1.3 "Space Grotesk",var(--f-ui);display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+[data-mod="esteira-registro"] .rg-sec h3 .mini{font:400 12px var(--f-ui);color:var(--ink-3)}
+[data-mod="esteira-registro"] .rg-sujo{font:600 11px var(--f-ui);color:#9a5b00;background:#fff4dc;border-radius:99px;padding:2px 8px}
+[data-mod="esteira-registro"] .rg-tab{width:100%;border-collapse:collapse;font-size:13px}
+[data-mod="esteira-registro"] .rg-tab th{text-align:left;font-weight:600;color:var(--ink-3);font-size:12px;border-bottom:1px solid var(--line);padding:6px 8px}
+[data-mod="esteira-registro"] .rg-tab td{border-bottom:1px solid var(--line);padding:6px 8px;vertical-align:top}
+[data-mod="esteira-registro"] .rg-tab .n{text-align:right;font-variant-numeric:tabular-nums} [data-mod="esteira-registro"] .rg-tab tr.rg-mud td{background:#fff8e6}
+[data-mod="esteira-registro"] .rg-tab select{width:100%} [data-mod="esteira-registro"] .rg-bt{text-align:right;white-space:nowrap} [data-mod="esteira-registro"] .rg-bt .btn{margin-left:4px}
+[data-mod="esteira-registro"] .rg-grupos{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+[data-mod="esteira-registro"] .rg-g{border:1px solid var(--line);border-left:4px solid var(--c);border-radius:var(--r-2,8px);padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+[data-mod="esteira-registro"] .rg-g label,[data-mod="esteira-registro"] .rg-linha label,[data-mod="esteira-registro"] .rg-grava label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--ink-3)}
+[data-mod="esteira-registro"] .rg-linha label,[data-mod="esteira-registro"] .rg-grava label{flex-direction:row;align-items:center;gap:6px;flex-wrap:wrap}
+[data-mod="esteira-registro"] .er-regras input:not([type=checkbox]),[data-mod="esteira-registro"] .er-regras select,[data-mod="esteira-registro"] .er-regras textarea{font:inherit;font-size:13px;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;background:var(--surface)}
+[data-mod="esteira-registro"] .er-regras textarea{resize:vertical} [data-mod="esteira-registro"] .rg-notas{width:100%} [data-mod="esteira-registro"] .er-regras :disabled{background:var(--surface-2);color:var(--ink-2,var(--ink))}
+[data-mod="esteira-registro"] .rg-linha{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0;font-size:13px}
+[data-mod="esteira-registro"] .rg-linha #rgNovaFase{min-width:300px}
+[data-mod="esteira-registro"] .rg-ck{display:inline-flex;align-items:center;gap:5px;font-size:13px;border:1px solid var(--line);border-radius:99px;padding:3px 10px;cursor:pointer}
+[data-mod="esteira-registro"] .rg-ck.on{border-color:var(--mc-red);background:#fdeeee} [data-mod="esteira-registro"] .rg-ck i,[data-mod="esteira-registro"] .rg-chip i{font-style:normal;color:var(--ink-3);font-size:12px}
+[data-mod="esteira-registro"] .rg-sints{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+[data-mod="esteira-registro"] .rg-sem{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0;padding:10px;border-radius:8px;background:#fff8e6;font-size:13px}
+[data-mod="esteira-registro"] .rg-sem>b{flex-basis:100%} [data-mod="esteira-registro"] .rg-chip{display:inline-flex;gap:6px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:99px;padding:2px 4px 2px 10px}
+[data-mod="esteira-registro"] .rg-nota{margin-top:10px;padding:10px 12px;background:var(--surface-2);border-radius:8px;font-size:13px}
+[data-mod="esteira-registro"] .rg-grava{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:14px} [data-mod="esteira-registro"] .rg-grava #rgMotivo{min-width:320px}
+@media (max-width:900px){[data-mod="esteira-registro"] .er-regras{padding:18px}}
 @media print{body.er-prt{background:#fff}body.er-prt > :not(#pdoc){display:none!important}body.er-prt #pdoc{display:block!important;position:static;visibility:visible}}

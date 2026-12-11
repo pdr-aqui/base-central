@@ -2,7 +2,7 @@
 window.MODULOS=window.MODULOS||{};
 MODULOS["esteira-registro"]={libs:['mod/lib/xlsx-0.20.3.js'],css:'mod/esteira-registro.css',
 montar(RAIZ,CTX){
-RAIZ.innerHTML="\n\n<div class=\"cab er-cab\"><div><h1>Esteira de Registro</h1><p>Carteira em registro por fase, síntese, cartório e responsável</p><div class=\"ref\">Referência <b id=\"hdrRef\">—</b> · <span id=\"hdrSrc\">sem base carregada</span></div></div><div class=\"acoes\"><button class=\"btn\" onclick=\"ER.$id('fileIn').click()\">Subir extração (.xlsx / .csv)</button>\n  <input id=\"fileIn\" type=\"file\" accept=\".xlsx,.xls,.xlsm,.csv,.txt\" hidden onchange=\"ER.onFile(this)\">\n  <button class=\"btn sec\" onclick=\"ER.togglePaste(true)\">Colar extração</button>\n  <label class=\"inl\">Mês de referência <input id=\"refMonth\" type=\"month\" onchange=\"ER.onRef()\"></label>\n  <button class=\"btn sec noprint\" id=\"btnExportList\" onclick=\"ER.exportList()\" disabled>Exportar lista (Excel)</button>\n  <button class=\"btn sec noprint\" id=\"btnPdf\" onclick=\"ER.gerarPdf()\" disabled title=\"Abre a impressão: escolha Salvar como PDF. A4 retrato.\">Gerar PDF (A4)</button></div><span id=\"msg\" class=\"msg\"></span><span id=\"bcMsg\" class=\"msg\"></span></div>\n<div class=\"pastebox\" id=\"pasteBox\" hidden>\n  <div class=\"hint\" style=\"margin-bottom:6px\">Cole a extração do <b>RELATÓRIO REGISTRO</b> copiada do Excel, <b>com a linha de títulos</b> (Numero_Contrato_CRM, Empreendimento, Fase, Sintese, DataRetirada…).</div>\n  <textarea id=\"pasteArea\" placeholder=\"Cole aqui (Ctrl+V)…\"></textarea>\n  <div style=\"margin-top:8px;display:flex;gap:8px\">\n    <button class=\"btn\" onclick=\"ER.onPaste()\">Gerar esteira</button>\n    <button class=\"btn sec\" onclick=\"ER.togglePaste(false)\">Cancelar</button>\n  </div>\n</div>\n\n<div class=\"painel er-page\"><div class=\"body\" id=\"out\">\n    <div class=\"empty\">\n      <h2>Carregue a extração para montar a esteira</h2>\n      <div>A tela recalcula tudo a partir do relatório de registro, sem fórmula nem planilha auxiliar.</div>\n      <ol>\n        <li><b>Subir extração</b>: o arquivo .xlsx exportado (aba RELATORIO REGISTRO) ou um .csv.</li>\n        <li>Ou <b>Colar extração</b>: selecione no Excel com a linha de títulos e cole.</li>\n        <li>Confira o <b>mês de referência</b>: os registrados contam pela DataRetirada do mês.</li>\n      </ol>\n    </div>\n  </div>\n</div>\n\n<div id=\"pdoc\" aria-hidden=\"true\"></div>\n\n";
+RAIZ.innerHTML="\n\n<div class=\"cab er-cab\"><div><h1>Esteira de Registro</h1><p>Carteira em registro por fase, síntese, cartório e responsável</p><div class=\"ref\">Referência <b id=\"hdrRef\">—</b> · <span id=\"hdrSrc\">sem base carregada</span></div></div><div class=\"acoes\"><button class=\"btn\" onclick=\"ER.$id('fileIn').click()\">Subir extração (.xlsx / .csv)</button>\n  <input id=\"fileIn\" type=\"file\" accept=\".xlsx,.xls,.xlsm,.csv,.txt\" hidden onchange=\"ER.onFile(this)\">\n  <button class=\"btn sec\" onclick=\"ER.togglePaste(true)\">Colar extração</button>\n  <label class=\"inl\">Mês de referência <input id=\"refMonth\" type=\"month\" onchange=\"ER.onRef()\"></label>\n  <button class=\"btn sec noprint\" id=\"btnExportList\" onclick=\"ER.exportList()\" disabled>Exportar lista (Excel)</button>\n  <button class=\"btn sec noprint\" id=\"btnPdf\" onclick=\"ER.gerarPdf()\" disabled title=\"Abre a impressão: escolha Salvar como PDF. A4 retrato.\">Gerar PDF (A4)</button><button class=\"btn sec\" onclick=\"ER.abreRegras()\" title=\"O que conta em cada parte da esteira\">Regras</button></div><span id=\"msg\" class=\"msg\"></span><span id=\"bcMsg\" class=\"msg\"></span></div>\n<div class=\"pastebox\" id=\"pasteBox\" hidden>\n  <div class=\"hint\" style=\"margin-bottom:6px\">Cole a extração do <b>RELATÓRIO REGISTRO</b> copiada do Excel, <b>com a linha de títulos</b> (Numero_Contrato_CRM, Empreendimento, Fase, Sintese, DataRetirada…).</div>\n  <textarea id=\"pasteArea\" placeholder=\"Cole aqui (Ctrl+V)…\"></textarea>\n  <div style=\"margin-top:8px;display:flex;gap:8px\">\n    <button class=\"btn\" onclick=\"ER.onPaste()\">Gerar esteira</button>\n    <button class=\"btn sec\" onclick=\"ER.togglePaste(false)\">Cancelar</button>\n  </div>\n</div>\n\n<div id=\"regrasBox\" class=\"painel er-regras\" hidden></div>\n<div class=\"painel er-page\"><div class=\"body\" id=\"out\">\n    <div class=\"empty\">\n      <h2>Carregue a extração para montar a esteira</h2>\n      <div>A tela recalcula tudo a partir do relatório de registro, sem fórmula nem planilha auxiliar.</div>\n      <ol>\n        <li><b>Subir extração</b>: o arquivo .xlsx exportado (aba RELATORIO REGISTRO) ou um .csv.</li>\n        <li>Ou <b>Colar extração</b>: selecione no Excel com a linha de títulos e cole.</li>\n        <li>Confira o <b>mês de referência</b>: os registrados contam pela DataRetirada do mês.</li>\n      </ol>\n    </div>\n  </div>\n</div>\n\n<div id=\"pdoc\" aria-hidden=\"true\"></div>\n\n";
 {const p=RAIZ.querySelector('#pdoc');const v=document.querySelector('body>#pdoc');if(v)v.remove();document.body.appendChild(p)}
 const XLSX=window.XLSX_0203;
 const ER=window.ER={};
@@ -14,7 +14,7 @@ const $id=i=>RAIZ.querySelector('#'+CSS.escape(i))||document.getElementById(i);
 const MAPS = {"empCart": [["LIBERDADE - VENDAS / COMERCIAL", 1], ["SÃO JOAQUIM - VENDAS / COMERCIAL", 1], ["SANTANA - VENDAS / COMERCIAL", 3], ["AVENIDA VILA EMA - VENDAS/COMERCIAL", 6], ["CAMBUCI - VENDAS / COMERCIAL", 6], ["ESTAÇÃO ORATÓRIO - VENDAS/COMERCIAL", 6], ["ESTAÇÃO SACOMÃ - VENDAS / COMERCIAL", 6], ["RESIDENCIAL METROCASA -  IPIRANGA", 6], ["SACOMÃ II - VENDAS / COMERCIAL", 6], ["VILA PRUDENTE II - VENDAS / COMERCIAL", 6], ["ESTAÇÃO VILA PRUDENTE - VENDAS / COMERCIAL", 6], ["ORATORIO - VENDAS/COMERCIAL", 6], ["PRIME VILA EMA - VENDAS/COMERCIAL", 6], ["ESTAÇÃO VILA TOLSTOI - VENDAS/COMERCIAL", 6], ["ESTAÇÃO MOOCA - VENDAS / COMERCIAL", 7], ["CASA VERDE - VENDAS / COMERCIAL", 8], ["ESTACAO ITABERABA - VENDAS / COMERCIAL", 8], ["ESTAÇÃO JOÃO PAULO I - VENDAS / COMERCIAL", 8], ["FREGUESIA DO Ó I - VENDAS / COMERCIAL", 8], ["VISTA CUPECE - VENDAS / COMERCIAL", 8], ["CUPECÊ - VENDAS / COMERCIAL", 8], ["AVENIDA ITAQUERA - VENDAS / COMERCIAL", 9], ["PARQUE DO CARMO - VENDAS / COMERCIAL", 9], ["SAPOPEMBA - VENDAS / COMERCIAL", 9], ["VILA CARRÃO - VENDAS/COMERCIAL", 9], ["VIVA ITAQUERA - VENDAS / COMERCIAL", 9], ["CLUBE ITAQUERA - VENDAS/COMERCIAL", 9], ["BARRA FUNDA - VENDAS / COMERCIAL", 10], ["ESTAÇÃO LAPA - VENDAS / COMERCIAL", 10], ["CAPÃO REDONDO - VENDAS / COMERCIAL", 11], ["ESTAÇÃO GIOVANNI GRONCHI - VENDAS / COMERCIAL", 11], ["ESTAÇÃO JOÃO DIAS - VENDAS / COMERCIAL", 11], ["INTERLAGOS - VENDAS / COMERCIAL", 11], ["SANTO AMARO - VENDAS / COMERCIAL", 11], ["PANAMBY - VENDAS / COMERCIAL", 11], ["PARQUE NABUCO - VENDAS/COMERCIAL", 11], ["AMADOR BUENO - VENDAS / COMERCIAL", 12], ["AMADOR BUENO - VENDAS / COMERCIAL", 12], ["CANGAIBA II - VENDAS / COMERCIAL", 12], ["GUILHERMINA ESPERANÇA - VENDAS / COMERCIAL", 12], ["PARQUE ECOLÓGICO - VENDAS/COMERCIAL", 12], ["PENHA DE FRANÇA - VENDAS/COMERCIAL", 12], ["SAO MIGUEL PAULISTA - VENDAS / COMERCIAL", 12], ["VILA RÉ - VENDAS / COMERCIAL", 12], ["ESTAÇÃO PATRIARCA - VENDAS / COMERCIAL", 12], ["JARDIM BOTANICO - VENDAS / COMERCIAL", 14], ["PRAÇA DA ÁRVORE - VENDAS / COMERCIAL", 14], ["SAÚDE - VENDAS / COMERCIAL", 14], ["JAÇANÃ - VENDAS / COMERCIAL", 15], ["JAÇANÃ II - VENDAS / COMERCIAL", 15], ["REAL PARQUE - VENDAS / COMERCIAL", 15], ["TUCURUVI - VENDAS / COMERCIAL", 15], ["ARTUR ALVIM - VENDAS / COMERCIAL", 16], ["ESTAÇÃO PENHA - VENDAS / COMERCIAL", 16], ["ESTAÇÃO PIRITUBA - VENDAS / COMERCIAL", 16], ["JARAGUÁ - VENDAS / COMERCIAL", 16], ["PIRITUBA II - VENDAS / COMERCIAL", 16], ["VILA CLARICE - VENDAS / COMERCIAL", 16], ["VILA DOS REMEDIOS - VENDAS / COMERCIAL", 16], ["VIVA PENHA - VENDAS/COMERCIAL", 16], ["VIVA PIRITUBA - VENDAS/COMERCIAL", 16], ["PENHA II - VENDAS / COMERCIAL", 17], ["VILA GUILHERME - VENDAS / COMERCIAL", 17], ["BUTANTÃ - VENDAS / COMERCIAL", 18], ["CIDADE UNIVERSITÁRIA - VENDAS/COMERCIAL", 18], ["JAGUARE - VENDAS / COMERCIAL", 18], ["ESTAÇÃO PERUS - VENDAS/COMERCIAL", 18], ["ESTACAO VILA DAS BELEZAS - VENDAS/COMERCIAL", 11], ["PIRITUBA - VENDAS / COMERCIAL", 16], ["GIOVANNI GRONCHI - VENDAS / COMERCIAL", 11], ["MOOCA - VENDAS / COMERCIAL", 7], ["ITAQUERA III - VENDAS / COMERCIAL", 9], ["VILA SÔNIA II - VENDAS / COMERCIAL", 18], ["PARQUE INDEPENDÊNCIA - VENDAS / COMERCIAL", 6], ["ITAQUERA II - VENDAS / COMERCIAL", 12], ["ERMELINO MATARAZZO - VENDAS / COMERCIAL", 12], ["ALTO DE PINHEIROS - VENDAS / COMERCIAL", 10], ["CAMPO BELO - VENDAS / COMERCIAL", 15], ["CENTRO - VENDAS / COMERCIAL", 2], ["DOM BOSCO - VENDAS / COMERCIAL", 9], ["IPIRANGA II - VENDAS / COMERCIAL", 6], ["MORUMBI - VENDAS / COMERCIAL", 18], ["PRIME SAPOPEMBA - VENDAS/COMERCIAL", 9], ["PRIME SAÚDE - VENDAS/COMERCIAL", 8], ["RESIDENCIAL METROCASA -  PENHA", 17], ["SACOMÃ - VENDAS / COMERCIAL", 6], ["SÃO MIGUEL - VENDAS / COMERCIAL", 12], ["VILA DAS BELEZAS - VENDAS / COMERCIAL", 11], ["VILA EMA II - VENDAS / COMERCIAL", 6], ["ALTO DA BOA VISTA - VENDAS/COMERCIAL", 11], ["RESIDENCIAL METROCASA -  CAMPO LIMPO", 11], ["VIVA CAMPO LIMPO - VENDAS/COMERCIAL", 11], ["CLUBE CANGAÍBA ", 12], ["PRIME ALTO DO IPIRANGA - VENDAS/COMERCIAL", 6], ["CLUBE CANGAÍBA - VENDAS/COMERCIAL", 12], ["ESTAÇÃO VILA TOLSTÓI - VENDAS/COMERCIAL", 6], ["ORATÓRIO - VENDAS/COMERCIAL", 6], ["SÃO MIGUEL PAULISTA - VENDAS / COMERCIAL", 12], ["RESIDENCIAL METROCASA -  CANGAÍBA", 12], ["CLUBE ANÁLIA FRANCO - VENDAS/COMERCIAL", 7], ["BOSQUE GIOVANNI GRONCHI - VENDAS/COMERCIAL", 11], ["JARDIM BOTÂNICO - VENDAS / COMERCIAL", 14], ["MORUMBI II - VENDAS / COMERCIAL", 18], ["VILA SONIA - VENDAS / COMERCIAL", 18], ["PRIME SANTANA - VENDAS / COMERCIAL", 3], ["VILA DAS BELEZAS II - VENDAS / COMERCIAL", 11], ["ALTO DO IPIRANGA - VENDAS / COMERCIAL", 6], ["ESTAÇÃO SAPOPEMBA - VENDAS/COMERCIAL", 6], ["CLUBE GUILHERMINA - VENDAS/COMERCIAL", 12], ["ARICANDUVA - VENDAS / COMERCIAL", 9], ["VILA DOS REMÉDIOS - VENDAS / COMERCIAL", 16], ["VILA PRUDENTE - VENDAS / COMERCIAL", 6], ["VILA ROMANA - VENDAS / COMERCIAL", 10], ["CLUBE ARICANDUVA - VENDAS/COMERCIAL", 6], ["CLUBE VILA DAS BELEZAS - VENDAS/COMERCIAL", 11]], "cartSup": [[14, "GABRIEL"], [17, "GABRIEL"], [12, "GABRIEL"], [9, "NYCOLLE"], [11, "NYCOLLE"], [3, "NYCOLLE"], [18, "NYCOLLE"], [6, "GABRIEL"], [16, "GABRIEL CISI"], [11, "GABRIEL"], [15, "GABRIEL"], [17, "GABRIEL"], [1, "NYCOLLE"], [12, "NYCOLLE"], [7, "NYCOLLE"], [8, "GABRIEL"], [9, "GABRIEL"], [18, "GABRIEL"], [10, "GABRIEL"], [6, "GABRIEL"], [11, "GABRIEL"], [16, "GABRIEL"], [6, "NYCOLLE"]], "empResp": [["LIBERDADE - VENDAS / COMERCIAL", "nycolle.melo"], ["SÃO JOAQUIM - VENDAS / COMERCIAL", "nycolle.melo"], ["SANTANA - VENDAS / COMERCIAL", "nycolle.melo"], ["BARRA FUNDA - VENDAS / COMERCIAL", "GABRIEL CISI"], ["CANGAIBA II - VENDAS / COMERCIAL", "nycolle.melo"], ["ESTAÇÃO PENHA - VENDAS / COMERCIAL", "GABRIEL CISI"], ["FREGUESIA DO Ó I - VENDAS / COMERCIAL", "GABRIEL CISI"], ["RESIDENCIAL METROCASA -  IPIRANGA", "nycolle.melo"], ["SACOMÃ II - VENDAS / COMERCIAL", "nycolle.melo"], ["VILA PRUDENTE II - VENDAS / COMERCIAL", "nycolle.melo"], ["ESTAÇÃO VILA PRUDENTE - VENDAS / COMERCIAL", "NYCOLLE"], ["ORATORIO - VENDAS/COMERCIAL", "NYCOLLE"], ["ESTAÇÃO PATRIARCA - VENDAS / COMERCIAL", "GABRIEL CISI"], ["CLUBE ITAQUERA - VENDAS/COMERCIAL", "NYCOLLE"], ["VILA GUILHERME - VENDAS / COMERCIAL", "GABRIEL CISI"], ["CIDADE UNIVERSITÁRIA - VENDAS/COMERCIAL", "GABRIEL CISI"], ["ESTAÇÃO JOÃO DIAS - VENDAS / COMERCIAL", "GABRIEL CISI"], ["ESTAÇÃO LAPA - VENDAS / COMERCIAL", "GABRIEL CISI"], ["GUILHERMINA ESPERANÇA - VENDAS / COMERCIAL", "nycolle.melo"], ["VISTA CUPECE - VENDAS / COMERCIAL", "GABRIEL CISI"], ["AVENIDA VILA EMA - VENDAS/COMERCIAL", "GABRIEL CISI"], ["PARQUE DO CARMO - VENDAS / COMERCIAL", "GABRIEL CISI"], ["SAPOPEMBA - VENDAS / COMERCIAL", "nycolle.melo"], ["VILA CARRÃO - VENDAS/COMERCIAL", "GABRIEL CISI"], ["VIVA ITAQUERA - VENDAS / COMERCIAL", "GABRIEL"], ["BUTANTÃ - VENDAS / COMERCIAL", "GABRIEL CISI"], ["ESTAÇÃO ORATÓRIO - VENDAS/COMERCIAL", "GABRIEL CISI"], ["CASA VERDE - VENDAS / COMERCIAL", "GABRIEL CISI"], ["ESTACAO ITABERABA - VENDAS / COMERCIAL", "GABRIEL CISI"], ["ESTAÇÃO JOÃO PAULO I - VENDAS / COMERCIAL", "GABRIEL CISI"], ["ITAQUERA II - VENDAS / COMERCIAL", " "], ["SANTO AMARO - VENDAS / COMERCIAL", "nycolle.melo"], ["PANAMBY - VENDAS / COMERCIAL", "GABRIEL CISI"], ["VIVA PIRITUBA - VENDAS/COMERCIAL", "GABRIEL CISI"], ["AMADOR BUENO - VENDAS / COMERCIAL", "nycolle.melo"], ["ARTUR ALVIM - VENDAS / COMERCIAL", "GABRIEL CISI"], ["CAPÃO REDONDO - VENDAS / COMERCIAL", "GABRIEL CISI"], ["INTERLAGOS - VENDAS / COMERCIAL", "GABRIEL CISI"], ["PARQUE ECOLÓGICO - VENDAS/COMERCIAL", "nycolle.melo"], ["PENHA DE FRANÇA - VENDAS/COMERCIAL", "GABRIEL CISI"], ["SAO MIGUEL PAULISTA - VENDAS / COMERCIAL", "nycolle.melo"], ["VILA RÉ - VENDAS / COMERCIAL", "nycolle.melo"], ["PARQUE NABUCO - VENDAS/COMERCIAL", "GABRIEL CISI"], ["JARDIM BOTANICO - VENDAS / COMERCIAL", "GABRIEL CISI"], ["PRAÇA DA ÁRVORE - VENDAS / COMERCIAL", "GABRIEL CISI"], ["SAÚDE - VENDAS / COMERCIAL", "GABRIEL CISI"], ["JAÇANÃ - VENDAS / COMERCIAL", "GABRIEL CISI"], ["JAÇANÃ II - VENDAS / COMERCIAL", "GABRIEL CISI"], ["REAL PARQUE - VENDAS / COMERCIAL", "GABRIEL CISI"], ["TUCURUVI - VENDAS / COMERCIAL", "GABRIEL CISI"], ["AVENIDA ITAQUERA - VENDAS / COMERCIAL", "GABRIEL CISI"], ["ESTAÇÃO PIRITUBA - VENDAS / COMERCIAL", "GABRIEL CISI"], ["ESTAÇÃO SACOMÃ - VENDAS / COMERCIAL", "nycolle.melo"], ["JARAGUÁ - VENDAS / COMERCIAL", "GABRIEL CISI"], ["PIRITUBA II - VENDAS / COMERCIAL", "nycolle.melo"], ["VILA CLARICE - VENDAS / COMERCIAL", "GABRIEL CISI"], ["VILA DOS REMEDIOS - VENDAS / COMERCIAL", "GABRIEL CISI"], ["VIVA PENHA - VENDAS/COMERCIAL", "NYCOLLE"], ["PENHA II - VENDAS / COMERCIAL", "GABRIEL CISI"], ["ESTAÇÃO VILA TOLSTOI - VENDAS/COMERCIAL", "GABRIEL CISI"], ["CAMBUCI - VENDAS / COMERCIAL", "nycolle.melo"], ["ESTAÇÃO GIOVANNI GRONCHI - VENDAS / COMERCIAL", "GABRIEL CISI"], ["JAGUARE - VENDAS / COMERCIAL", "GABRIEL CISI"], ["PRIME VILA EMA - VENDAS/COMERCIAL", "GABRIEL CISI"], ["ESTACAO VILA DAS BELEZAS - VENDAS/COMERCIAL", "nycolle.melo"]]};
 const VERSAO = "1.0.0";
 
-// grupos da esteira, na ordem da NOVA TABELA do Excel
+// grupos da esteira, na ordem da NOVA TABELA do Excel (id, cor e bloco fixos; nome e explicação vêm das REGRAS)
 const GRUPOS = [
   {id:"REG",  nome:"Registrado",                cor:"var(--er-g-reg)",  chip:"reg",  bloco:1},
   {id:"CART", nome:"No cartório",               cor:"var(--er-g-cart)", chip:"cart", bloco:1},
@@ -24,22 +24,75 @@ const GRUPOS = [
   {id:"FORA", nome:"Distratos", cor:"var(--er-g-fora)", chip:"fora", bloco:9},
 ];
 const G = Object.fromEntries(GRUPOS.map(g=>[g.id,g]));
-// fase (chave normalizada) -> grupo e rótulo
-const FASES = [
-  ["FINALIZADO","FINALIZADO","REG"],
-  ["REGISTRADO","REGISTRADO","REG"],
-  ["ASSINADO-NO CARTORIO","ASSINADO – NO CARTORIO","CART"],
-  ["ASSINADO-ENTREGUE AO REGISTRO","ASSINADO - ENTREGUE AO REGISTRO","PRE"],
-  ["ASSINADO-PEND. ASSESSORIA","ASSINADO - PEND. ASSESSORIA","PRE"],
-  ["ASSINADO-P/CONFERIR","ASSINADO - P/CONFERIR","REP"],
-  ["ASSINADO-C/AGENCIA PRESENCIAL","ASSINADO - C/AGENCIA PRESENCIAL","REP"],
-  ["ASSINADO","ASSINADO","FORA"],
-];
-const FASE_ORD = Object.fromEntries(FASES.map((f,i)=>[f[0],i]));
-const FASE_GRP = Object.fromEntries(FASES.map(f=>[f[0],f[2]]));
-const FASE_LBL = Object.fromEntries(FASES.map(f=>[f[0],f[1]]));
-// sínteses do cartório que contam em "até aguardando registro" (H18 da NOVA TABELA)
-const SINT_ATE_AGUARD = ["AGUARDANDO REGISTRO","EM PAGTO DE CUSTAS","SOLICITAR PAGAMENTO"];
+// REGRAS: o que conta em cada parte da esteira. Na Base Central o admin da esteira edita (tela Regras) e todo mundo
+// passa a contar igual; aqui fica o padrão (11/12/2026: ASSINADO - COM VENDEDOR foi para o repasse; "até aguardando
+// registro" ficou só com AGUARDANDO REGISTRO, sem EM PAGTO DE CUSTAS e SOLICITAR PAGAMENTO).
+const REGRAS_PADRAO = {
+  grupos:{
+    REG:{nome:"Registrado", regra:"Contrato com registro concluído no mês de referência."},
+    CART:{nome:"No cartório", regra:"Contrato já protocolado no cartório, aguardando o registro."},
+    PRE:{nome:"A entregar ao cartório", regra:"Contrato assinado que ainda vai ser entregue ao cartório."},
+    REP:{nome:"Com repasse · p/ recebermos", regra:"Contrato que ainda está com o repasse e precisa chegar até nós."},
+    OUT:{nome:"Outras fases ASSINADO", regra:"Fases ASSINADO… que ainda não têm grupo definido. Se aparecer alguma, defina o grupo dela nas regras."},
+    FORA:{nome:"Distratos", regra:"Fase ASSINADO pura (distrato ou ação judicial). Fica na carteira, fora da esteira."}
+  },
+  fases:[
+    {fase:"FINALIZADO", grupo:"REG"},
+    {fase:"REGISTRADO", grupo:"REG"},
+    {fase:"ASSINADO – NO CARTORIO", grupo:"CART"},
+    {fase:"ASSINADO - ENTREGUE AO REGISTRO", grupo:"PRE"},
+    {fase:"ASSINADO - PEND. ASSESSORIA", grupo:"PRE"},
+    {fase:"ASSINADO - P/CONFERIR", grupo:"REP"},
+    {fase:"ASSINADO - C/AGENCIA PRESENCIAL", grupo:"REP"},
+    {fase:"ASSINADO - COM VENDEDOR", grupo:"REP"},
+    {fase:"ASSINADO", grupo:"FORA"}
+  ],
+  assinado_sem_regra:"OUT",                                   // fase que começa com ASSINADO e não está na lista
+  carteira:{REGISTRADO:"mes_ou_vazia", FINALIZADO:"mes"},     // quando registrado/finalizado entra (pela DataRetirada)
+  ate_aguardando:{grupos:["REG"], sinteses:["AGUARDANDO REGISTRO"], grupo_sinteses:"CART"},
+  notas:""
+};
+const CART_OPC = {mes_ou_vazia:"DataRetirada no mês de referência ou vazia", mes:"DataRetirada no mês de referência", sempre:"sempre", nunca:"nunca (fica fora da carteira)"};
+let REGRAS, FASES, FASE_ORD, FASE_GRP, FASE_LBL, SINT_ATE_AGUARD;
+function aplicaRegras(R){
+  const P=REGRAS_PADRAO, r=R||{};
+  REGRAS={
+    grupos:Object.fromEntries(GRUPOS.map(g=>[g.id,Object.assign({},P.grupos[g.id],(r.grupos||{})[g.id]||{})])),
+    fases:(Array.isArray(r.fases)&&r.fases.length?r.fases:P.fases).filter(f=>f&&T(f.fase)&&G[f.grupo]).map(f=>({fase:T(f.fase),grupo:f.grupo})),
+    assinado_sem_regra:G[r.assinado_sem_regra]?r.assinado_sem_regra:P.assinado_sem_regra,
+    carteira:Object.assign({},P.carteira,r.carteira||{}),
+    ate_aguardando:Object.assign({},P.ate_aguardando,r.ate_aguardando||{}),
+    notas:T(r.notas)
+  };
+  for(const g of GRUPOS){ const n=T(REGRAS.grupos[g.id].nome); g.nome=n||P.grupos[g.id].nome; }
+  FASES=REGRAS.fases.map(f=>[NK(f.fase),f.fase,f.grupo]);
+  FASE_ORD=Object.fromEntries(FASES.map((f,i)=>[f[0],i]));
+  FASE_GRP=Object.fromEntries(FASES.map(f=>[f[0],f[2]]));
+  FASE_LBL=Object.fromEntries(FASES.map(f=>[f[0],f[1]]));
+  SINT_ATE_AGUARD=(REGRAS.ate_aguardando.sinteses||[]).map(NK);
+  return REGRAS;
+}
+// texto de cada regra, montado das REGRAS (dicas dos números, nota do PDF e tela Regras)
+const listaE = a => a.length<2 ? (a[0]||"") : a.slice(0,-1).join(", ")+" e "+a[a.length-1];
+function fasesDoGrupo(id){ return FASES.filter(f=>f[2]===id).map(f=>f[1]); }
+function regraGrupo(id){
+  const fs=fasesDoGrupo(id), sem=REGRAS.assinado_sem_regra===id;
+  return (fs.length?"Fase"+(fs.length>1?"s ":" ")+listaE(fs):"Nenhuma fase")+(sem?(fs.length?"; e":"; só")+" as fases ASSINADO… que não estão na lista":"")+".";
+}
+function regraCarteira(){
+  const c=REGRAS.carteira, t=k=>({mes_ou_vazia:"com DataRetirada no mês (ou sem data)",mes:"com DataRetirada no mês",sempre:"sempre",nunca:null}[c[k]]);
+  const p=["fases ASSINADO…"]; ["REGISTRADO","FINALIZADO"].forEach(k=>{ const x=t(k); if(x) p.push(k+" "+x); });
+  return "Entram: "+listaE(p)+".";
+}
+function regraAteAguard(){
+  const a=REGRAS.ate_aguardando, gs=(a.grupos||[]).filter(id=>G[id]).map(id=>G[id].nome);
+  const ss=(a.sinteses||[]).filter(T);
+  return listaE(gs.concat(ss.length&&G[a.grupo_sinteses]?[G[a.grupo_sinteses].nome.toLowerCase()+" com síntese "+listaE(ss)]:[]))+".";
+}
+function regrasResumo(){       // [indicador, regra] na ordem da tela
+  return [["Carteira",regraCarteira()],[G.REG.nome+" no mês",regraGrupo("REG")+" Registrado conta pela DataRetirada do mês."],["Até aguardando registro",regraAteAguard()]]
+    .concat(GRUPOS.filter(g=>g.id!=="REG").map(g=>[g.nome,regraGrupo(g.id)]));
+}
 
 // ======================= HELPERS =======================
 const T = v => v==null ? "" : String(v).trim();
@@ -140,6 +193,7 @@ function ingest(rows, fonte){
 }
 
 // ======================= MOTOR =======================
+aplicaRegras(null);
 let BASE=null, DATA=null;
 // regra da carteira (validada 1:1 com a DIVISÃO 01.2026: 560 contratos):
 //  - fase começando com ASSINADO entra sempre;
@@ -147,7 +201,7 @@ let BASE=null, DATA=null;
 //  - FINALIZADO entra se DataRetirada no mês de referência.
 function grupoDe(fase){
   if(fase in FASE_GRP) return FASE_GRP[fase];
-  if(fase.indexOf("ASSINADO")===0) return "OUT";
+  if(fase.indexOf("ASSINADO")===0) return REGRAS.assinado_sem_regra;
   return null;
 }
 function compute(refYM){
@@ -155,11 +209,11 @@ function compute(refYM){
   const semCart={}, faseOut={};
   for(const b of BASE.recs){
     const grp=grupoDe(b.fase); if(!grp) continue;
-    if(b.fase==="REGISTRADO" && !(b.dtRet==null || ymOf(b.dtRet)===refYM)) continue;
-    if(b.fase==="FINALIZADO" && ymOf(b.dtRet)!==refYM) continue;
+    const rc=REGRAS.carteira[b.fase];        // REGISTRADO / FINALIZADO: entram pela DataRetirada (regra editável)
+    if(rc==="nunca" || rc==="mes" && ymOf(b.dtRet)!==refYM || rc==="mes_ou_vazia" && !(b.dtRet==null || ymOf(b.dtRet)===refYM)) continue;
     const cart=cartorioDe(b.emp);
     if(!cart) semCart[b.emp]=(semCart[b.emp]||0)+1;
-    if(grp==="OUT") faseOut[b.faseRaw]=(faseOut[b.faseRaw]||0)+1;
+    if(!(b.fase in FASE_GRP)) faseOut[b.faseRaw]=(faseOut[b.faseRaw]||0)+1;
     const noCart = grp==="CART";
     recs.push(Object.assign({}, b, {
       grp, cart, sup: cart ? (CART_SUP[cart]||"") : "", resp: EMP_RESP[NK(b.emp)]||"",
@@ -174,7 +228,8 @@ function compute(refYM){
   const esteira=carteira-fora;
   const registrados=cnt(r=>r.grp==="REG");
   const noCart=cnt(r=>r.grp==="CART");
-  const ateAguard=registrados+cnt(r=>r.grp==="CART" && SINT_ATE_AGUARD.includes(r.sint));
+  const AA=REGRAS.ate_aguardando, aaG=AA.grupos||[];
+  const ateAguard=cnt(r=>aaG.includes(r.grp) || r.grp===AA.grupo_sinteses && SINT_ATE_AGUARD.includes(r.sint));
   const pre=cnt(r=>r.grp==="PRE"), rep=cnt(r=>r.grp==="REP"), out=cnt(r=>r.grp==="OUT");
   DATA={refYM, recs, carteira, fora, esteira, registrados, noCart, ateAguard, pre, rep, out, semCart, faseOut, hoje};
   return DATA;
@@ -197,14 +252,14 @@ function render(){
   let h='';
   // ---- visão geral
   h+='<div class="er-sec"><h3>Visão geral da esteira <span class="r">referência '+refTxt+' · atualizado '+BASE.carregada.toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"})+'</span></h3><div class="kpis">';
-  h+=kpi("Carteira",D.carteira,null,"#1f2328","Todos os contratos da divisão: fases ASSINADO… + REGISTRADO/FINALIZADO com DataRetirada no mês (REGISTRADO sem data também entra).",'<div class="p">esteira '+fmt(D.esteira)+' + distratos '+fmt(D.fora)+'</div>');
-  h+=kpi("Registrados no mês",D.registrados,D.carteira,"var(--er-g-reg)","REGISTRADO + FINALIZADO com DataRetirada em "+refTxt+".",gapHtml(D.registrados,"para a meta"));
-  h+=kpi("Até aguardando registro",D.ateAguard,D.carteira,"#0f766e","Registrados + no cartório com síntese AGUARDANDO REGISTRO, EM PAGTO DE CUSTAS ou SOLICITAR PAGAMENTO.",gapHtml(D.ateAguard,"para a meta"));
+  h+=kpi("Carteira",D.carteira,null,"#1f2328",regraCarteira(),'<div class="p">esteira '+fmt(D.esteira)+' + distratos '+fmt(D.fora)+'</div>');
+  h+=kpi("Registrados no mês",D.registrados,D.carteira,"var(--er-g-reg)",regraGrupo("REG"),gapHtml(D.registrados,"para a meta"));
+  h+=kpi("Até aguardando registro",D.ateAguard,D.carteira,"#0f766e",regraAteAguard(),gapHtml(D.ateAguard,"para a meta"));
   h+='<div class="kpi meta" style="--c:var(--er-brand)"'+tip("Meta de registros do mês. Fica salva neste navegador.")+'><div class="l">Meta do mês</div><div class="v"><input id="metaIn" type="number" min="0" step="1" value="'+esc(meta)+'" placeholder="—" onchange="ER.setMeta(this.value)"></div><div class="p">registros em '+esc(MESES[+m-1])+'</div></div>';
-  h+=kpi("No cartório",D.noCart,D.carteira,"var(--er-g-cart)","Fase ASSINADO – NO CARTORIO.");
-  h+=kpi("A entregar ao cartório",D.pre,D.carteira,"var(--er-g-pre)","ASSINADO - ENTREGUE AO REGISTRO e ASSINADO - PEND. ASSESSORIA.");
-  h+=kpi("Com repasse · p/ recebermos",D.rep,D.carteira,"var(--er-g-rep)","ASSINADO - P/CONFERIR e ASSINADO - C/AGENCIA PRESENCIAL.");
-  h+=kpi("Distratos",D.fora,D.carteira,"var(--er-g-fora)","Fase ASSINADO pura (ação judicial / distrato). Fica na carteira, fora da esteira.");
+  h+=kpi(G.CART.nome,D.noCart,D.carteira,"var(--er-g-cart)",regraGrupo("CART"));
+  h+=kpi(G.PRE.nome,D.pre,D.carteira,"var(--er-g-pre)",regraGrupo("PRE"));
+  h+=kpi(G.REP.nome,D.rep,D.carteira,"var(--er-g-rep)",regraGrupo("REP"));
+  h+=kpi(G.FORA.nome,D.fora,D.carteira,"var(--er-g-fora)",regraGrupo("FORA")+" Fica na carteira, fora da esteira.");
   h+='</div>';
   // faixa
   const partes=GRUPOS.map(g=>({g, n:D.recs.filter(r=>r.grp===g.id).length})).filter(p=>p.n);
@@ -299,7 +354,7 @@ function render(){
   h+='<div class="er-sec"><h3>Qualidade da base <span class="r">v'+VERSAO+'</span></h3><div class="qual">'
     +'<div>Linhas lidas: <b>'+fmt(BASE.lidas)+'</b> · contratos únicos: <b>'+fmt(BASE.recs.length)+'</b>'+(BASE.dup?' · <span class="warn">'+fmt(BASE.dup)+' contratos repetidos (vale a 1ª linha)</span>':'')+' · na carteira: <b>'+fmt(D.carteira)+'</b></div>'
     +'<div style="margin-top:6px">REGISTRADO sem DataRetirada (entram na carteira): <b>'+fmt(D.recs.filter(r=>r.fase==="REGISTRADO"&&r.dtRet==null).length)+'</b></div>'
-    +(fo.length?'<div class="warn" style="margin-top:6px">Fases ASSINADO sem grupo definido (aparecem em "Outras fases ASSINADO"): '+fo.map(f=>esc(f)+' ('+D.faseOut[f]+')').join(", ")+'</div>':'')
+    +(fo.length?'<div class="warn" style="margin-top:6px">Fases sem regra (as ASSINADO… caem em "'+esc(G[REGRAS.assinado_sem_regra].nome)+'"): '+fo.map(f=>esc(f)+' ('+D.faseOut[f]+')').join(", ")+'</div>':'')
     +(sc.length?'<div style="margin-top:8px"><span class="warn">Empreendimentos sem cartório no mapa:</span> informe o nº do cartório (fica salvo neste navegador).<div class="ov">'
       +sc.sort().map(e=>'<span>'+esc(e)+' <span class="hint">('+D.semCart[e]+')</span></span><input type="number" min="1" value="'+esc(OVERRIDE[NK(e)]||"")+'" data-emp="'+esc(e)+'" onchange="ER.setOverride(this)">').join("")+'</div></div>'
       :'<div style="margin-top:6px">Todos os empreendimentos da carteira têm cartório no mapa.</div>')
@@ -379,7 +434,7 @@ function exportList(){
   const ws=XLSX.utils.json_to_sheet(rs); ws["!cols"]=Object.keys(rs[0]||{a:1}).map(k=>({wch:Math.min(40,Math.max(10,k.length+2))}));
   const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,"Contratos");
   const resumo=[["Esteira de Registro",""],["Referência",DATA.refYM],["Carteira",DATA.carteira],["Esteira",DATA.esteira],["Registrados no mês",DATA.registrados],
-    ["Até aguardando registro",DATA.ateAguard],["No cartório",DATA.noCart],["A entregar ao cartório",DATA.pre],["Com repasse · p/ recebermos",DATA.rep],["Distratos",DATA.fora],
+    ["Até aguardando registro",DATA.ateAguard],[G.CART.nome,DATA.noCart],[G.PRE.nome,DATA.pre],[G.REP.nome,DATA.rep],[G.FORA.nome,DATA.fora],
     ["Linhas exportadas (filtro atual)",rs.length],["Gerado em",new Date().toLocaleString("pt-BR")]];
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(resumo),"Resumo");
   const n=new Date(), p2=v=>String(v).padStart(2,"0");
@@ -411,10 +466,10 @@ function pdfPaginas(){
     +kp("Registrados no mês",fmt(D.registrados),gapS(D.registrados),PCOR.REG,meta===""?"":(D.registrados>=meta?"pos":"neg"))
     +kp("Até aguardando registro",fmt(D.ateAguard),gapS(D.ateAguard),"#17803F",meta===""?"":(D.ateAguard>=meta?"pos":"neg"))
     +kp("Meta do mês",meta===""?"—":fmt(meta),meta===""?"não informada":"registros em "+MESES[+m-1],"#EC1C24")
-    +kp("No cartório",fmt(D.noCart),pct(D.noCart,D.carteira)+" da carteira",PCOR.CART)
-    +kp("A entregar ao cartório",fmt(D.pre),pct(D.pre,D.carteira)+" da carteira",PCOR.PRE)
-    +kp("Com repasse · p/ receber",fmt(D.rep),pct(D.rep,D.carteira)+" da carteira",PCOR.REP)
-    +kp("Distratos",fmt(D.fora),pct(D.fora,D.carteira)+" da carteira",PCOR.FORA)+'</div>';
+    +kp(esc(G.CART.nome),fmt(D.noCart),pct(D.noCart,D.carteira)+" da carteira",PCOR.CART)
+    +kp(esc(G.PRE.nome),fmt(D.pre),pct(D.pre,D.carteira)+" da carteira",PCOR.PRE)
+    +kp(esc(G.REP.nome),fmt(D.rep),pct(D.rep,D.carteira)+" da carteira",PCOR.REP)
+    +kp(esc(G.FORA.nome),fmt(D.fora),pct(D.fora,D.carteira)+" da carteira",PCOR.FORA)+'</div>';
   c+='<div><div class="comp">'+grupos.map(g=>'<i style="width:'+(nG(g.id)/D.carteira*100)+'%;background:'+PCOR[g.id]+'"></i>').join("")+'</div>'
     +'<div class="leg">'+grupos.map(g=>'<span><i style="background:'+PCOR[g.id]+'"></i>'+esc(g.nome)+' · <b class="er-num">'+fmt(nG(g.id))+'</b> ('+pct(nG(g.id),D.carteira)+')</span>').join("")+'</div></div>';
   // resumo por grupo + tempo no cartório
@@ -432,9 +487,7 @@ function pdfPaginas(){
     +'<tr class="tot"><td>No cartório</td><td class="n">'+fmt(nc.length)+'</td><td class="n">100,0%</td><td></td></tr></tbody></table>'
     +'<div class="nota">Acima de 30 dias: aberto por síntese (% dentro da faixa). Previsão vencida (DataPrevisao antes de hoje): <b>'+fmt(venc)+'</b>.</div>';
   c+='<div class="er-cols2"><div>'+t1+'</div><div>'+t2+'</div></div>';
-  c+='<div class="nota"><b>Carteira</b>: fases ASSINADO… + REGISTRADO/FINALIZADO com DataRetirada em '+mes+' (REGISTRADO sem data também entra). '
-    +'<b>Registrados</b>: REGISTRADO + FINALIZADO. <b>Até aguardando registro</b>: registrados + no cartório com síntese aguardando registro, em pagto de custas ou solicitar pagamento. '
-    +'<b>A entregar</b>: entregue ao registro e pend. assessoria. <b>Repasse</b>: p/ conferir e c/ agência presencial.</div>';
+  c+='<div class="nota">'+regrasResumo().filter(([k])=>k!==G.OUT.nome||D.out).map(([k,v])=>'<b>'+esc(k)+'</b>: '+esc(v)).join(' ')+'</div>';
   pags.push({sec:"Esteira de Registro · "+mes,tit:"Visão geral",corpo:c});
 
   // ---------- 2 · status do registro
@@ -578,10 +631,207 @@ async function bcGrava(a,forcar){
   }catch(e){ bcAviso("Lido só neste navegador: não gravou na Base Central ("+e.message+").","err"); }
 }
 
-Object.assign(ER,{$id,bcAbre,bcGrava,buildPdf,clearFilters,compute,exportList,gerarPdf,ingest,onFile,onPaste,onRef,renderList,setMeta,setOverride,togglePaste});
+// ======================= REGRAS (Base Central, 11/12/2026) =======================
+// O que conta em cada parte da esteira fica gravado na Base Central (base.regras, área esteira-registro).
+// Todo mundo que abre a esteira lê; só o admin da esteira (ou admin geral) grava. Sem nada gravado vale REGRAS_PADRAO.
+// Este trecho é juntado ao módulo por build_esteira_registro.py (funções e variáveis do template estão no mesmo escopo).
+const RG_AREA="esteira-registro";
+let RG={srv:null, base:null, rasc:null, aberta:false, erro:"", novaFase:"", novaFaseGrp:"REP", novaSint:""};
+const rgCopia=o=>JSON.parse(JSON.stringify(o));
+const rgQuando=s=>s?s.slice(8,10)+"/"+s.slice(5,7)+"/"+s.slice(2,4)+" às "+s.slice(11,16):"";
+const rgPor=s=>String(s||"").split("@")[0];
+const rgPode=()=>!!(RG.srv&&RG.srv.pode_editar);
+const rgSujo=()=>!!RG.rasc&&JSON.stringify(RG.rasc)!==JSON.stringify(RG.base);
+
+async function rgCarrega(){
+  try{
+    const r=await CTX.rpc("bc_regras_ler",{p_area:RG_AREA});
+    RG.srv=r; RG.erro="";
+    aplicaRegras(r.regras||null);
+  }catch(e){ RG.erro=e.message; aplicaRegras(null); }
+  RG.base=rgCopia(REGRAS); RG.rasc=rgCopia(REGRAS);
+  if(BASE) run();
+  if(RG.aberta) rgRender();
+}
+function abreRegras(){
+  RG.aberta=true; if(!RG.rasc){ RG.base=rgCopia(REGRAS); RG.rasc=rgCopia(REGRAS); }
+  $id("regrasBox").hidden=false; RAIZ.querySelector(".er-page").hidden=true; togglePaste(false);
+  rgRender(); RAIZ.querySelector("#regrasBox").scrollIntoView({block:"start"});
+}
+function fechaRegras(){
+  if(rgSujo()&&!confirm("Há alterações nas regras que não foram gravadas. Sair e descartar?")) return;
+  if(RG.base) RG.rasc=rgCopia(RG.base);
+  RG.aberta=false; $id("regrasBox").hidden=true; RAIZ.querySelector(".er-page").hidden=false;
+}
+
+// conta a carteira com as regras R (sem mexer na tela): devolve os números de cada parte
+function rgConta(R){
+  if(!BASE) return null;
+  const guarda=rgCopia(REGRAS), ym=refYM();
+  aplicaRegras(R); const D=compute(ym);
+  const n={carteira:D.carteira, registrados:D.registrados, ateAguard:D.ateAguard};
+  GRUPOS.forEach(g=>{ n[g.id]=D.recs.filter(r=>r.grp===g.id).length; });
+  const semRegra=Object.assign({},D.faseOut);
+  aplicaRegras(guarda); compute(ym);
+  return {n, semRegra};
+}
+// texto das regras do rascunho (usa as funções do template com as regras aplicadas por um instante)
+function rgTextos(R){ const guarda=rgCopia(REGRAS); aplicaRegras(R); const t=regrasResumo(), g={}; GRUPOS.forEach(x=>{ g[x.id]={nome:x.nome,regra:regraGrupo(x.id)}; }); aplicaRegras(guarda); return {t,g}; }
+
+function rgSet(caminho,v){
+  if(!rgPode()) return;
+  const p=caminho.split("."); let o=RG.rasc; for(let i=0;i<p.length-1;i++) o=o[p[i]]=o[p[i]]||{};
+  o[p[p.length-1]]=v; rgRenderVivo();
+}
+function rgFaseGrupo(i,g){ if(!rgPode()) return; RG.rasc.fases[i].grupo=g; rgRender(); }
+function rgFaseTira(i){ if(!rgPode()) return; RG.rasc.fases.splice(i,1); rgRender(); }
+function rgFaseSobe(i){ if(!rgPode()||i<1) return; const f=RG.rasc.fases; [f[i-1],f[i]]=[f[i],f[i-1]]; rgRender(); }
+function rgFasePoe(nome,grupo){
+  if(!rgPode()) return; nome=T(nome).toUpperCase(); if(!nome) return;
+  if(RG.rasc.fases.some(f=>NK(f.fase)===NK(nome))){ CTX.toast("Essa fase já tem regra.",true); return; }
+  RG.rasc.fases.push({fase:nome,grupo:G[grupo]?grupo:"OUT"}); RG.novaFase=""; rgRender();
+}
+function rgAAGrupo(id,on){ if(!rgPode()) return; const a=RG.rasc.ate_aguardando; a.grupos=(a.grupos||[]).filter(x=>x!==id).concat(on?[id]:[]); rgRender(); }
+function rgAASint(s,on){ if(!rgPode()) return; const a=RG.rasc.ate_aguardando; a.sinteses=(a.sinteses||[]).filter(x=>NK(x)!==NK(s)).concat(on?[T(s).toUpperCase()]:[]); rgRender(); }
+function rgAASintPoe(s){ if(!T(s)) return; RG.novaSint=""; rgAASint(s,true); }
+function rgPadrao(){ if(!rgPode()) return; if(!confirm("Trocar o rascunho pelas regras padrão do código? Nada é gravado até você clicar em Gravar regras.")) return; RG.rasc=rgCopia(aplicaRegras(null)); aplicaRegras(RG.base); rgRender(); }
+function rgDescarta(){ RG.rasc=rgCopia(RG.base); rgRender(); }
+async function rgVersao(v){
+  try{ const r=await CTX.rpc("bc_regras_versao",{p_area:RG_AREA,p_versao:v}); if(!r) return;
+    const guarda=rgCopia(REGRAS); RG.rasc=rgCopia(aplicaRegras(r)); aplicaRegras(guarda);
+    rgRender(); CTX.toast("Versão "+v+" aberta no rascunho. Para voltar a ela, clique em <b>Gravar regras</b>.");
+  }catch(e){ CTX.toast("Não deu para abrir a versão: "+esc(e.message),true); }
+}
+async function rgGrava(){
+  if(!rgPode()||!rgSujo()) return;
+  const motivo=T(($id("rgMotivo")||{}).value);
+  if(!motivo){ CTX.toast("Escreva em uma linha o motivo da mudança (fica no histórico).",true); $id("rgMotivo").focus(); return; }
+  const b=$id("rgGravar"); b.disabled=true; b.textContent='Gravando…';
+  try{
+    const r=await CTX.rpc("bc_regras_salvar",{p_area:RG_AREA,p_regras:RG.rasc,p_versao:(RG.srv&&RG.srv.versao)||0,p_motivo:motivo});
+    await rgCarrega(); CTX.toast("<b>Regras gravadas</b> · versão "+r.versao+". A esteira já conta com elas para todo mundo.");
+  }catch(e){
+    b.disabled=false; b.textContent='Gravar regras';
+    CTX.toast(/conflito/.test(e.message)?"Outra pessoa gravou as regras enquanto você editava. Recarregue a página e refaça a mudança.":"Não gravou: "+esc(e.message),true);
+  }
+}
+
+// partes que mudam enquanto a pessoa digita (sem redesenhar os campos)
+function rgRenderVivo(){
+  const a=$id("rgResumo"); if(a) a.innerHTML=rgResumoHtml();
+  const d=$id("rgDif"); if(d) d.innerHTML=rgDifHtml();
+  const g=$id("rgGravar"); if(g) g.disabled=!rgSujo();
+  const s=$id("rgSujo"); if(s) s.hidden=!rgSujo();
+}
+function rgResumoHtml(){
+  const {t}=rgTextos(RG.rasc), R=RG.rasc;
+  const oque=k=>{ const g=GRUPOS.find(x=>x.nome===k||x.nome+" no mês"===k); return g?T(R.grupos[g.id].regra):""; };
+  return '<table class="rg-tab"><thead><tr><th style="width:24%">Número</th><th>Como é contado</th><th style="width:34%">O que significa</th></tr></thead><tbody>'
+    +t.map(([k,v])=>'<tr><td><b>'+esc(k)+'</b></td><td>'+esc(v)+'</td><td class="mini">'+esc(oque(k)||(k==="Carteira"?"Todos os contratos da divisão no mês: a esteira mais os distratos.":k==="Até aguardando registro"?"O que já está registrado ou só esperando o cartório registrar.":""))+'</td></tr>').join("")
+    +'</tbody></table>'+(T(R.notas)?'<div class="rg-nota"><b>Anotações</b><div>'+esc(R.notas).replace(/\n/g,"<br>")+'</div></div>':'');
+}
+function rgDifHtml(){
+  if(!BASE) return '<div class="mini">Abra um relatório de registro para ver quantos contratos cada regra pega.</div>';
+  const a=rgConta(RG.base), b=rgConta(RG.rasc); if(!a||!b) return "";
+  const nomes=rgTextos(RG.rasc).g;
+  const L=[["Carteira","carteira"],[nomes.REG.nome+" no mês","registrados"],["Até aguardando registro","ateAguard"]].concat(GRUPOS.filter(g=>g.id!=="REG").map(g=>[nomes[g.id].nome,g.id]));
+  const mudou=L.some(([,k])=>a.n[k]!==b.n[k]);
+  return '<table class="rg-tab"><thead><tr><th>Número</th><th class="n">Regras gravadas</th><th class="n">Com o rascunho</th><th class="n">Diferença</th></tr></thead><tbody>'
+    +L.map(([l,k])=>{ const x=a.n[k], y=b.n[k], d=y-x; return '<tr'+(d?' class="rg-mud"':'')+'><td>'+esc(l)+'</td><td class="n">'+fmt(x)+'</td><td class="n"><b>'+fmt(y)+'</b></td><td class="n">'+(d?(d>0?"+":"")+fmt(d):"·")+'</td></tr>'; }).join("")
+    +'</tbody></table><div class="mini" style="margin-top:6px">Mês de referência '+esc(refYM())+' · relatório '+esc(BASE.fonte)+(mudou?'':' · o rascunho conta igual às regras gravadas')+'</div>';
+}
+
+function rgRender(){
+  const box=$id("regrasBox"); if(!box) return;
+  const R=RG.rasc, pode=rgPode(), dis=pode?"":" disabled", S=RG.srv;
+  const optG=(sel,semFora)=>GRUPOS.filter(g=>!semFora||g.id!=="FORA").map(g=>'<option value="'+g.id+'"'+(g.id===sel?" selected":"")+'>'+esc(T(R.grupos[g.id].nome)||g.nome)+'</option>').join("");
+  // contratos por fase em toda a base (não só na carteira)
+  const porFase={}, rotulo={};
+  (BASE?BASE.recs:[]).forEach(r=>{ porFase[r.fase]=(porFase[r.fase]||0)+1; if(!rotulo[r.fase]) rotulo[r.fase]=r.faseRaw; });
+  const comRegra=new Set(R.fases.map(f=>NK(f.fase)));
+  // só as ASSINADO… importam: as outras fases sem regra (DISTRATO, VENDA DIRETA…) ficam fora da carteira, como deve ser
+  const semRegra=Object.keys(porFase).filter(k=>k.indexOf("ASSINADO")===0&&!comRegra.has(k)).sort((a,b)=>porFase[b]-porFase[a]);
+  // sínteses do grupo escolhido para "até aguardando" (como estão na base) + as já marcadas
+  const AA=R.ate_aguardando, gS=AA.grupo_sinteses, fGrp=Object.fromEntries(R.fases.map(f=>[NK(f.fase),f.grupo]));
+  const sints={}; (BASE?BASE.recs:[]).forEach(r=>{ if(fGrp[r.fase]===gS){ const k=r.sint||""; (sints[k]=sints[k]||{lbl:r.sintRaw||"(sem síntese)",n:0}).n++; } });
+  (AA.sinteses||[]).forEach(s=>{ const k=NK(s); if(!sints[k]) sints[k]={lbl:s,n:0}; });
+  const marc=new Set((AA.sinteses||[]).map(NK));
+  RG.semLista=semRegra.map(k=>[rotulo[k],k.indexOf("ASSINADO")===0?R.assinado_sem_regra:"OUT"]);
+  const sintOrd=Object.entries(sints).sort((a,b)=>marc.has(b[0])-marc.has(a[0])||b[1].n-a[1].n); RG.sintLista=sintOrd.map(([,s])=>s.lbl);
+
+  let h='<div class="rg-cab"><div><h2>Regras da esteira</h2>'
+    +'<p>O que conta em cada parte da esteira. Vale para todo mundo que abre a Esteira de Registro, na tela, no PDF e no Excel.</p>'
+    +'<div class="mini">'+(RG.erro?'<span class="rg-err">Não deu para ler as regras da Base Central ('+esc(RG.erro)+'): valendo o padrão do código.</span>'
+      :S&&S.versao?'Versão <b>'+S.versao+'</b> · gravada por '+esc(rgPor(S.por))+' em '+rgQuando(S.em):'Valendo o padrão do código (nada gravado ainda).')+'</div></div>'
+    +'<div class="acoes"><button class="btn sec" onclick="ER.fechaRegras()">Voltar para a esteira</button></div></div>';
+  if(!pode) h+='<div class="aviso">Você pode ler as regras. Para mudar, é preciso ser admin da Esteira de Registro (Base Central › Pessoas e acessos).</div>';
+
+  h+='<section class="rg-sec"><h3>Como cada número é contado <span class="rg-sujo" id="rgSujo"'+(rgSujo()?'':' hidden')+'>rascunho com alterações não gravadas</span></h3><div id="rgResumo">'+rgResumoHtml()+'</div></section>';
+
+  // ---- grupos
+  h+='<section class="rg-sec"><h3>Grupos <span class="mini">nome que aparece na tela e o que ele significa</span></h3><div class="rg-grupos">'
+    +GRUPOS.map(g=>'<div class="rg-g" style="--c:'+g.cor+'"><label>Nome<input value="'+esc(R.grupos[g.id].nome)+'"'+dis+' oninput="ER.rgSet(\'grupos.'+g.id+'.nome\',this.value)"></label>'
+      +'<label>O que significa<textarea rows="2"'+dis+' oninput="ER.rgSet(\'grupos.'+g.id+'.regra\',this.value)">'+esc(R.grupos[g.id].regra)+'</textarea></label>'
+      +'<div class="mini">'+esc(regraGrupoDe(R,g.id))+'</div></div>').join("")+'</div></section>';
+
+  // ---- fases
+  h+='<section class="rg-sec"><h3>Fases → grupo <span class="mini">a fase como vem no relatório de registro; a ordem é a das tabelas</span></h3>'
+    +'<table class="rg-tab"><thead><tr><th>Fase</th><th style="width:30%">Vai para o grupo</th><th class="n" style="width:14%">Contratos na base</th><th style="width:96px"></th></tr></thead><tbody>'
+    +R.fases.map((f,i)=>'<tr><td><b>'+esc(f.fase)+'</b></td><td><select'+dis+' onchange="ER.rgFaseGrupo('+i+',this.value)">'+optG(f.grupo)+'</select></td><td class="n">'+(BASE?fmt(porFase[NK(f.fase)]||0):"—")+'</td>'
+      +'<td class="rg-bt">'+(pode?(i?'<button class="btn sec sm" title="Subir" onclick="ER.rgFaseSobe('+i+')">↑</button>':'')+'<button class="btn sec sm" title="Tirar a regra desta fase" onclick="ER.rgFaseTira('+i+')">✕</button>':'')+'</td></tr>').join("")
+    +'</tbody></table>'
+    +'<div class="rg-linha"><label>Fase que começa com ASSINADO e não está na lista vai para <select'+dis+' onchange="ER.rgSet(\'assinado_sem_regra\',this.value);ER.rgRender()">'+optG(R.assinado_sem_regra)+'</select></label></div>'
+    +'<div class="rg-linha mini">Fase que não começa com ASSINADO e não está na lista (DISTRATO, VENDA DIRETA, NEGOCIAÇÃO…) fica fora da carteira.</div>'
+    +(semRegra.length?'<div class="rg-sem"><b>Fases ASSINADO… que aparecem no relatório e não têm regra (hoje caem em "'+esc(T(R.grupos[R.assinado_sem_regra].nome))+'")</b>'+semRegra.map((k,i)=>'<span class="rg-chip">'+esc(rotulo[k])+' <i>'+fmt(porFase[k])+'</i>'+(pode?' <button class="btn sec sm" onclick="ER.rgFasePoeSem('+i+')">+ regra</button>':'')+'</span>').join("")+'</div>':'')
+    +(pode?'<div class="rg-linha"><label>Nova fase <input id="rgNovaFase" placeholder="ex.: ASSINADO - COM VENDEDOR" value="'+esc(RG.novaFase)+'" oninput="ER.rgNota(\'novaFase\',this.value)"></label>'
+      +'<label>grupo <select onchange="ER.rgNota(\'novaFaseGrp\',this.value)">'+optG(RG.novaFaseGrp)+'</select></label><button class="btn sec" onclick="ER.rgFasePoe(ER.$id(\'rgNovaFase\').value,ER.RG_GRP())">Adicionar</button></div>':'')
+    +'</section>';
+
+  // ---- carteira
+  h+='<section class="rg-sec"><h3>Quem entra na carteira <span class="mini">contratos da divisão no mês de referência</span></h3>'
+    +'<div class="rg-linha">Fases que começam com ASSINADO: <b>sempre</b> entram.</div>'
+    +["REGISTRADO","FINALIZADO"].map(k=>'<div class="rg-linha"><label>'+k+' entra quando <select'+dis+' onchange="ER.rgSet(\'carteira.'+k+'\',this.value);ER.rgRender()">'
+      +Object.entries(CART_OPC).map(([v,t])=>'<option value="'+v+'"'+(R.carteira[k]===v?" selected":"")+'>'+esc(t)+'</option>').join("")+'</select></label></div>').join("")
+    +'</section>';
+
+  // ---- até aguardando registro
+  h+='<section class="rg-sec"><h3>Até aguardando registro</h3>'
+    +'<div class="rg-linha">Conta o grupo inteiro: '+GRUPOS.map(g=>'<label class="rg-ck"><input type="checkbox"'+dis+((AA.grupos||[]).includes(g.id)?" checked":"")+' onchange="ER.rgAAGrupo(\''+g.id+'\',this.checked)"> '+esc(T(R.grupos[g.id].nome)||g.nome)+'</label>').join("")+'</div>'
+    +'<div class="rg-linha"><label>e, dentro de <select'+dis+' onchange="ER.rgSet(\'ate_aguardando.grupo_sinteses\',this.value);ER.rgRender()">'+optG(gS)+'</select></label>, só as sínteses marcadas:</div>'
+    +'<div class="rg-sints">'+sintOrd.map(([k,s],i)=>'<label class="rg-ck'+(marc.has(k)?" on":"")+'"><input type="checkbox"'+dis+(marc.has(k)?" checked":"")+' onchange="ER.rgAASintI('+i+',this.checked)"> '+esc(s.lbl)+(BASE?' <i>'+fmt(s.n)+'</i>':'')+'</label>').join("")+'</div>'
+    +(pode?'<div class="rg-linha"><label>Outra síntese <input id="rgNovaSint" placeholder="como vem no relatório" value="'+esc(RG.novaSint)+'" oninput="ER.rgNota(\'novaSint\',this.value)"></label><button class="btn sec" onclick="ER.rgAASintPoe(ER.$id(\'rgNovaSint\').value)">Marcar</button></div>':'')
+    +'</section>';
+
+  // ---- anotações
+  h+='<section class="rg-sec"><h3>Anotações <span class="mini">combinados, exceções, de onde veio cada regra</span></h3>'
+    +'<textarea class="rg-notas" rows="4"'+dis+' placeholder="Ex.: COM VENDEDOR conta como repasse desde 11/12/2026 (pedido do Pedro)." oninput="ER.rgSet(\'notas\',this.value)">'+esc(R.notas)+'</textarea></section>';
+
+  // ---- efeito + gravar
+  h+='<section class="rg-sec"><h3>Efeito no relatório aberto</h3><div id="rgDif">'+rgDifHtml()+'</div>'
+    +(pode?'<div class="rg-grava"><label>Motivo da mudança <input id="rgMotivo" placeholder="uma linha, fica no histórico"></label>'
+      +'<button class="btn" id="rgGravar" onclick="ER.rgGrava()"'+(rgSujo()?'':' disabled')+'>Gravar regras</button>'
+      +'<button class="btn sec" onclick="ER.rgDescarta()">Descartar alterações</button><button class="btn sec" onclick="ER.rgPadrao()">Voltar ao padrão</button></div>':'')
+    +'</section>';
+
+  // ---- histórico
+  const H=(S&&S.hist)||[];
+  h+='<section class="rg-sec"><h3>Histórico <span class="mini">cada gravação fica guardada</span></h3>'
+    +(H.length?'<table class="rg-tab"><thead><tr><th>Versão</th><th>Quando</th><th>Quem</th><th>Motivo</th><th></th></tr></thead><tbody>'
+      +H.map(x=>'<tr><td>'+x.versao+'</td><td>'+rgQuando(x.em)+'</td><td>'+esc(rgPor(x.por))+'</td><td>'+esc(x.motivo||"")+'</td><td class="rg-bt"><button class="btn sec sm" onclick="ER.rgVersao('+x.versao+')">Abrir no rascunho</button></td></tr>').join("")
+      +'</tbody></table>':'<div class="mini">Nenhuma gravação ainda: valendo o padrão do código (11/12/2026).</div>')+'</section>';
+  box.innerHTML=h;
+}
+function rgNota(k,v){ RG[k]=v; }
+function RG_GRP(){ return RG.novaFaseGrp; }
+function regraGrupoDe(R,id){ const guarda=rgCopia(REGRAS); aplicaRegras(R); const t=regraGrupo(id); aplicaRegras(guarda); return t; }
+function rgFasePoeSem(i){ const x=(RG.semLista||[])[i]; if(x) rgFasePoe(x[0],x[1]); }
+function rgAASintI(i,on){ const s=(RG.sintLista||[])[i]; if(s!=null) rgAASint(s,on); }
+
+Object.assign(ER,{$id,RG_GRP,abreRegras,bcAbre,bcGrava,buildPdf,clearFilters,compute,exportList,fechaRegras,gerarPdf,ingest,onFile,onPaste,onRef,renderList,rgAAGrupo,rgAASintI,rgAASintPoe,rgDescarta,rgFaseGrupo,rgFasePoe,rgFasePoeSem,rgFaseSobe,rgFaseTira,rgGrava,rgNota,rgPadrao,rgRender,rgSet,rgVersao,setMeta,setOverride,togglePaste});
 Object.defineProperty(ER,'LIST_LIMIT',{get:()=>LIST_LIMIT,set:v=>{LIST_LIMIT=v}});
 Object.defineProperty(ER,'DATA',{get:()=>DATA});Object.defineProperty(ER,'BASE',{get:()=>BASE});
 CTX.titulo('Esteira de Registro');
+rgCarrega();
 bcAbre();
 return {ir(){},aoMostrar(){bcAbre()},telas:{}};
 })();
