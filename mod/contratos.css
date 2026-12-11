@@ -1,0 +1,83 @@
+/* gerado por modulos/build_contratos.py — não editar à mão */
+/* Conferência de Contratos · estilos do módulo (escopo [data-mod="contratos"], só tokens do ds.css) */
+[data-mod="contratos"] .cc .cab{align-items:flex-start;flex-wrap:wrap;gap:var(--s-4)}
+[data-mod="contratos"] .cc .cab .acoes{display:flex;flex-wrap:wrap;gap:var(--s-2);align-items:center}
+[data-mod="contratos"] .cc-fonte{margin-top:var(--s-2);font-size:var(--t-sm);color:var(--ink-3);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+[data-mod="contratos"] .cc-exp{position:relative}
+[data-mod="contratos"] .cc-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:20;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-2);box-shadow:var(--e-2);min-width:300px;padding:6px;animation:entra var(--d-1) var(--ease)}
+[data-mod="contratos"] .cc-menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:10px 12px;border-radius:var(--r-1);color:var(--ink)}
+[data-mod="contratos"] .cc-menu button:hover{background:var(--mc-red-50)}
+[data-mod="contratos"] .cc-menu small{display:block;color:var(--ink-3);font-size:var(--t-xs);margin-top:2px}
+[data-mod="contratos"] kbd{font:500 11px var(--f-mono);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;background:var(--surface-2)}
+
+[data-mod="contratos"] .cc-colar{padding:var(--s-4);margin-bottom:var(--s-4);border-left:3px solid var(--mc-red)}
+[data-mod="contratos"] .cc-passos{margin:0 0 var(--s-3);padding-left:20px;display:flex;gap:var(--s-5);flex-wrap:wrap;font-size:var(--t-sm)}
+[data-mod="contratos"] .cc-colar textarea{width:100%;min-height:130px;border:1px dashed var(--line-2);border-radius:var(--r-2);padding:var(--s-3);font:12px var(--f-mono);background:var(--surface-2);resize:vertical}
+[data-mod="contratos"] .cc-colar textarea:focus{outline:none;border-color:var(--mc-red);background:var(--surface)}
+[data-mod="contratos"] .cc-linha{display:flex;gap:var(--s-2);align-items:center;margin-top:var(--s-3);flex-wrap:wrap}
+
+[data-mod="contratos"] .cc-vazio{padding:var(--s-7) var(--s-6);text-align:left;background:linear-gradient(135deg,var(--surface) 60%,var(--mc-red-50))}
+[data-mod="contratos"] .cc-vazio h2{margin:0 0 6px;font-size:var(--t-xl)}
+[data-mod="contratos"] .cc-vazio>p{margin:0 0 var(--s-5);color:var(--ink-2);max-width:640px}
+[data-mod="contratos"] .cc-tres{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s-4);margin-bottom:var(--s-4)}
+[data-mod="contratos"] .cc-tres div{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-2);padding:var(--s-4)}
+[data-mod="contratos"] .cc-tres b{display:block;font-family:var(--f-num);color:var(--mc-red);margin-bottom:4px}
+[data-mod="contratos"] .cc-tres span{font-size:var(--t-sm);color:var(--ink-2)}
+
+/* faixa dos tipos: cada cartão é um filtro e diz quantas vendas têm o erro */
+[data-mod="contratos"] .cc-tipos{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:var(--s-2);margin-bottom:var(--s-3)}
+[data-mod="contratos"] .cc-tp{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-2);padding:8px 10px;color:var(--ink);transition:border-color var(--d-1) var(--ease),background var(--d-1) var(--ease),transform var(--d-1) var(--ease)}
+[data-mod="contratos"] .cc-tp:hover{border-color:var(--mc-red);transform:translateY(-1px)}
+[data-mod="contratos"] .cc-tp b{font-size:20px;line-height:1;color:var(--mc-red)}
+[data-mod="contratos"] .cc-est{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+[data-mod="contratos"] .cc-tp span{font:600 12px var(--f-ui);letter-spacing:.01em}
+[data-mod="contratos"] .cc-tp small{flex-basis:100%;font-size:11px;color:var(--ink-3);line-height:1.3}
+[data-mod="contratos"] .cc-tp.zero{opacity:.5}
+[data-mod="contratos"] .cc-tp.zero b{color:var(--ink-3)}
+[data-mod="contratos"] .cc-tp.on{background:var(--mc-red);border-color:var(--mc-red);color:#fff}
+[data-mod="contratos"] .cc-tp.on b,[data-mod="contratos"] .cc-tp.on small{color:#fff}
+
+[data-mod="contratos"] .cc-filtros{display:flex;flex-wrap:wrap;gap:var(--s-3);align-items:flex-end;padding:var(--s-3) var(--s-4);margin-bottom:var(--s-3)}
+[data-mod="contratos"] .cc-filtros .campo{min-width:150px}
+[data-mod="contratos"] .cc-filtros .cc-q{flex:1 1 240px}
+[data-mod="contratos"] .cc-modos{display:inline-flex;border:1px solid var(--line);border-radius:var(--r-pill);padding:3px;background:var(--surface-2)}
+[data-mod="contratos"] .cc-modos button{border:0;background:none;border-radius:var(--r-pill);padding:6px 12px;font-size:var(--t-sm);color:var(--ink-2)}
+[data-mod="contratos"] .cc-modos button i{font-style:normal;font-family:var(--f-num);color:var(--ink-3);margin-left:2px}
+[data-mod="contratos"] .cc-modos button.on{background:var(--surface);color:var(--ink);box-shadow:var(--e-1);font-weight:600}
+[data-mod="contratos"] .cc-conta{margin:var(--s-2) 0 var(--s-2);color:var(--ink-2);font-size:var(--t-sm)}
+[data-mod="contratos"] .cc-conta b{color:var(--ink);font-size:var(--t-md)}
+
+[data-mod="contratos"] .cc-tab{overflow:auto;max-height:calc(100vh - 230px)}
+[data-mod="contratos"] .cc-tab table.t{min-width:960px;font-size:var(--t-sm)}
+[data-mod="contratos"] .cc-tab td{padding:7px 10px}
+[data-mod="contratos"] .cc-venda a{font-size:11.5px;text-decoration:none}
+[data-mod="contratos"] .cc-enc{min-width:220px;max-width:340px}
+[data-mod="contratos"] .cc-enc small{color:var(--ok)!important;margin-top:2px}
+[data-mod="contratos"] .cc-tab thead th{position:sticky;top:0;background:var(--surface);z-index:1;box-shadow:0 1px 0 var(--line)}
+[data-mod="contratos"] .cc-tab td{vertical-align:top}
+[data-mod="contratos"] .cc-tab tr.mesma td{border-top-color:transparent}
+[data-mod="contratos"] .cc-tab tr.nv td{border-top:1px solid var(--line)}
+[data-mod="contratos"] .cc-tab td small{display:block;color:var(--ink-3);font-size:11.5px}
+[data-mod="contratos"] .cc-venda{min-width:170px;max-width:240px}
+[data-mod="contratos"] .cc-err{min-width:150px;max-width:190px}
+[data-mod="contratos"] .cc-err .chip{white-space:nowrap}
+[data-mod="contratos"] .cc-faz{min-width:200px;max-width:280px;color:var(--ink-2);font-size:12.5px}
+[data-mod="contratos"] .cc-rod{margin-top:var(--s-3)}
+
+[data-mod="contratos"] .cc-regras{padding:var(--s-4) var(--s-5);margin-bottom:var(--s-4)}
+[data-mod="contratos"] .cc-rg-cab{display:flex;justify-content:space-between;align-items:center}
+[data-mod="contratos"] .cc-rg-cab h2{margin:0;font-size:var(--t-lg)}
+[data-mod="contratos"] .cc-regras h3{font-size:var(--t-md);margin:var(--s-5) 0 var(--s-2)}
+[data-mod="contratos"] .cc-regras table.t{font-size:var(--t-sm)}
+[data-mod="contratos"] .cc-regras td{vertical-align:top}
+[data-mod="contratos"] .cc-dp{max-width:760px}
+
+@media (max-width:980px){
+  [data-mod="contratos"] .cc-tres{grid-template-columns:1fr}
+  [data-mod="contratos"] .cc-tab{max-height:none}
+}
+@media (max-width:620px){
+  [data-mod="contratos"] .cc .cab .acoes{width:100%}
+  [data-mod="contratos"] .cc-filtros .campo{min-width:0;flex:1 1 100%}
+  [data-mod="contratos"] .cc-tipos{grid-template-columns:repeat(2,1fr)}
+}
