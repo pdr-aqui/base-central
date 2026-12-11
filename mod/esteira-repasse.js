@@ -140,7 +140,16 @@ const CFG = {
 "ESTAÇÃO SAPOPEMBA MÓD 1 - VENDAS/COMERCIAL": "ESTACAO SAPOPEMBA MOD 1",
 "ESTAÇÃO SAPOPEMBA MÓD 2 - VENDAS/COMERCIAL": "ESTACAO SAPOPEMBA MOD 2",
 "CLUBE GUILHERMINA - VENDAS / COMERCIAL": "CLUBE GUILHERMINA",
-"CLUBE GUILHERMINA - VENDAS/COMERCIAL": "CLUBE GUILHERMINA"
+"CLUBE GUILHERMINA - VENDAS/COMERCIAL": "CLUBE GUILHERMINA",
+"CLUBE GUARAPIRANGA - MÓDULO 1 - VENDAS/COMERCIAL": "CLUBE GUARAPIRANGA - MODULO 1",
+"CLUBE GUARAPIRANGA - MÓDULO 2 - VENDAS/COMERCIAL": "CLUBE GUARAPIRANGA - MODULO 2",
+"CLUBE VILA DAS BELEZAS - MÓDULO 1 - VENDAS/COMERCIAL": "CLUBE VILA DAS BELEZAS - MODULO 1",
+"CLUBE VILA DAS BELEZAS - MÓDULO 2 - VENDAS/COMERCIAL": "CLUBE VILA DAS BELEZAS - MODULO 2",
+"CLUBE ARICANDUVA - MODULO 1 - VENDAS/COMERCIAL": "CLUBE ARICANDUVA - MODULO 1",
+"CLUBE ARICANDUVA - MÓDULO 2 - VENDAS/COMERCIAL": "CLUBE ARICANDUVA - MODULO 2",
+"ESTAÇÃO GUAIANASES - VENDAS / COMERCIAL": "ESTACAO GUAIANASES",
+"CLUBE JABAQUARA - VENDAS/COMERCIAL": "CLUBE JABAQUARA",
+"PRIME CAMPO LIMPO - VENDAS/COMERCIAL": "PRIME CAMPO LIMPO"
 },
 "mapMom": {
 "ACLIMACAO": "Imóvel Pronto",
@@ -266,7 +275,10 @@ const CFG = {
 "ESTACAO SAPOPEMBA": "Demanda Mínima",
 "ESTACAO SAPOPEMBA MOD 1": "Demanda Mínima",
 "ESTACAO SAPOPEMBA MOD 2": "Demanda Mínima",
-"CLUBE GUILHERMINA": "Demanda Futura"
+"CLUBE GUILHERMINA": "Demanda Futura",
+"CLUBE GUARAPIRANGA - MODULO 2": "Demanda Futura",
+"CLUBE JABAQUARA": "Demanda Futura",
+"PRIME CAMPO LIMPO": "Demanda Futura"
 },
 "mapFase": {
 "ASSINADO": "# ASSINADO",
@@ -529,7 +541,7 @@ var IGNORAR_CTR={
 var IGNORADAS=[];   // preenchido a cada cálculo (mostrado no quadro Qualidade da Base)
 
 // empreendimentos sempre em Demanda Futura (chave SEM acento, maiúsculo)
-const DF_EMP = {"CLUBE IPIRANGA":1, "CLUBE GUARAPIRANGA - MODULO 2":1, "CLUBE CAMPO LIMPO":1, "CLUBE JABAQUARA":1};
+const DF_EMP = {"CLUBE IPIRANGA":1, "CLUBE GUARAPIRANGA - MODULO 2":1, "CLUBE CAMPO LIMPO":1, "PRIME CAMPO LIMPO":1, "CLUBE JABAQUARA":1};
 function computeRecs(rows, refM, refY){
   const {idx,header}=resolveCols(rows[0]);
   const ov=moMap();   // override de classificação (uma vez)
@@ -613,8 +625,10 @@ function buildData(recs, refISO){
   const assTot=Object.values(ac).reduce((a,b)=>a+b,0);
   const assinados=Object.keys(ac).map(k=>({produto:k, volume:ac[k], pct:assTot?ac[k]/assTot:0})).sort((a,b)=>b.volume-a.volume);
   const rf={}, dfm={};
-  for(const r of recs){ if(r.fase==="REPASSE FUTURO" && r.chave) rf[r.chave]=(rf[r.chave]||0)+1;
-                        if(r.fase==="# DEMANDA FUTURA" && r.chave) dfm[r.chave]=(dfm[r.chave]||0)+1; }
+  // todas as linhas entram (sem chave cadastrada, pelo nome da extração), para o total bater com o card REPASSE FUTURO
+  const fk=r=> r.chave!=null ? r.chave : (SA(r.empRaw).replace(/\s*-\s*VENDAS\s*\/\s*COMERCIAL\s*$/,"").trim() || "(sem empreendimento)");
+  for(const r of recs){ if(r.fase==="REPASSE FUTURO") rf[fk(r)]=(rf[fk(r)]||0)+1;
+                        if(r.fase==="# DEMANDA FUTURA") dfm[fk(r)]=(dfm[fk(r)]||0)+1; }
   const rfTot=Object.values(rf).reduce((a,b)=>a+b,0), dfTot=Object.values(dfm).reduce((a,b)=>a+b,0), grand=rfTot+dfTot;
   const futuro=[{produto:"REPASSE FUTURO", qte:rfTot, pct:grand?rfTot/grand:0, kind:"rfG"}];
   const rfK=Object.keys(rf).sort((a,b)=>rf[b]-rf[a]);
@@ -626,7 +640,12 @@ function buildData(recs, refISO){
 
   // ----- distribuição por tipo de demanda (momento) -----
   const demTot = MOMS.reduce((a,m)=>a+gtot[m],0);
-  const momentos = MOMS.map(m=>({nome:m, total:gtot[m], pct: demTot?gtot[m]/demTot:0})).sort((a,b)=>b.total-a.total);
+  // "Demanda Futura" mostra o mesmo total da tabela Repasse & Demanda Futura (fora da esteira);
+  // as linhas na esteira com tipo Demanda Futura continuam contadas na esteira e aparecem como nota.
+  const dfEst = gtot["Demanda Futura"]||0;
+  const momentos = MOMS.filter(m=>m!=="Demanda Futura").map(m=>({nome:m, total:gtot[m], pct: demTot?gtot[m]/demTot:0}));
+  if(dfTot>0 || dfEst>0) momentos.push({nome:"Demanda Futura", total:dfTot, pct:0, fora:true, naEsteira:dfEst});
+  momentos.sort((a,b)=>b.total-a.total);
 
   // ----- responsabilidade por consultoria (ativos x concluídos + fases) -----
   const BUCKS=["2-CONFORME","3-NA CEHOP","4-SUBIR","5-FGTS","6-ENTREVISTA","7-VENDA NOVA"];
@@ -960,7 +979,7 @@ function futuro(){
   const RF="Linhas cuja coluna Status (col. AB) contém \"REPASSE FUTURO\" (qualquer fase). Sem o filtro CONSIDERAR.";
   const DF="Linhas com fase original \"DEMANDA FUTURA\" (vira # DEMANDA FUTURA — não entra na esteira). Sem o filtro CONSIDERAR.";
   const fTip=f=>{ switch(f.kind){
-    case "rfG": return "Total REPASSE FUTURO = card REPASSE FUTURO (só linhas com empreendimento).\n"+RF+"\n% sobre o Total Geral.";
+    case "rfG": return "Total REPASSE FUTURO = card REPASSE FUTURO (todas as linhas; sem empreendimento cadastrado, pelo nome da extração).\n"+RF+"\n% sobre o Total Geral.";
     case "rf":  return f.produto+": "+fmt(f.qte)+" linhas.\n"+RF+"\n% sobre o total de Repasse Futuro.";
     case "dfG": return "Total # DEMANDA FUTURA.\n"+DF+"\n% sobre o Total Geral.";
     case "df":  return f.produto+": "+fmt(f.qte)+" linhas.\n"+DF+"\n% sobre o total de Demanda Futura.";
@@ -980,6 +999,10 @@ function momentoViz(){
   const max=Math.max.apply(null, DATA.momentos.map(function(m){return m.total;}).concat([1]));
   return '<div class="momo">'+DATA.momentos.map(function(m){
     var w=Math.max(4, m.total/max*100);
+    if(m.fora) return '<div class="mrow"'+TP("Demanda Futura: "+fmt(m.total)+" linhas fora da esteira — o mesmo total de # DEMANDA FUTURA da tabela Repasse & Demanda Futura."+(m.naEsteira?"\n"+fmt(m.naEsteira)+" linhas de empreendimentos com tipo Demanda Futura seguem na esteira (contadas na Demanda Total).":""))+'><div class="mtop"><span class="mnm">'+esc(m.nome)+'</span>'
+      +'<span class="mval"><b>'+fmt(m.total)+'</b> · fora da esteira</span></div>'
+      +'<div class="mbar"><i style="width:'+w+'%"></i></div>'
+      +(m.naEsteira?'<div class="mnota">+ '+fmt(m.naEsteira)+' na esteira com tipo Demanda Futura</div>':'')+'</div>';
     return '<div class="mrow"'+TP(momTip(m.nome)+"\n"+fmt(m.total)+" linhas com CONSIDERAR = 1 ("+pct(m.pct)+" da DEMANDA TOTAL).")+'><div class="mtop"><span class="mnm">'+esc(m.nome)+'</span>'
       +'<span class="mval"><b>'+fmt(m.total)+'</b> · '+pct(m.pct)+'</span></div>'
       +'<div class="mbar"><i style="width:'+w+'%"></i></div></div>';
@@ -1029,7 +1052,7 @@ function resumo(){
   }
 
   // 5) perfil da demanda
-  var mo=(DATA.momentos||[]).slice().sort(function(a,b){return b.total-a.total;});
+  var mo=(DATA.momentos||[]).filter(function(m){return !m.fora;}).sort(function(a,b){return b.total-a.total;});
   if(mo.length) out.push({t:"info", ic:"◧", tit:"Perfil da demanda",
     txt:"<b>"+esc(mo[0].nome)+"</b> domina com "+f1(mo[0].pct*100)+"% ("+fmt(mo[0].total)+")."
       +(mo[1]?" Em seguida, "+esc(mo[1].nome)+" com "+f1(mo[1].pct*100)+"%.":"")});
@@ -1044,11 +1067,11 @@ function resumo(){
   }
 
   // 7) fora da esteira ativa
-  var futTot=0; (DATA.futuro||[]).forEach(function(f){ if(f.produto==="Total Geral") futTot=+f.qte||0; });
+  var dfTot=0; (DATA.futuro||[]).forEach(function(f){ if(f.kind==="dfG") dfTot=+f.qte||0; });
   var bits=[];
   if(neg>0) bits.push(fmt(neg)+" em negociação");
   if(rf>0) bits.push(fmt(rf)+" em repasse futuro");
-  if(futTot>rf) bits.push(fmt(futTot-rf)+" em demanda futura");
+  if(dfTot>0) bits.push(fmt(dfTot)+" em demanda futura");
   if(bits.length) out.push({t:"info", ic:"→", tit:"Fora da esteira ativa",
     txt: bits.join(", ")+" — volume que ainda pode entrar no fluxo."});
 
