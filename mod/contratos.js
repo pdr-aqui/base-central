@@ -20,6 +20,8 @@ const COL = {
   BT: 'DESCONTO RECEBER UAU', BZ: 'VLRVENDA', CA: 'VLRVENDA UAU', CB: 'GARANTIDO', CC: 'GARANTIDO UAU', CD: 'PRE-CHAVES', CE: 'PRE-CHAVES UAU',
   CF: 'POS-CHAVES', CG: 'POS-CHAVES UAU', CJ: 'FINANC. CEF', CK: 'FINANC. CEF UAU'
 };
+/* colunas que só a base atual da Base Central traz (a aba RESUMO colada vai até CK). Sem elas, as regras que dependem delas não rodam */
+const COL_OPC = { DJ: 'CHAVE EOV', FP: 'DATA DA VALIDACAO' };
 const ANALISTAS = ['AX', 'AY', 'AZ', 'BA', 'BB', 'BC', 'BD', 'BE', 'BF', 'BG']; // uma coluna por analista; o título é o nome
 /* a mesma aba na Base Central: "Base de vendas · base atual" (bruto.t_vendas, sincronizada a cada 15 min). Coluna do banco de
    cada letra usada; o banco liga a coluna pelo título, então a letra não importa lá. O título volta junto e passa pela mesma conferência de layout. */
@@ -30,14 +32,16 @@ const BC_COL = {
   AX: 'patrick', AY: 'davi', AZ: 'jessica', BA: 'luiz', BB: 'miller', BC: 'sthefani', BD: 'gislene', BE: 'flavia', BF: 'godoi', BG: 'thalita',
   BH: 'vendedor_a_parceiro_a', BI: 'gerente', BJ: 'gestor', BO: 'inadimplencia_uau', BP: 'entrada_receber_uau', BR: 'carta_de_credito_receber_uau',
   BT: 'desconto_receber_uau', BZ: 'vlrvenda', CA: 'vlrvenda_uau', CB: 'garantido', CC: 'garantido_uau', CD: 'pre_chaves', CE: 'pre_chaves_uau',
-  CF: 'pro_soluto_pos_chaves', CG: 'pos_chaves_uau', CJ: 'financ_cef', CK: 'financ_cef_uau'
+  CF: 'pro_soluto_pos_chaves', CG: 'pos_chaves_uau', CJ: 'financ_cef', CK: 'financ_cef_uau',
+  DJ: 'chave_eov_empresa_obra_venda', FP: 'data_da_validacao'
 };
 /* na base atual a coluna B (EMPREENDIMENTO) vem vazia: o nome da venda é EMPREEND + BLOCO-UNIDADE (+ " NR" quando CAT. USO = NR),
    como a RESUMO mostra; conferido igual nas 728 linhas de 11/12/2026 */
 const BC_EXTRA = ['empreend', 'bloco', 'unidade', 'cat_uso'];
 
 /* ---------------------------------------------------------------- parâmetros */
-const ESTAGIOS = ['VENDA - COMPLETO E VALIDADO', 'VENDA - AGUARDANDO ASSINATURA', 'VENDA - SV - VALIDADO CEF (SV)', 'VENDA - SV - VALIDADO DIRETO/NR (SV)'];
+/* 11/12/2026, Godoi (coordenador): a conferência começa só quando a venda chega a SV - VALIDADO CEF ou SV - VALIDADO DIRETO/NR */
+const ESTAGIOS = ['VENDA - SV - VALIDADO CEF (SV)', 'VENDA - SV - VALIDADO DIRETO/NR (SV)'];
 const RENDA_RET1 = 3200, VGV_RET1 = 204787.23, FIN_RET1 = 154000;
 /* o que a finalidade (W) e a escritura (V) do UAU têm de dizer para cada status a repassar (AE) */
 const DEPARA = {
@@ -62,16 +66,17 @@ const TIPOS = [
   ['BAIXA NÃO SOLICITADA', 'auto', 'Comprovante não enviado no grupo do financeiro', 'Ver se foi pontuado no grupo de baixas do financeiro; se não, enviar o comprovante e solicitar a baixa.'],
   ['CADEIA DA VENDA', 'auto', 'Gerente repetindo na coluna de corretor', 'No Anapro, editar o fluxo da venda (2ª página) e corrigir corretor/parceiro.'],
   ['CONTRATO FALSO', 'auto', 'Data do contrato diferente da data no UAU', 'Requer reenvio do contrato completo.'],
+  ['CONTRATO MÊS ANTERIOR', 'auto', 'Data de contrato de mês anterior à validação', 'Pedir distrato e subir o cliente novamente no UAU: não se valida venda com data de contrato de mês anterior.'],
   ['PREENCHIMENTO', 'auto', 'Preenchimento na planilha', 'Preencher na planilha de controle: exportação UAU (data), plano IDX e manutenção, conforme o processo do Anapro.'],
   ['FORMS', 'manual', 'Formulário × processo', 'Conferir as colunas AD a AS (data de validade e de início do SICAQ, comissão parceria, renda) contra o processo do Anapro.'],
   ['CONTRATO', 'manual', 'Preenchimento cadastral e data de contrato', 'Abrir o processo: datas de parcela, valores, fluxo desatualizado, preenchimento cadastral.'],
-  ['UAU A ATUALIZAR', 'aviso', 'Venda validada sem finalidade no UAU', 'Não é erro: a venda ainda não foi atualizada no UAU. Lembrar o analista de subir a venda.']
+  ['UAU A ATUALIZAR', 'aviso', 'Venda validada sem chave EOV ou sem finalidade no UAU', 'Não é erro: a venda ainda não está no UAU (sem chave EOV na coluna DJ) ou não foi atualizada. Lembrar o analista de subir a venda.']
 ];
 /* como cada regra é conferida, em linguagem corrente (tela "Regras" e aba Regras do Excel) */
 const DESCR = {
-  'FINALIDADE': 'A finalidade no UAU (W) não é a que o status a repassar (AE) pede. W vazia não conta: a venda está aguardando assinatura ou o UAU ainda não foi atualizado.',
-  'DATA EXP - SEM VA': 'A exportação UAU (O) tem data, mas a finalidade no UAU (W) está vazia. "OK" na coluna O não conta como exportada: só a data.',
-  'RET': 'A coluna RET (P) está ERRADO. O esperado sai da renda (U): até R$ 3.200,00 é RET 1; acima, RET 4.',
+  'FINALIDADE': 'A finalidade no UAU (W) não é a que o status a repassar (AE) pede. W vazia não conta: sem chave EOV (DJ) ou com o UAU ainda não atualizado ela vem vazia.',
+  'DATA EXP - SEM VA': 'A exportação UAU (O) tem data, mas a finalidade no UAU (W) está vazia. "OK" na coluna O não conta como exportada: só a data. Sem chave EOV (DJ) a finalidade sempre vem vazia, então a venda vira aviso UAU A ATUALIZAR.',
+  'RET': 'A coluna RET (P) está ERRADO e a venda tem chave EOV (DJ). Sem a chave EOV o RET sempre vem ERRADO e não conta. O esperado sai da renda (U): até R$ 3.200,00 é RET 1; acima, RET 4.',
   'ESCRITURA': 'A escritura no UAU (V) não é a que o status a repassar (AE) pede. V vazia não conta.',
   'RENDA': 'A renda (U) está como texto, com "R$" ou com a pontuação errada, em vez de número.',
   'RET 1 - VGV': 'Renda (U) até R$ 3.200,00, tipologia Studio, 1D ou 1D+Office (2D não entra) e valor de venda Anapro (BZ) ou UAU (CA) acima de R$ 204.787,23.',
@@ -80,10 +85,11 @@ const DESCR = {
   'BAIXA NÃO SOLICITADA': 'Há valor a receber no UAU (inadimplência BO, entrada BP, carta de crédito BR ou desconto BT; é o que pinta a coluna A de salmão) e a manutenção (Y) não está como BAIXA SOLICITADA.',
   'CADEIA DA VENDA': 'O gerente (BI) aparece também na coluna de corretor/parceiro (BH). "(G)" e acentos são ignorados.',
   'CONTRATO FALSO': 'A data do contrato no Anapro (Q) é diferente da data no UAU (R). Só confere quando as duas têm data.',
+  'CONTRATO MÊS ANTERIOR': 'A data de contrato no UAU (R) ou no Anapro (Q) é de um mês anterior ao da validação (FP, data da validação; vazia, o mês da conferência). Não se valida venda com data de mês anterior: distrato e subir o cliente de novo no UAU.',
   'PREENCHIMENTO': 'A venda já está no UAU (R com data), mas a exportação (O) não tem a data, ou o plano IDX (X) ou a manutenção (Y) estão vazios. Se O, X e Y batem com o processo, só abrindo o processo.',
   'FORMS': 'Só abrindo o processo no Anapro: data de validade e de início do SICAQ, comissão parceria, renda (colunas AD a AS).',
   'CONTRATO': 'Só abrindo o processo: datas de parcela, valores, fluxo desatualizado, preenchimento cadastral, data de contrato.',
-  'UAU A ATUALIZAR': 'Aviso, não é erro: venda validada com status a repassar, sem finalidade no UAU e sem data de exportação. Lembrete para subir a venda.'
+  'UAU A ATUALIZAR': 'Aviso, não é erro: venda sem chave EOV (DJ), ou com status a repassar, sem finalidade no UAU e sem data de exportação. Sem a chave EOV, RET, finalidade e escritura do UAU não vêm para a planilha e não são conferidos. Lembrete para subir a venda.'
 };
 const TIPO = Object.fromEntries(TIPOS.map(([c, modo, motivo, ajuste], i) => [c, { c, modo, motivo, ajuste, ordem: i }]));
 
@@ -102,6 +108,8 @@ function numero(cel) {
 const cent = n => n == null ? null : Math.round(n * 100);   // compara em centavos: exato, sem erro de ponto flutuante
 const DATA = /^(\d{2})\/(\d{2})\/(\d{4})$/;
 const ehData = s => DATA.test(String(s ?? '').trim());
+/* mês (ano*12+mês) de uma data dd/mm/aaaa, com ou sem hora depois; null se não for data */
+const mesDe = s => { const m = /^(\d{2})\/(\d{2})\/(\d{4})/.exec(String(s ?? '').trim()); return m ? +m[3] * 12 + +m[2] : null };
 const reais = n => n == null ? '—' : 'R$ ' + n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 /* renda bem digitada = número. No Excel, célula de texto é erro; colado/CSV, vale o formato que a coluna mostra (9.999,99) */
 function rendaTextoErrado(cel) {
@@ -119,7 +127,7 @@ function gradeBase(m) {
   const letra = Object.fromEntries(Object.entries(BC_COL).map(([l, c]) => [c, l]));
   const cols = m.cols || [], ix = c => cols.indexOf(c);
   const pos = cols.map(c => letra[c] ? ci(letra[c]) : (BC_EXTRA.includes(c) ? -1 : (() => { throw new Error('Coluna inesperada da base de vendas: ' + c) })()));
-  const larg = ci('CK') + 1, iB = ci('B');
+  const larg = Math.max(...Object.keys(BC_COL).map(ci)) + 1, iB = ci('B');
   const txt = v => v == null ? '' : String(v).trim();
   const linha = (vals, cab) => {
     const r = Array.from({ length: larg }, () => ({ t: '' }));
@@ -147,6 +155,10 @@ function confereLayout(head) {
     const h = sa(head[ci(l)]?.t);
     if (!h.includes(txt)) erros.push(`${l}: esperado "${txt}", veio "${head[ci(l)]?.t ?? '(vazia)'}"`);
   }
+  for (const [l, txt] of Object.entries(COL_OPC)) {   // opcional: só reclama se a coluna veio com outro título
+    const h = sa(head[ci(l)]?.t);
+    if (h && !h.includes(txt)) erros.push(`${l}: esperado "${txt}", veio "${head[ci(l)]?.t}"`);
+  }
   return erros;
 }
 function ler(grade) {
@@ -155,6 +167,7 @@ function ler(grade) {
   const head = grade[ih];
   const layout = confereLayout(head);
   if (layout.length) throw new Error('A planilha mudou de layout; a conferência não roda sem as colunas no lugar:\n' + layout.join('\n'));
+  const tem = Object.fromEntries(Object.keys(COL_OPC).map(l => [l, !!sa(head[ci(l)]?.t)]));
   const nomeAnalista = Object.fromEntries(ANALISTAS.map(l => [l, String(head[ci(l)]?.t ?? '').trim()]));
   const linhas = [];
   for (let i = ih + 1; i < grade.length; i++) {
@@ -167,7 +180,9 @@ function ler(grade) {
       c, t,
       venda: t('B'), cliente: t('G'), processo: t('J'), estagio: t('K'),
       consultor: vazio(t('BH')) ? '' : t('BH'), gerente: vazio(t('BI')) ? '' : t('BI'), gestor: vazio(t('BJ')) ? '' : t('BJ'),
-      analistas: ANALISTAS.filter(l => !vazio(t(l)) && nomeAnalista[l]).map(l => nomeAnalista[l])
+      analistas: ANALISTAS.filter(l => !vazio(t(l)) && nomeAnalista[l]).map(l => nomeAnalista[l]),
+      eov: tem.DJ ? t('DJ') : null,          // null = a planilha não trouxe a coluna (aba colada)
+      validacao: tem.FP ? t('FP') : null
     });
   }
   return { linhas, titulos: ih + 1, lidas: grade.length - ih - 1 };
@@ -182,13 +197,14 @@ function conferir(L) {
   const add = (tipo, coluna, encontrado, esperado, extra) => A.push({ tipo, coluna, encontrado, esperado, ajuste: extra || TIPO[tipo].ajuste, modo: TIPO[tipo].modo });
   const ae = sa(t('AE')), w = t('W'), v = t('V'), o = t('O');
   const dp = DEPARA[ae];
+  const semEov = L.eov !== null && vazio(L.eov);   // sem chave EOV (DJ): RET vem ERRADO e V/W vêm vazias (Godoi, 11/12)
 
   // FINALIDADE · W (finalidade UAU) diferente do AE (status a repassar). W vazia = aguardando assinatura ou UAU não atualizado (não é erro)
   if (dp && w && !dp.fin.map(sa).includes(sa(w))) add('FINALIDADE', 'W × AE', `W: ${w}`, `${dp.fin.join(' ou ')} (AE: ${t('AE')})`);
   // DATA EXP - SEM VA · O (exportação UAU) com data e W vazia
-  if (ehData(o) && !w) add('DATA EXP - SEM VA', 'O × W', `O: ${o} · W vazia`, 'Finalidade preenchida no UAU');
+  if (!semEov && ehData(o) && !w) add('DATA EXP - SEM VA', 'O × W', `O: ${o} · W vazia`, 'Finalidade preenchida no UAU');
   // RET · P = ERRADO; o esperado sai da renda (até 3.200 = RET 1)
-  if (sa(t('P')) === 'ERRADO') { const r = numero(c('U')); add('RET', 'P', `ERRADO · renda ${reais(r)}`, r == null ? 'RET 1 ou RET 4 (renda não lida)' : r <= RENDA_RET1 ? 'RET 1 (renda até R$ 3.200,00)' : 'RET 4 (renda acima de R$ 3.200,00)'); }
+  if (!semEov && sa(t('P')) === 'ERRADO') { const r = numero(c('U')); add('RET', 'P', `ERRADO · renda ${reais(r)}`, r == null ? 'RET 1 ou RET 4 (renda não lida)' : r <= RENDA_RET1 ? 'RET 1 (renda até R$ 3.200,00)' : 'RET 4 (renda acima de R$ 3.200,00)'); }
   // ESCRITURA · V (escritura UAU) diferente do AE
   if (dp && v && sa(v) !== sa(dp.esc)) add('ESCRITURA', 'V × AE', `V: ${v}`, `${dp.esc} (AE: ${t('AE')})`);
   // RENDA · U com "$", pontuação errada ou texto
@@ -211,6 +227,10 @@ function conferir(L) {
   if (L.consultor && L.gerente && semG(L.consultor) === semG(L.gerente)) add('CADEIA DA VENDA', 'BH × BI', `corretor: ${L.consultor} · gerente: ${L.gerente}`, 'corretor/parceiro diferente do gerente');
   // CONTRATO FALSO · data do contrato (Q, Anapro) diferente da data no UAU (R)
   if (ehData(t('Q')) && ehData(t('R')) && t('Q') !== t('R')) add('CONTRATO FALSO', 'Q × R', `Anapro ${t('Q')} × UAU ${t('R')} (S: ${t('S') || '—'})`, 'mesma data');
+  // CONTRATO MÊS ANTERIOR · data de contrato (R UAU ou Q Anapro) de mês anterior ao da validação (FP; vazia = mês da conferência)
+  const mesVal = mesDe(L.validacao) ?? (() => { const d = new Date(); return d.getFullYear() * 12 + d.getMonth() + 1 })();
+  const ant = [['R', 'UAU'], ['Q', 'Anapro']].filter(([l]) => mesDe(t(l)) != null && mesDe(t(l)) < mesVal);
+  if (ant.length) add('CONTRATO MÊS ANTERIOR', ant.map(x => x[0]).join(' / ') + ' × FP', ant.map(([l, n]) => `${n} ${t(l)}`).join(' · ') + ` · validação ${L.validacao ? L.validacao.slice(0, 10) : 'sem data (mês atual)'}`, 'data de contrato no mês da validação');
   // PREENCHIMENTO · venda já no UAU (R com data) com O ainda "OK", X ou Y vazias
   if (ehData(t('R'))) {
     const p = [];
@@ -220,7 +240,8 @@ function conferir(L) {
     if (p.length) add('PREENCHIMENTO', 'O / X / Y', p.join(' · '), 'O com a data da exportação; X e Y preenchidas');
   }
   // aviso: validada, sem finalidade no UAU e sem exportação (lembrete, não conta como erro)
-  if (dp && !w && !ehData(o) && sa(L.estagio) !== sa('VENDA - AGUARDANDO ASSINATURA')) add('UAU A ATUALIZAR', 'W', `W vazia · O: ${o || 'vazia'}`, 'venda subida no UAU');
+  if (semEov) add('UAU A ATUALIZAR', 'DJ', `sem chave EOV · RET (P): ${t('P') || 'vazio'} · finalidade e escritura vazias`, 'venda no UAU, com chave EOV na planilha');
+  else if (dp && !w && !ehData(o)) add('UAU A ATUALIZAR', 'W', `W vazia · O: ${o || 'vazia'}`, 'venda subida no UAU');
   if (t('AE') && !dp) A.push({ tipo: 'UAU A ATUALIZAR', coluna: 'AE', encontrado: `status a repassar não previsto: ${t('AE')}`, esperado: Object.keys(DEPARA).join(', '), ajuste: 'Avisar a Operações para incluir este status na regra.', modo: 'aviso' });
   // checagens manuais: aparecem para toda venda do escopo
   add('FORMS', 'AD a AS', 'conferir no processo', '');
@@ -265,7 +286,7 @@ return { DESCR, COL, BC_COL, BC_COLS: Object.values(BC_COL).concat(BC_EXTRA), gr
    Colar ou subir outra planilha continua como alternativa. Nada é gravado: a conferência fica só nesta página. */
 function montaContratos(RAIZ, CTX) {
 'use strict';
-const VERSAO_MOD = '1.1.0';
+const VERSAO_MOD = '1.2.0';
 const $ = s => RAIZ.querySelector(s), $$ = s => [...RAIZ.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = n => Number(n || 0).toLocaleString('pt-BR');
@@ -411,7 +432,7 @@ function opcoes() {
   const sel = (id, lista, todosTxt) => { $(id).innerHTML = `<option value="">${todosTxt}</option>` + lista.map(x => `<option>${esc(x)}</option>`).join('') };
   sel('#ccCons', uniq(RES.vendas.map(V => V.consultor)), 'Todos');
   sel('#ccAna', uniq(RES.vendas.flatMap(V => V.analistas)), 'Todos');
-  sel('#ccEst', uniq(RES.vendas.map(V => V.estagio)), 'Os 4 estágios');
+  sel('#ccEst', uniq(RES.vendas.map(V => V.estagio)), 'Os ' + CC.ESTAGIOS.length + ' estágios');
 }
 function pinta() {
   // tipos: quantas vendas têm cada um, já com os outros filtros (menos o tipo)
@@ -443,7 +464,7 @@ function pinta() {
       <td class="cc-err"><span class="chip ${a.modo === 'auto' ? 'r' : a.modo === 'manual' ? 'w' : 'az'}">${esc(a.tipo)}</span><small class="mono">${esc(a.coluna)}</small></td>
       <td class="cc-enc">${esc(a.encontrado)}${a.esperado ? `<small>→ ${esc(a.esperado)}</small>` : ''}</td><td class="cc-faz">${esc(a.ajuste)}</td></tr>` }).join('')
     || `<tr><td colspan="7" class="vazio">${F.modo === 'auto' && !filtro ? 'Nenhum erro nas vendas conferidas.' : 'Nada com estes filtros.'}</td></tr>`;
-  $('#ccFonte').innerHTML = `<span class="chip ok">conferido</span> ${esc(FONTE.como)} · ${agoraTxt(FONTE.quando)} · ${fmt(RES.linhas)} linhas na planilha, <b>${fmt(total)}</b> nos 4 estágios conferidos`;
+  $('#ccFonte').innerHTML = `<span class="chip ok">conferido</span> ${esc(FONTE.como)} · ${agoraTxt(FONTE.quando)} · ${fmt(RES.linhas)} linhas na planilha, <b>${fmt(total)}</b> nos ${CC.ESTAGIOS.length} estágios conferidos`;
   $('#ccRod').textContent = `Conferência de Contratos ${VERSAO_MOD} · contagem = vendas com o erro (uma venda pode ter mais de um) · nada é gravado no banco`;
   CTX.titulo('Conferência de Contratos');
 }
@@ -489,7 +510,7 @@ async function exporta(tudo) {
   wr.columns = [{ width: 34 }, { width: 16 }, { width: 70 }];
   wr.addRow(['Conferência de Contratos · Metrocasa']).font = { bold: true, size: 14, color: { argb: VINHO } };
   [['Base', 'Planilha de controle do setor de contratos, aba RESUMO (' + FONTE.como + ')'], ['Posição da planilha', agoraTxt(FONTE.quando)], ['Exportado em', agoraTxt(agora)],
-   ['Exportado por', CTX.email || '—'], ['Filtros', filtroTxt || 'nenhum'], ['Linhas da planilha', RES.linhas], ['Vendas conferidas (4 estágios)', RES.vendas.length],
+   ['Exportado por', CTX.email || '—'], ['Filtros', filtroTxt || 'nenhum'], ['Linhas da planilha', RES.linhas], ['Vendas conferidas (' + CC.ESTAGIOS.length + ' estágios)', RES.vendas.length],
    ['Linhas exportadas na aba Erros', L.length], ['Versão', 'Conferência de Contratos ' + VERSAO_MOD]].forEach(r => wr.addRow(r));
   wr.addRow([]);
   const h = wr.addRow(['Erro', 'Vendas', 'Motivo']); h.font = { bold: true, color: { argb: 'FFFFFFFF' } }; h.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: VINHO } };
