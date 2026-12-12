@@ -189,7 +189,7 @@ body.so-um .so-um-eu span{overflow:hidden;text-overflow:ellipsis;white-space:now
 <div class="toast" id="toast" role="status"></div>
 
 <script>
-const VERSAO='2.33.0';
+const VERSAO='2.34.0';
 const SB={url:'https://jspfqktrbimrarimpzgh.supabase.co',key:'sb_publishable_v5q-FJsZbsufq31dqi3zlA_ddzJQ_f-'};
 const LOTE=2000;
 const $=s=>document.querySelector(s);
@@ -205,7 +205,7 @@ const NOMES_AREA={base:'Base Central',tabelao:'Inventário',cobranca:'Cobrança'
 // sistemas que já leem daqui (fase 2) e como cada um é refeito depois de publicar uma base
 const LIGADOS={'118':['tabelao','cobranca','recompras'],movfin:['tabelao','cobranca','recompras','esteira-repasse'],anapro:['tabelao'],cadastro:['tabelao'],
   rotina_fiador:['cobranca'],sla_fases:['recompras'],sla_sinteses:['recompras'],registro:['esteira-registro'],vendas:['contratos'],
-  crm_carteira:['cobranca2'],crm_agendamentos:['cobranca2'],crm_saidas:['cobranca2'],crm_produtividade:['cobranca2'],crm_recebido:['cobranca2']};
+  crm_carteira:['cobranca2'],crm_agendamentos:['cobranca2'],crm_saidas:['cobranca2'],crm_produtividade:['cobranca2'],crm_recebido:['cobranca2'],uau_134:['cobranca2']};
 /* apps ligados que não se refazem ao publicar: usam a base nova na próxima atualização deles */
 const NA_PROXIMA={cobranca:{'118':'A Cobrança usa este 118 quando o admin dela recalcular a base (Cobrança › Base e acessos › Processar).',movfin:'A Cobrança aprende os contratos novos deste movfin quando o admin dela recalcular a base.',
     rotina_fiador:'A Cobrança usa esta rotina quando o admin dela recalcular a base (Cobrança › Base e acessos › Processar). O 118 também vem daqui: não precisa subir nada lá.'},
@@ -440,7 +440,7 @@ function cartoesSistemas(){const S=sistemas();
    Cada módulo é mod/<codigo>.js (+ .css), gerado em modulos/build_<codigo>.py a partir da fonte dele.
    Carrega na primeira visita, monta numa <section data-mod> e fica vivo ao trocar de tela.
    Recebe o contexto da casca: sessão (rpc), avisos, sair, título e a tela pedida na rota. */
-const INTEGRADOS={tabelao:{grupo:'Carteira e repasse',ver:'2.24.0'},academy:{grupo:'Pessoas',ver:'2.5.0'},acomp:{grupo:'Pessoas',ver:'2.5.0'},recompras:{grupo:'Financeiro',ver:'2.10.0'},'esteira-registro':{grupo:'Carteira e repasse',ver:'2.25.0'},'esteira-repasse':{grupo:'Carteira e repasse',ver:'2.31.0'},cobranca:{grupo:'Financeiro',ver:'2.10.0'},contratos:{grupo:'Carteira e repasse',ver:'2.29.0'},cobranca2:{grupo:'Financeiro',ver:'2.28.0'},umc:{grupo:'Pessoas',ver:'2.33.0'}};
+const INTEGRADOS={tabelao:{grupo:'Carteira e repasse',ver:'2.24.0'},academy:{grupo:'Pessoas',ver:'2.5.0'},acomp:{grupo:'Pessoas',ver:'2.5.0'},recompras:{grupo:'Financeiro',ver:'2.10.0'},'esteira-registro':{grupo:'Carteira e repasse',ver:'2.25.0'},'esteira-repasse':{grupo:'Carteira e repasse',ver:'2.31.0'},cobranca:{grupo:'Financeiro',ver:'2.10.0'},contratos:{grupo:'Carteira e repasse',ver:'2.29.0'},cobranca2:{grupo:'Financeiro',ver:'2.34.0'},umc:{grupo:'Pessoas',ver:'2.33.0'}};
 const MOD_API={},MOD_CARGA={},MOD_TIT={};
 function trilhaMod(c){const t=MOD_TIT[c]||'';const s=sistemas().find(x=>x.codigo===c)||{nome:c};
   $('#trilha').innerHTML=unico()?`<a class="marca-mini" href="#/${c}"><img src="assets/logos/casinha.png" alt="Metrocasa"><b>${esc(s.nome||curto(s))}</b></a>`:`<span>${esc(INTEGRADOS[c].grupo)}</span><i>/</i><b>${esc(curto(s))}</b>`;document.title=`${t&&t!==curto(s)?t+' · ':''}${curto(s)} · Base Central`}
