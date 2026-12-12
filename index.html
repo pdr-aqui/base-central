@@ -143,14 +143,22 @@ body.so-um .so-um-eu span{overflow:hidden;text-overflow:ellipsis;white-space:now
     <p class="mini">Base Central · Operações Comerciais</p>
   </div>
   <div class="login-form">
-    <form onsubmit="event.preventDefault();entra()">
+    <form id="entF" onsubmit="event.preventDefault();entra()">
       <h2>Entrar</h2>
       <p class="mini" style="margin:-6px 0 4px">Use o mesmo login do Inventário, da Cobrança e dos outros sistemas. Entrando aqui, você já entra neles.</p>
       <label class="campo">E-mail<input id="le" type="email" autocomplete="username" required></label>
       <label class="campo">Senha<input id="ls" type="password" autocomplete="current-password" required></label>
       <div class="erro" id="lm" role="alert"></div>
       <button class="btn" id="lb" type="submit">Entrar</button>
-      <p class="mini">Esqueceu a senha? Peça a um administrador uma senha provisória; depois de entrar, troque em <b>senha</b>, ao lado do seu nome.</p>
+      <p class="mini"><button type="button" class="btn lk" onclick="abreEsqueci()">Esqueci a senha</button></p>
+    </form>
+    <form id="esqF" hidden onsubmit="event.preventDefault();pedeSenha()">
+      <h2>Esqueci a senha</h2>
+      <p class="mini" style="margin:-6px 0 4px">Informe o seu e-mail de login. O pedido vai para os administradores da Base Central, que te passam uma senha provisória. No primeiro acesso com ela, você cria a sua.</p>
+      <label class="campo">E-mail<input id="ee" type="email" autocomplete="username" required></label>
+      <div class="erro" id="em2" role="alert"></div>
+      <button class="btn" id="eb" type="submit">Pedir senha nova</button>
+      <p class="mini"><button type="button" class="btn lk" onclick="voltaLogin()">Voltar para entrar</button></p>
     </form>
   </div>
 </section>
@@ -177,19 +185,20 @@ body.so-um .so-um-eu span{overflow:hidden;text-overflow:ellipsis;white-space:now
 <div class="cmdk" id="senhaM" onclick="if(event.target===this)fechaSenha()"><div class="cmdk-box senha-box" role="dialog" aria-modal="true" aria-labelledby="senhaT">
   <form onsubmit="event.preventDefault();trocaSenha()">
     <h2 id="senhaT">Trocar minha senha</h2>
+    <p class="mini" id="sObr" hidden style="color:var(--crit)"><b>Você entrou com uma senha provisória.</b> Crie a sua para continuar.</p>
     <p class="mini">Vale para a Base Central e para todos os sistemas em que você entra com este e-mail.</p>
     <label class="campo">Senha atual<input id="sa" type="password" autocomplete="current-password" required></label>
     <label class="campo">Nova senha<input id="sn" type="password" autocomplete="new-password" minlength="8" required></label>
     <label class="campo">Repita a nova senha<input id="sr" type="password" autocomplete="new-password" minlength="8" required></label>
     <p class="mini">Pelo menos 8 caracteres, diferente da atual.</p>
     <div class="erro" id="sm" role="alert"></div>
-    <div class="senha-bt"><button class="btn sec" type="button" onclick="fechaSenha()">Cancelar</button><button class="btn" id="sb" type="submit">Trocar senha</button></div>
+    <div class="senha-bt"><button class="btn sec" id="sc" type="button" onclick="fechaSenha()">Cancelar</button><button class="btn" id="sb" type="submit">Trocar senha</button></div>
   </form></div></div>
 <div class="cmdk" id="cmdk" onclick="if(event.target===this)fechaBusca()"><div class="cmdk-box" role="dialog" aria-label="Ir para"><input id="cmdkI" placeholder="Ir para… (tela, módulo, base)" autocomplete="off"><ul id="cmdkL"></ul></div></div>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
-const VERSAO='2.34.0';
+const VERSAO='2.35.0';
 const SB={url:'https://jspfqktrbimrarimpzgh.supabase.co',key:'sb_publishable_v5q-FJsZbsufq31dqi3zlA_ddzJQ_f-'};
 const LOTE=2000;
 const $=s=>document.querySelector(s);
@@ -255,11 +264,25 @@ async function entra(){const em=$('#le').value.trim(),se=$('#ls').value;if(!em||
   $('#lb').disabled=true;$('#lm').textContent='';
   try{const j=await sbCall(SB.url+'/auth/v1/token?grant_type=password',{method:'POST',headers:sbH(),body:JSON.stringify({email:em,password:se})});
     SES={email:em,access:j.access_token,refresh:j.refresh_token};sesSalva();try{localStorage.setItem('bc_email',em)}catch(e){}
-    $('#login').classList.remove('on');$('#ls').value='';await inicia();SEMEANDO=semeiaSessoes(em,se).finally(()=>SEMEANDO=null)}
+    $('#login').classList.remove('on');$('#ls').value='';SENHA_LOGIN=se;await inicia();SEMEANDO=semeiaSessoes(em,se).finally(()=>SEMEANDO=null)}
   catch(e){SES=null;sesSalva();$('#lm').textContent=msgErro(e)}finally{$('#lb').disabled=false}}
 /* troca de senha: confere a atual, grava a nova e renova as sessões (Base Central e sistemas) com ela */
 function abreSenha(){if(!SES)return;['#sa','#sn','#sr'].forEach(i=>$(i).value='');$('#sm').textContent='';$('#senhaM').classList.add('on');document.body.classList.remove('menu-on');setTimeout(()=>$('#sa').focus(),60)}
-function fechaSenha(){$('#senhaM').classList.remove('on')}
+function fechaSenha(){if(SENHA_OBRIGA)return;$('#senhaM').classList.remove('on')}
+/* esqueci a senha (sem e-mail): o pedido vai para os administradores, que geram uma senha provisória em Pessoas e acessos */
+let SENHA_LOGIN='',SENHA_OBRIGA=false;
+function abreEsqueci(){$('#entF').hidden=true;$('#esqF').hidden=false;$('#ee').value=$('#le').value;$('#em2').textContent='';$('#em2').style.color='';setTimeout(()=>$('#ee').focus(),60)}
+function voltaLogin(){$('#esqF').hidden=true;$('#entF').hidden=false;setTimeout(()=>($('#le').value?$('#ls'):$('#le')).focus(),60)}
+async function pedeSenha(){const em=$('#ee').value.trim();if(!em)return;$('#eb').disabled=true;$('#em2').style.color='';$('#em2').textContent='';
+  try{await sbCall(SB.url+'/rest/v1/rpc/bc_senha_pedir',{method:'POST',headers:sbH(),body:JSON.stringify({p_email:em})});
+    try{localStorage.setItem('bc_email',em)}catch(e){}
+    $('#em2').style.color='var(--ok)';$('#em2').textContent='Pedido enviado. Um administrador vai te passar uma senha provisória; se demorar, fale com ele.'}
+  catch(e){$('#em2').textContent=msgErro(e)}finally{$('#eb').disabled=false}}
+/* entrou com senha provisória: obriga a criar a própria antes de usar */
+async function checaProvisoria(){const se=SENHA_LOGIN;SENHA_LOGIN='';
+  try{const r=await rpc('bc_senha_status');if(!r||!r.provisoria)return}catch(e){return}
+  SENHA_OBRIGA=true;abreSenha();$('#senhaT').textContent='Crie a sua senha';$('#sObr').hidden=false;$('#sc').hidden=true;
+  if(se){$('#sa').value=se;setTimeout(()=>$('#sn').focus(),80)}}
 async function trocaSenha(){const at=$('#sa').value,nv=$('#sn').value,rp=$('#sr').value,em=SES&&SES.email,msg=t=>$('#sm').textContent=t;
   if(!em){msg('Entre de novo antes de trocar a senha.');return}
   if(nv.length<8){msg('A nova senha precisa ter pelo menos 8 caracteres.');return}
@@ -272,6 +295,8 @@ async function trocaSenha(){const at=$('#sa').value,nv=$('#sn').value,rp=$('#sr'
     await sbCall(SB.url+'/auth/v1/user',{method:'PUT',headers:sbH(j.access_token),body:JSON.stringify({password:nv})});
     const k=await sbCall(SB.url+'/auth/v1/token?grant_type=password',{method:'POST',headers:sbH(),body:JSON.stringify({email:em,password:nv})});
     SES={email:em,access:k.access_token,refresh:k.refresh_token};sesSalva();
+    rpc('bc_senha_trocada').catch(()=>{});
+    SENHA_OBRIGA=false;$('#senhaT').textContent='Trocar minha senha';$('#sObr').hidden=true;$('#sc').hidden=false;
     fechaSenha();toast('Senha trocada. Use a nova senha da próxima vez, aqui e nos outros sistemas.');
     semeiaSessoes(em,nv).catch(()=>{})}
   catch(e){const m=String(e&&e.message||e);
@@ -297,7 +322,7 @@ async function inicia(){
   $('#euMini').textContent=EU.email;document.body.classList.toggle('so-um',!!unico());
   $('#euP').textContent=EU.admin?'administrador geral':EU.papel_base?'Base Central: '+EU.papel_base:'';frescos();
   $('#rod').textContent=`Base Central ${VERSAO} · ${EU.admin?'administrador geral':EU.papel_base?'Base Central: '+EU.papel_base:'sem papel na Base Central'}`;
-  monta()}
+  monta();checaProvisoria()}
 function monta(){navPadrao();roteia()}
 /* uma página só: sem papel na Base Central e acesso a um único sistema já integrado → abre direto nele, em tela cheia */
 const unico=()=>{if(!EU||ehLeitor()||ehEditor()||ehAdmin())return null;const S=sistemas();return S.length===1&&INTEGRADOS[S[0].codigo]?S[0].codigo:null};
@@ -870,11 +895,13 @@ function pintaVendas(){if(rotaAtual()[0]!=='vendas')return;const {R,ma}=VS;const
 async function telaAcessos(){
   $('#app').innerHTML=`<div class="tela"><div class="cab"><div><h1>Pessoas e acessos</h1><p>Quem entra em cada sistema, num lugar só. A Base Central já é controlada por aqui; os outros sistemas ainda controlam o acesso dentro deles e passam para cá na fase 2.</p></div></div><div class="esqueleto"></div></div>`;
   let P;try{P=await rpc('bc_usuarios')}catch(e){$('#app').innerHTML=`<div class="painel vazio">${esc(msgErro(e))}</div>`;return}
+  let PED=[];try{PED=await rpc('bc_senha_pedidos')||[]}catch(e){}
   const areas=Object.keys(NOMES_AREA);
   const cel=(p,a)=>{const x=p.areas[a]||(a==='base'&&p.admin?{papel:'admin',origem:'central'}:null);if(!x)return '<span class="mini">—</span>';const t=x.papel_app||x.papel;
     return `<span class="chip ${x.papel==='admin'?'mc':x.papel==='editor'?'az':''}" title="${x.origem==='app'?'controlado no próprio sistema':'controlado pela Base Central'}">${esc(t)}</span>`};
   const sk=$('#app').querySelector('.esqueleto');if(!sk||rotaAtual()[0]!=='acessos')return;   // saiu da tela antes de carregar
-  sk.outerHTML=`
+  sk.outerHTML=`${PED.length?`<div class="aviso" style="margin-bottom:14px"><b>Pedidos de senha nova (${PED.length})</b> · a pessoa clicou em "Esqueci a senha" no login. Gere uma senha provisória e passe para ela; no primeiro acesso ela cria a própria.
+      <ul style="margin:8px 0 0;padding-left:18px">${PED.map(x=>`<li>${esc(x.email)} <span class="mini">· ${esc(dataHoraBR(x.em))}${x.vezes>1?' · '+x.vezes+' pedidos':''}</span> <button class="btn sm" onclick='geraProvisoria(${JSON.stringify(x.email)})'>Gerar senha provisória</button></li>`).join('')}</ul></div>`:''}
     <div class="painel"><h3 style="font-size:18px;margin-bottom:4px">Liberar acesso para alguém</h3>
       <p class="mini" style="margin:0 0 12px">Base Central · leitor: vê a situação das bases e o histórico · editor: também sobe bases e baixa a base completa (tem CPF) · admin: também libera acessos. Esteira de Registro: qualquer papel abre a esteira. Conferência de Contratos: qualquer papel abre a conferência. A pessoa precisa ter login no Supabase.</p>
       <div style="display:grid;grid-template-columns:2fr 1fr 1fr auto auto;gap:10px;align-items:end" id="facc">
@@ -886,11 +913,17 @@ async function telaAcessos(){
     <h2 class="sec">${fmt(P.length)} pessoas com acesso a algum sistema <small>preto = admin · azul = edita · cinza = consulta</small></h2>
     <div class="painel"><table class="t resp acc"><thead><tr><th>Pessoa</th>${areas.map(a=>`<th>${CURTO_AREA[a]}</th>`).join('')}<th>Último login</th></tr></thead><tbody>
       ${P.map(p=>{const [u,dom]=String(p.email).split('@');return `<tr><td data-r="Pessoa" title="${esc(p.email)}"><b>${esc(u)}</b>${dom&&dom!=='metrocasa.com.br'?`<span class="mini">@${esc(dom)}</span>`:''}
-        <div>${p.admin?'<span class="chip mc">admin geral</span> ':''}${p.ativo?'':'<span class="chip r">bloqueada</span> '}<button class="btn lk mini" onclick='alternaAdmin(${JSON.stringify(p.email)},${!p.admin})'>${p.admin?'tirar admin geral':'tornar admin geral'}</button></div></td>
+        <div>${p.admin?'<span class="chip mc">admin geral</span> ':''}${p.ativo?'':'<span class="chip r">bloqueada</span> '}<button class="btn lk mini" onclick='alternaAdmin(${JSON.stringify(p.email)},${!p.admin})'>${p.admin?'tirar admin geral':'tornar admin geral'}</button> <button class="btn lk mini" onclick='geraProvisoria(${JSON.stringify(p.email)})' title="Gera uma senha provisória (a atual deixa de valer); a pessoa cria a própria no primeiro acesso">senha provisória</button></div></td>
         ${areas.map(a=>`<td data-r="${NOMES_AREA[a]}">${cel(p,a)}</td>`).join('')}<td data-r="Último login" class="mini nw">${dataHoraBR(p.ultimo_login)}</td></tr>`}).join('')}
     </tbody></table></div>`}
 async function salvaAcesso(remover){const em=$('#ae').value.trim();if(!em){toast('Informe o e-mail.',1);return}
   try{await rpc('bc_acesso_salvar',{p_email:em,p_area:$('#aa').value,p_papel:$('#ap').value,p_escopo:{},p_remover:remover});toast(remover?'<b>Acesso removido</b> · '+esc(em):'<b>Acesso liberado</b> · '+esc(em));telaAcessos()}
+  catch(e){toast(esc(msgErro(e)),1)}}
+async function geraProvisoria(em){
+  if(!confirm(`Gerar uma senha provisória para ${em}?\n\nA senha atual deixa de valer e quem estiver logado com ela sai. No primeiro acesso, a pessoa cria a própria senha.`))return;
+  try{const r=await rpc('bc_senha_provisoria',{p_email:em});
+    prompt(`Senha provisória de ${r.email}. Copie e passe para a pessoa (ela só aparece agora):`,r.senha);
+    toast('<b>Senha provisória gerada</b> · '+esc(r.email));if(rotaAtual()[0]==='acessos')telaAcessos()}
   catch(e){toast(esc(msgErro(e)),1)}}
 async function alternaAdmin(em,vira){if(!confirm(vira?`Tornar ${em} administrador geral? Ele passa a poder tudo na Base Central.`:`Tirar o administrador geral de ${em}?`))return;
   try{await rpc('bc_pessoa_salvar',{p_email:em,p_admin:vira,p_ativo:true});toast('<b>Salvo</b> · '+esc(em));if(em===EU.email)EU=await rpc('bc_eu');telaAcessos()}
