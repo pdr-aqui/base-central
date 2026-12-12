@@ -1,6 +1,7 @@
 /* Base Central · Vendas 2 (#/vendas2) · 12/12/2026, pedido do Pedro
    Cópia das páginas do DASHBOARD do Power BI, com a mesma disposição e os mesmos gráficos, uma aba para cada:
-   #/vendas2 = página 1 ("1. Vendas - Comercial") · #/vendas2/garantido = página 2 ("2. Vendas - Garantido e Pós", 2.42.0).
+   #/vendas2 = página 1 ("1. Vendas - Comercial") · #/vendas2/garantido = página 2 ("2. Vendas - Garantido e Pós", 2.42.0)
+   · #/vendas2/prontos = página 3 ("3. Vendas - Unidades Prontas", 2.43.0).
    Dados: bc_vendas_painel (linhas do mês vigente escolhido + mensal por etapa) e bc_vendas_bi1 (118 por data de contrato,
    estoque e lançamentos das planilhas do BI, recebimento da carteira e o tipo de venda da coluna ESCRITURA UAU).
    Os botões do topo (Venda, Crédito MC, Venda 100% OK, Comercial proposta) funcionam como no BI: ligam e desligam o que entra
@@ -153,7 +154,7 @@ function vbPizza(G){const tot=G.reduce((s,g)=>s+g[1],0);if(!tot)return '<div cla
   return `<div class="vb-pzbox">${s}</svg><div class="vb-pzleg">${G.map(([n,v],i)=>`<div class="vb-cl${VB.f.tipo===n?' on':''}" onclick="vbF('tipo',${vbE(JSON.stringify(n))})"><i style="background:${cores[i%5]}"></i><span>${vbE(n)}</span><b class="num">${fmt(v)}</b><small>${pctF(v,tot)}</small></div>`).join('')}</div></div>`}
 
 /* ---------- tela */
-const vbPag=()=>rotaAtual()[1]==='garantido'?'garantido':'comercial';
+const vbPag=()=>['garantido','prontos'].includes(rotaAtual()[1])?rotaAtual()[1]:'comercial';
 // faixa vermelha, título e abas (uma por página do BI)
 function vbCab(desc){const B=VB.B,fV=(EU.fontes||[]).find(x=>x.codigo==='vendas')||{},pg=vbPag();
   const chip=(c,n)=>{const x=(B.fontes||{})[c]||{};return `<span class="chip ${x.erro?'w':'ok'}" title="${esc(x.erro?'Erro na última leitura: '+x.erro:'Última mudança: '+(x.em||'—').replace('T',' ')+' · conferida '+(x.conferida||'—').replace('T',' '))}">${n} · ${x.em?dataBR(x.em):'sem carga'}</span>`};
@@ -162,8 +163,8 @@ function vbCab(desc){const B=VB.B,fV=(EU.fontes||[]).find(x=>x.codigo==='vendas'
     <span id="vb-carregando" class="vb-car" hidden>atualizando…</span></div>
   <div class="cab"><div><h1>Vendas 2</h1><p>${desc}</p></div>
     <div class="acoes"><a class="btn sec sm" href="#/vendas">Vendas (versão atual)</a><button class="btn sec sm" onclick="vbTela(true)">Recarregar</button></div></div>
-  <nav class="vb-abas" aria-label="Páginas do BI"><a href="#/vendas2"${pg==='comercial'?' class="on" aria-current="page"':''}>1 · Comercial</a><a href="#/vendas2/garantido"${pg==='garantido'?' class="on" aria-current="page"':''}>2 · Garantido e pós</a></nav>`}
-function vbPinta(){if(rotaAtual()[0]!=='vendas2'||!VB.P)return;if(vbPag()==='garantido')return vbPinta2();
+  <nav class="vb-abas" aria-label="Páginas do BI"><a href="#/vendas2"${pg==='comercial'?' class="on" aria-current="page"':''}>1 · Comercial</a><a href="#/vendas2/garantido"${pg==='garantido'?' class="on" aria-current="page"':''}>2 · Garantido e pós</a><a href="#/vendas2/prontos"${pg==='prontos'?' class="on" aria-current="page"':''}>3 · Unidades prontas</a></nav>`}
+function vbPinta(){if(rotaAtual()[0]!=='vendas2'||!VB.P)return;if(vbPag()==='garantido')return vbPinta2();if(vbPag()==='prontos')return vbPinta3();
   const P=VB.P,B=VB.B,mes=P.de,Lall=VB.L,L=vbSel(),Ls=vbSel(true);
   const nEt=k=>Lall.filter(r=>VB_TOG.find(t=>t[0]===k)[2].includes(r.et)).length;
   const ano=+mes.slice(0,4),anoA=ano-1,par=L.filter(r=>r.eq==='PARCERIA'),prop=L.filter(r=>r.eq!=='PARCERIA');
@@ -277,10 +278,10 @@ function vbSet(k,v){if(v)VB.f[k]=v;else delete VB.f[k];vbPinta()}
 // os números de uma linha das tabelas do BI (médias como o BI: só de quem tem o valor; % sobre o valor da venda)
 function vbAg(A){const q=k=>A.map(r=>r[k]==null?null:+r[k]),pv=k=>A.map(r=>r.vgv>0?(+r[k]||0)/r.vgv:null);
   return {n:A.length,rec:vbSoma(A,'ent'),vgv:vbAv(q('vgv')),m2:vbAv(q('vm2')),gar:vbAv(q('gar')),pgar:vbAv(A.map(r=>r.vgv>0&&r.gar!=null?r.gar/r.vgv:null)),
-    tot:vbSoma(A,'vgv'),pre:vbAv(q('pre')),ppre:vbAv(pv('pre')),pos:vbAv(q('pos')),ppos:vbAv(pv('pos')),pst:vbAv(q('pst')),ppst:vbAv(pv('pst'))}}
+    tot:vbSoma(A,'vgv'),mrec:vbAv(q('entr')),pre:vbAv(q('pre')),ppre:vbAv(pv('pre')),pos:vbAv(q('pos')),ppos:vbAv(pv('pos')),pst:vbAv(q('pst')),ppst:vbAv(pv('pst'))}}
 const VB_COL={n:['Qtde',x=>fmt(x.n)],pct:['%',(x,t)=>vbPc(t?x.n/t:null)],rec:['Recebimento',x=>vbN(x.rec)],vgv:['Média VGV',x=>vbN(x.vgv)],m2:['Média VLR m²',x=>vbN(x.m2)],
   gar:['Média garantido',x=>vbN(x.gar)],pgar:['Média % garantido',x=>vbPc(x.pgar)],tot:['Total VGV',x=>vbN(x.tot)],pre:['Média pré-chaves',x=>vbN(x.pre)],ppre:['Média % pré-chaves',x=>vbPc(x.ppre)],
-  pos:['Média pós-chaves',x=>vbN(x.pos)],ppos:['Média % pós-chaves',x=>vbPc(x.ppos)],pst:['Média pró-soluto',x=>vbN(x.pst)],ppst:['Média % pró-soluto',x=>vbPc(x.ppst)]};
+  pos:['Média pós-chaves',x=>vbN(x.pos)],ppos:['Média % pós-chaves',x=>vbPc(x.ppos)],pst:['Média pró-soluto',x=>vbN(x.pst)],mrec:['Média de recebimento',x=>vbN(x.mrec)],ppst:['Média % pró-soluto',x=>vbPc(x.ppst)]};
 // tabela agrupada: linhas por grupo (k), total embaixo; sub = grupo dentro do grupo (tipo de venda → tipologia, nas prontas)
 function vbTabela(A,k,cols,o){o=o||{};if(!A.length)return '<div class="vazio">Nenhuma venda com essa seleção.</div>';
   const tot=A.length,cab=`<tr><th>${o.rot||'Tipologia'}</th>${cols.map(c=>`<th class="n">${VB_COL[c][0]}</th>`).join('')}</tr>`;
@@ -392,6 +393,83 @@ function vbPinta2(){const P=VB.P,mes=P.de,atual=P.atual,L=vbSel2(),Lmes=VB.L.fil
   document.title='Garantido e pós · Vendas 2 · Base Central · Metrocasa';
   if(!VB.medindo)vbMede()}
 
+/* ---------- página 3 do BI: Vendas · Unidades Prontas (#/vendas2/prontos)
+   Base = vendas do mês vigente em unidade de quadrante 6, 7 ou 8 (pronta, transferência, recompra), em qualquer etapa da esteira.
+   Os botões de etapa são desta página (no BI, nenhum marcado = todos). */
+VB.sel3={venda:true,credito:true,ok100:true,proposta:true};
+const VB_CL3={validada:'VENDA',venda:'VENDA',prestador:'VENDA',credito:'CRÉDITO MC',ok100:'VENDA 100% OK',proposta:'COMERCIAL PROPOSTA'};
+const VB_CL3O=['COMERCIAL PROPOSTA','CRÉDITO MC','VENDA','VENDA 100% OK'],VB_CL3C={'COMERCIAL PROPOSTA':'p0','CRÉDITO MC':'p1','VENDA':'p2','VENDA 100% OK':'p3'};
+const vbPronta=r=>['6','7','8'].includes(r.q)&&VB_CL3[r.et];
+function vbTog3(k){VB.sel3[k]=!VB.sel3[k];vbPinta()}
+function vbSel3(){const et=VB_TOG.filter(t=>VB.sel3[t[0]]).flatMap(t=>t[2]);let L=VB.L.filter(r=>vbPronta(r)&&et.includes(r.et));
+  for(const [k,v] of Object.entries(VB.f))L=L.filter(r=>(r[k]??'(sem)')===v);return L}
+// barras empilhadas por etapa (como os ranks do BI): horizontais (superintendentes) ou em colunas (empreendimentos)
+function vbPilha(L,k,o){o=o||{};const M=new Map();for(const r of L){const g=r[k];if(g==null)continue;if(!M.has(g))M.set(g,{});const c=VB_CL3[r.et];M.get(g)[c]=(M.get(g)[c]||0)+1}
+  const G=[...M].map(([g,c])=>[g,c,Object.values(c).reduce((s,v)=>s+v,0)]).sort((a,b)=>b[2]-a[2]||String(a[0]).localeCompare(String(b[0]))).slice(0,o.max||12);
+  if(!G.length)return '<div class="vazio">Nada com essa seleção.</div>';
+  const mx=Math.max(...G.map(g=>g[2])),leg=`<div class="vb-leg">${VB_CL3O.map(c=>`<span><i class="vb-p ${VB_CL3C[c]}"></i>${c.toLowerCase()}</span>`).join('')}</div>`;
+  if(o.horiz){const W=vbW(o.id,420),lw=Math.min(130,W*.3),bh=22,H=G.length*(bh+10)+6,X=v=>(W-lw-30)*v/mx;
+    let s=`<svg viewBox="0 0 ${W} ${H}" class="graf vb-g" role="img" aria-label="${vbE(o.tit||'')}">`;
+    G.forEach(([g,c,t],i)=>{const y=6+i*(bh+10),on=VB.f[k]===g;let x=lw+4;
+      s+=`<g class="vb-cl${on?' on':''}" onclick="vbF('${k}',${vbE(JSON.stringify(g))})"><title>${vbE(g)}: ${VB_CL3O.filter(e=>c[e]).map(e=>e.toLowerCase()+' '+c[e]).join(' · ')}</title><text x="${lw}" y="${y+bh/2+4}" class="mx vb-ld">${vbE(g)}</text>`;
+      for(const e of VB_CL3O){if(!c[e])continue;const w=X(c[e]);s+=`<rect x="${x.toFixed(1)}" y="${y}" width="${Math.max(1,w).toFixed(1)}" height="${bh}" class="vb-p ${VB_CL3C[e]}"/>${w>14?`<text x="${(x+w/2).toFixed(1)}" y="${y+bh/2+4}" class="vb-pt3">${c[e]}</text>`:''}`;x+=w}
+      s+=`<text x="${(x+5).toFixed(1)}" y="${y+bh/2+4}" class="vl" style="text-anchor:start">${t}</text></g>`});
+    return leg+s+'</svg>'}
+  const W=vbW(o.id,560),H=o.h||230,top=24,bot=50,gw=W/G.length,bw=Math.min(52,gw*.66),Y=v=>(H-top-bot)*v/mx;
+  let s=`<svg viewBox="0 0 ${W} ${H}" class="graf vb-g" role="img" aria-label="${vbE(o.tit||'')}">`;
+  G.forEach(([g,c,t],i)=>{const cx=gw*(i+.5),on=VB.f[k]===g;let y=H-bot;
+    s+=`<g class="vb-cl${on?' on':''}" onclick="vbF('${k}',${vbE(JSON.stringify(g))})"><title>${vbE(g)}: ${VB_CL3O.filter(e=>c[e]).map(e=>e.toLowerCase()+' '+c[e]).join(' · ')}</title>`;
+    for(const e of VB_CL3O){if(!c[e])continue;const h=Y(c[e]);y-=h;s+=`<rect x="${(cx-bw/2).toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1,h).toFixed(1)}" class="vb-p ${VB_CL3C[e]}"/>${h>15?`<text x="${cx.toFixed(1)}" y="${(y+h/2+4).toFixed(1)}" class="vb-pt3">${c[e]}</text>`:''}`}
+    s+=`<text x="${cx.toFixed(1)}" y="${(y-6).toFixed(1)}" class="vl">${t}</text>`+vbQuebra(g,Math.max(7,Math.floor(gw/6.9))).map((x,j)=>`<text x="${cx.toFixed(1)}" y="${H-bot+15+j*12}" class="mx${gw<66?' pq':''}">${vbE(x)}</text>`).join('')+'</g>'});
+  return leg+s+`<line x1="0" x2="${W}" y1="${H-bot}" y2="${H-bot}" class="eixo"/></svg>`}
+function vbNegoc(L){if(!L.length)return '<div class="vazio">Nenhuma negociação com essa seleção.</div>';const A=L.slice().sort((a,b)=>VB_CL3O.indexOf(VB_CL3[a.et])-VB_CL3O.indexOf(VB_CL3[b.et])||String(a.emp).localeCompare(String(b.emp)));
+  return `<div class="vb-tw alto"><table class="vb-tb vb-bi vb-rel"><thead><tr><th>Mês vigente</th><th>Unidade</th><th>Estágio de contrato</th><th>Corretor</th><th>Gerente</th><th>Superint.</th><th class="n">VGV</th><th class="n">Recebimento</th></tr></thead>
+    <tbody>${A.map(r=>`<tr><td>${mesTxt(r.mes)}</td><td>${vbE(r.emp||'—')} <b>${vbE(r.un||'')}</b></td><td class="vb-est3">${vbE(r.est||'—')}</td><td>${vbE(r.vend||'—')}</td><td>${vbE(r.ger||'—')}</td><td>${vbE(r.sup||'—')}</td><td class="n">${vbN(r.vgv)}</td><td class="n">${vbN(r.entr)}</td></tr>`).join('')}
+    <tr class="tt"><td colspan="6">Total · ${fmt(A.length)}</td><td class="n">${vbN(vbSoma(A,'vgv'))}</td><td class="n">${vbN(vbSoma(A,'entr'))}</td></tr></tbody></table></div>`}
+function vbPinta3(){const P=VB.P,B=VB.B,mes=P.de,atual=P.atual,L=vbSel3(),Lp=VB.L.filter(vbPronta);
+  const meses=[...new Set(P.mensal.map(x=>x[0]))].filter(m=>m<=atual).sort().reverse().slice(0,24),filtros=Object.entries(VB.f),ano=+mes.slice(0,4),anoA=ano-1;
+  const nEt=k=>Lp.filter(r=>VB_TOG.find(t=>t[0]===k)[2].includes(r.et)).length;
+  const tog=([k,t])=>`<button class="vb-tog${VB.sel3[k]?' on':''}" onclick="vbTog3('${k}')" aria-pressed="${VB.sel3[k]}"><i></i><span><small>${t}</small><b class="num">${fmt(nEt(k))}</b></span></button>`;
+  const quadro=(tit,corpo,cl,sub)=>`<section class="vb-q ${cl||''}"><h3>${tit}</h3>${sub?`<p class="vb-sub">${sub}</p>`:''}${corpo}</section>`;
+  const PR={};for(const [m,n] of B.prontos||[])PR[m]=n;const ser=y=>MES_NOME.map((_,i)=>{const m=y+'-'+p2(i+1);return m>atual?null:(PR[m]||0)});
+  const nay=Object.fromEntries(B.nay||[]),c6=['n','pct','mrec','vgv','m2','tot'];
+  $('#app').innerHTML=`<div class="tela vb vb2">
+  ${vbCab('A página 3 do DASHBOARD do Power BI (Vendas · Unidades Prontas): negociações do mês vigente em unidades prontas, de transferência ou de recompra (quadrante 6, 7 ou 8), em qualquer etapa. Clique numa barra para filtrar a página.')}
+  <div class="vb-topo2">
+    <label class="vb-mes"><small>Mês vigente</small><select onchange="vbMes(this.value)">${meses.map(m=>`<option value="${m}"${m===mes?' selected':''}>${mesTxt(m)}${m===atual?' (atual)':''}</option>`).join('')}</select></label>
+    <div class="vb-card vb-n"><b class="num">${fmt(L.length)}</b><small>${filtros.length?'com o filtro':'selecionados'}</small></div>
+    <div class="vb-togs">${[VB_TOG[2],VB_TOG[0],VB_TOG[1],VB_TOG[3]].map(tog).join('')}</div>
+    <div class="vb-card" title="Coluna NAY (118) VENDAS CANCELADAS do HISTÓRICO, todas as datas, como o cartão do BI"><b class="num">${fmt(nay['RECOMPRA']||0)}</b><small>Recompra</small><span>todo o histórico</span></div>
+    <div class="vb-card" title="Coluna NAY (118) VENDAS CANCELADAS do HISTÓRICO, todas as datas, como o cartão do BI"><b class="num">${fmt(nay['TRANSF. ASSISTIDA']||0)}</b><small>Transf. assistida</small><span>todo o histórico</span></div>
+  </div>
+  ${filtros.length?`<div class="vb-filtros">${filtros.map(([k,v])=>`<button class="vb-fchip" onclick="vbF('${k}',${vbE(JSON.stringify(v))})">${VB_FN[k]||k}: <b>${vbE(String(v).replace(/^[A-I] · /,''))}</b> ×</button>`).join('')}<button class="btn lk" onclick="vbLimpa()">Tirar todos</button></div>`:''}
+  <div class="vb3-grade">
+    <div class="vb2-esq">
+      ${quadro('Rank de superintendentes',vbBox('p3s',vbPilha(L,'sup',{id:'p3s',horiz:true,tit:'Rank de superintendentes'})))}
+      ${quadro('Rank de gerentes',vbLista(vbGr(L,'ger'),{k:'ger',alto:true}))}
+    </div>
+    <div class="vb2-esq">
+      ${quadro('Rank de empreendimentos',vbBox('p3e',vbPilha(L,'emp',{id:'p3e',tit:'Rank de empreendimentos'})))}
+      ${quadro('Parâmetros de vendas por tipo de venda',vbTabela(L,'tv',c6,{rot:'Tipo de venda'}))}
+      ${quadro('Parâmetros de vendas por tipologia',vbTabela(L,'tip',c6))}
+    </div>
+    <div class="vb2-esq">
+      ${quadro('Evolutiva de vendas de unidades prontas',`<div class="vb-leg"><span><i class="a0"></i>${anoA} · ${fmt(ser(anoA).reduce((s,v)=>s+(v||0),0))}</span><span><i class="a1"></i>${ano} · ${fmt(ser(ano).reduce((s,v)=>s+(v||0),0))}</span></div>`+vbBox('p3v',vbAnos(ser(anoA),ser(ano),{id:'p3v',tit:'Vendas de unidades prontas por mês',h:240})),'','Validadas (SV CEF ou direto/NR) por mês vigente, empresa toda')}
+      ${quadro('Negociações de unidades prontas',vbNegoc(L),'','Do mês vigente escolhido')}
+    </div>
+  </div>
+  <details class="painel vb-notas"><summary>Como cada número é contado (e o que muda em relação ao BI)</summary><ul>
+    <li><b>Base:</b> vendas do mês vigente em unidade de quadrante 6, 7 ou 8 da base de vendas (pronta, transferência, recompra), em qualquer etapa da esteira. Os botões ligam e desligam as etapas, como no BI.</li>
+    <li><b>Recompra e transf. assistida:</b> coluna "NAY (118) VENDAS CANCELADAS" do HISTÓRICO, de todas as datas, como os cartões do BI.</li>
+    <li><b>Evolutiva:</b> validadas por mês vigente, empresa toda; não segue os botões nem os filtros. O BI desenha uma linha só de jan/${anoA} a dez/${ano}; aqui os dois anos ficam lado a lado por mês.</li>
+    <li><b>Recebimento</b> desta página é a ENTRADA da venda (coluna ENTRADA), como no BI; nas outras páginas é a entrada paga.</li>
+    <li><b>Rank de empreendimentos:</b> as cores são as etapas da esteira (no BI, a coluna PRE-VENDA OU VENDA da planilha).</li>
+    <li><b>Negociações:</b> a tabela mostra o mês escolhido; no BI ela soma o ano inteiro.</li>
+  </ul></details>
+  </div>`;
+  document.title='Unidades prontas · Vendas 2 · Base Central · Metrocasa';
+  if(!VB.medindo)vbMede()}
+
 /* ---------- estilo da tela (só desta página) */
 function vbCss(){if(document.getElementById('vb-css'))return;const s=document.createElement('style');s.id='vb-css';s.textContent=`
 main#app:has(> .tela.vb){max-width:none}
@@ -470,7 +548,13 @@ main#app:has(> .tela.vb){max-width:none}
 .vb-bi tr.tt td{background:var(--surface-2)}.vb-bi td.tt{font-weight:700;background:var(--surface-2)}
 .vb-tres3{margin-top:8px}.vb-tres3 td:first-child{font-weight:600}
 .vb-rel td:first-child{white-space:normal;min-width:170px}
-@media (max-width:1500px){.vb2-grade{grid-template-columns:1fr}}
+.vb3-grade{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.5fr) minmax(0,1.6fr);gap:12px;align-items:start}
+.graf .vb-p.p0{fill:var(--mc-red-700)}.graf .vb-p.p1{fill:var(--mc-red)}.graf .vb-p.p2{fill:#ef8a8e}.graf .vb-p.p3{fill:#f7c4c6}
+.vb-leg i.vb-p.p0{background:var(--mc-red-700)}.vb-leg i.vb-p.p1{background:var(--mc-red)}.vb-leg i.vb-p.p2{background:#ef8a8e}.vb-leg i.vb-p.p3{background:#f7c4c6}
+.vb-g .vb-pt3{font:600 10px var(--f-num);fill:#fff;text-anchor:middle;pointer-events:none}.vb-g .vb-ld{text-anchor:end}
+.vb-g .vb-cl.on .vb-p{stroke:var(--ink);stroke-width:1.5}
+.vb-est3{white-space:normal!important;min-width:160px;font-size:11px}
+@media (max-width:1500px){.vb2-grade,.vb3-grade{grid-template-columns:1fr}}
 @media (max-width:900px){.vb2-baixo{grid-template-columns:1fr}}
 @media (max-width:1500px){.vb-topo{grid-template-columns:auto auto repeat(3,minmax(120px,1fr))}.vb-togs{grid-column:1/-1;order:9}
   .vb-grade{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"sem dir" "rec pro" "pes pes" "fx fx"}.vb-fx{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
