@@ -4,7 +4,8 @@
    · #/vendas2/prontos = página 3 ("3. Vendas - Unidades Prontas", 2.43.0) · #/vendas2/esteira = página 4 ("4. Vendas - Esteira", 2.44.0)
    · #/vendas2/historico = página 5 ("5. Vendas - Histórico", 2.45.0, lê bc_vendas_bi5: o 118 inteiro)
    · #/vendas2/estoque = página 6 ("6. Estoque - Geral", 2.46.0, lê bc_vendas_bi6: planilha STOCK + tabelão do Anapro)
-   · #/vendas2/pronto = página 7 ("7. Estoque - Prontos", 2.47.0, lê bc_vendas_bi7; no BI a planilha dela está vazia).
+   · #/vendas2/pronto = página 7 ("7. Estoque - Prontos", 2.47.0, lê bc_vendas_bi7; no BI a planilha dela está vazia)
+   · #/vendas2/repasse = página 8 ("8. Repasse - Esteira", o "Controle Repasse", 2.48.0, lê bc_vendas_bi8: movfin + base de vendas + metas).
    Dados: bc_vendas_painel (linhas do mês vigente escolhido + mensal por etapa) e bc_vendas_bi1 (118 por data de contrato,
    estoque e lançamentos das planilhas do BI, recebimento da carteira e o tipo de venda da coluna ESCRITURA UAU).
    Os botões do topo (Venda, Crédito MC, Venda 100% OK, Comercial proposta) funcionam como no BI: ligam e desligam o que entra
@@ -157,7 +158,7 @@ function vbPizza(G){const tot=G.reduce((s,g)=>s+g[1],0);if(!tot)return '<div cla
   return `<div class="vb-pzbox">${s}</svg><div class="vb-pzleg">${G.map(([n,v],i)=>`<div class="vb-cl${VB.f.tipo===n?' on':''}" onclick="vbF('tipo',${vbE(JSON.stringify(n))})"><i style="background:${cores[i%5]}"></i><span>${vbE(n)}</span><b class="num">${fmt(v)}</b><small>${pctF(v,tot)}</small></div>`).join('')}</div></div>`}
 
 /* ---------- tela */
-const vbPag=()=>['garantido','prontos','esteira','historico','estoque','pronto'].includes(rotaAtual()[1])?rotaAtual()[1]:'comercial';
+const vbPag=()=>['garantido','prontos','esteira','historico','estoque','pronto','repasse'].includes(rotaAtual()[1])?rotaAtual()[1]:'comercial';
 // faixa vermelha, título e abas (uma por página do BI)
 function vbCab(desc){const B=VB.B,fV=(EU.fontes||[]).find(x=>x.codigo==='vendas')||{},pg=vbPag();
   const chip=(c,n)=>{const x=(B.fontes||{})[c]||{};return `<span class="chip ${x.erro?'w':'ok'}" title="${esc(x.erro?'Erro na última leitura: '+x.erro:'Última mudança: '+(x.em||'—').replace('T',' ')+' · conferida '+(x.conferida||'—').replace('T',' '))}">${n} · ${x.em?dataBR(x.em):'sem carga'}</span>`};
@@ -166,8 +167,8 @@ function vbCab(desc){const B=VB.B,fV=(EU.fontes||[]).find(x=>x.codigo==='vendas'
     <span id="vb-carregando" class="vb-car" hidden>atualizando…</span></div>
   <div class="cab"><div><h1>Vendas 2</h1><p>${desc}</p></div>
     <div class="acoes"><a class="btn sec sm" href="#/vendas">Vendas (versão atual)</a><button class="btn sec sm" onclick="vbTela(true)">Recarregar</button></div></div>
-  <nav class="vb-abas" aria-label="Páginas do BI"><a href="#/vendas2"${pg==='comercial'?' class="on" aria-current="page"':''}>1 · Comercial</a><a href="#/vendas2/garantido"${pg==='garantido'?' class="on" aria-current="page"':''}>2 · Garantido e pós</a><a href="#/vendas2/prontos"${pg==='prontos'?' class="on" aria-current="page"':''}>3 · Unidades prontas</a><a href="#/vendas2/esteira"${pg==='esteira'?' class="on" aria-current="page"':''}>4 · Esteira</a><a href="#/vendas2/historico"${pg==='historico'?' class="on" aria-current="page"':''}>5 · Histórico</a><a href="#/vendas2/estoque"${pg==='estoque'?' class="on" aria-current="page"':''}>6 · Estoque</a><a href="#/vendas2/pronto"${pg==='pronto'?' class="on" aria-current="page"':''}>7 · Prontos</a></nav>`}
-function vbPinta(){if(rotaAtual()[0]!=='vendas2'||!VB.P)return;if(vbPag()==='garantido')return vbPinta2();if(vbPag()==='prontos')return vbPinta3();if(vbPag()==='esteira')return vbPinta4();if(vbPag()==='historico')return vbPinta5();if(vbPag()==='estoque')return vbPinta6();if(vbPag()==='pronto')return vbPinta7();
+  <nav class="vb-abas" aria-label="Páginas do BI"><a href="#/vendas2"${pg==='comercial'?' class="on" aria-current="page"':''}>1 · Comercial</a><a href="#/vendas2/garantido"${pg==='garantido'?' class="on" aria-current="page"':''}>2 · Garantido e pós</a><a href="#/vendas2/prontos"${pg==='prontos'?' class="on" aria-current="page"':''}>3 · Unidades prontas</a><a href="#/vendas2/esteira"${pg==='esteira'?' class="on" aria-current="page"':''}>4 · Esteira</a><a href="#/vendas2/historico"${pg==='historico'?' class="on" aria-current="page"':''}>5 · Histórico</a><a href="#/vendas2/estoque"${pg==='estoque'?' class="on" aria-current="page"':''}>6 · Estoque</a><a href="#/vendas2/pronto"${pg==='pronto'?' class="on" aria-current="page"':''}>7 · Prontos</a><a href="#/vendas2/repasse"${pg==='repasse'?' class="on" aria-current="page"':''}>8 · Repasse</a></nav>`}
+function vbPinta(){if(rotaAtual()[0]!=='vendas2'||!VB.P)return;if(vbPag()==='garantido')return vbPinta2();if(vbPag()==='prontos')return vbPinta3();if(vbPag()==='esteira')return vbPinta4();if(vbPag()==='historico')return vbPinta5();if(vbPag()==='estoque')return vbPinta6();if(vbPag()==='pronto')return vbPinta7();if(vbPag()==='repasse')return vbPinta8();
   const P=VB.P,B=VB.B,mes=P.de,Lall=VB.L,L=vbSel(),Ls=vbSel(true);
   const nEt=k=>Lall.filter(r=>VB_TOG.find(t=>t[0]===k)[2].includes(r.et)).length;
   const ano=+mes.slice(0,4),anoA=ano-1,par=L.filter(r=>r.eq==='PARCERIA'),prop=L.filter(r=>r.eq!=='PARCERIA');
@@ -762,6 +763,66 @@ function vbPinta7(){const H=VB.p;if(!H.R&&!H.carregando)vbPCarrega();
   document.title='Prontos · Vendas 2 · Base Central · Metrocasa';
   if(!VB.medindo)vbMede()}
 
+/* ---------- página 8 do BI: Repasse · Esteira (o "Controle Repasse"): por empreendimento do repasse (fases por bloco, como no BI),
+   meta da planilha META DE EMPREENDIMENTOS, assinados no mês, esteira, demanda futura, vendas na SV, crédito MC e propostas */
+VB.r={R:null,fora:[],mt:0,mes:null,carregando:false,f:{}};
+async function vbRCarrega(){if(VB.r.carregando)return;VB.r.carregando=true;
+  try{const P=await rpc('bc_vendas_bi8');VB.r.mes=P.mes;VB.r.mt=+P.meta_total||0;VB.r.fora=P.fora||[];
+    VB.r.R=P.emps.map(a=>{const r=Object.fromEntries(P.cols.map((k,i)=>[k,a[i]]));r.meta=+r.meta||0;
+      r.grupo=r.meta>0?r.cls:'SEM META';r.falta=r.mes-r.meta;r.pot=r.cc+r.fut+r.est+r.sv;return r})}
+  catch(e){toast(esc(msgErro(e)),true)}finally{VB.r.carregando=false}
+  if(rotaAtual()[0]==='vendas2'&&vbPag()==='repasse')vbPinta()}
+function vbRF(k,v){if(v===''||VB.r.f[k]===v)delete VB.r.f[k];else VB.r.f[k]=v;vbPinta()}
+function vbPinta8(){const H=VB.r;if(!H.R&&!H.carregando)vbRCarrega();
+  const quadro=(tit,corpo,cl,sub)=>`<section class="vb-q ${cl||''}"><h3>${tit}</h3>${sub?`<p class="vb-sub">${sub}</p>`:''}${corpo}</section>`;
+  const fV=(EU.fontes||[]).find(x=>x.codigo==='movfin')||{};
+  let corpo='<div class="painel vazio">Carregando o controle do repasse…</div>';
+  if(H.R){let A=H.R;for(const [k,v] of Object.entries(H.f))A=A.filter(r=>r[k]===v);
+    const S=(L,k)=>L.reduce((a,r)=>a+(+r[k]||0),0),filt=Object.keys(H.f).length;
+    const meta=filt?S(A,'meta'):H.mt,ass=S(A,'mes'),pend=meta-ass;
+    const sel=(k,lab,ord)=>{let B=H.R;for(const [kk,v] of Object.entries(H.f))if(kk!==k)B=B.filter(r=>r[kk]===v);const vs=[...new Set(B.map(r=>r[k]))].sort((a,b)=>ord?ord.indexOf(a)-ord.indexOf(b):String(a).localeCompare(String(b)));
+      return `<label class="vb-mes"><small>${lab}</small><select onchange="vbRF('${k}',this.value)"><option value="">Todos</option>${vs.map(v=>`<option value="${vbE(v)}"${H.f[k]===v?' selected':''}>${vbE(v)}</option>`).join('')}</select></label>`};
+    const card=(t,v,sub,cl)=>`<div class="vb-card ${cl||''}"><small>${t}</small><b class="num">${fmt(v)}</b>${sub?`<span>${sub}</span>`:''}</div>`;
+    const fal=v=>`<td class="n${v<0?' vb8-neg':''}">${fmt(v)}</td>`;
+    const pct=r=>r.meta>0?Math.round(100*r.mes/r.meta):null;
+    const linha=r=>`<tr class="vb-cl${H.f.emp===r.emp?' on':''}" onclick="vbRF('emp',${vbE(JSON.stringify(r.emp))})"><td>${vbE(r.emp)}</td><td class="n">${fmt(r.meta)}</td><td class="n"><b>${fmt(r.mes)}</b></td>${fal(r.falta)}<td class="n">${fmt(r.est)}</td><td class="n">${fmt(r.fut)}</td><td class="n">${fmt(r.sv)}</td><td class="n">${fmt(r.cc)}</td><td class="n vb8-pot">${fmt(r.pot)}</td><td class="n">${fmt(r.prop)}</td></tr>`;
+    const tabela=(tit,L,sub)=>{if(!L.length&&filt)return '';L=L.slice().sort((a,b)=>b.meta-a.meta||b.pot-a.pot||a.emp.localeCompare(b.emp));
+      const t={meta:S(L,'meta'),mes:S(L,'mes'),est:S(L,'est'),fut:S(L,'fut'),sv:S(L,'sv'),cc:S(L,'cc'),pot:S(L,'pot'),prop:S(L,'prop')};
+      return quadro(tit,L.length?`<div class="vb-tw"><table class="vb-tb vb-bi vb8-tb"><thead><tr><th>Empreendimento</th><th class="c">Meta</th><th class="c">Mês</th><th class="c">Faltam (mês)</th><th class="c">Esteira repasse</th><th class="c">Demanda futura</th><th class="c">Vendas na SV</th><th class="c">Qtd C&amp;C</th><th class="c">Potencial</th><th class="c">Propostas</th></tr></thead><tbody>
+        ${L.map(linha).join('')}<tr class="tt"><td>Total · ${fmt(L.length)}</td><td class="n">${fmt(t.meta)}</td><td class="n">${fmt(t.mes)}</td>${fal(t.mes-t.meta)}<td class="n">${fmt(t.est)}</td><td class="n">${fmt(t.fut)}</td><td class="n">${fmt(t.sv)}</td><td class="n">${fmt(t.cc)}</td><td class="n">${fmt(t.pot)}</td><td class="n">${fmt(t.prop)}</td></tr></tbody></table></div>`:'<div class="vazio">Nenhum empreendimento com essa seleção.</div>','',sub)};
+    const AS=A.filter(r=>r.mes>0||r.meta>0).sort((a,b)=>b.mes-a.mes||b.meta-a.meta||a.emp.localeCompare(b.emp));
+    const nomeMes=H.mes?new Date(H.mes+'-15').toLocaleDateString('pt-BR',{month:'long',year:'numeric'}):'';
+    corpo=`<div class="vb8-topo">
+        <div class="vb-q vb8-fil">${sel('emp','Empreendimento')}${sel('grupo','Classificação',['DEMANDA MÍNIMA','AGREGAÇÃO','SEM META'])}</div>
+        <div class="vb8-cards">
+          ${card('Assinados',ass,nomeMes,'vb8-dest')}${card('Esteira repasse',S(A,'est'),'fases 1 a 4, sem minuta')}${card('Demanda futura',S(A,'fut'),'sem minuta')}
+          ${card('Vendas na SV',S(A,'sv'),'validadas, fora do movfin')}${card('Vendas no crédito',S(A,'cc'),'crédito MC, CEF')}${card('Potencial',S(A,'pot'),'crédito + futura + esteira + SV','vb8-dest')}
+          ${card('Propostas',S(A,'prop'),'proposta e 100% OK, CEF')}${card('Meta',meta,filt?'dos filtrados':'do mês')}${card('Meta pendente',pend,meta>0?Math.round(100*ass/meta)+'% da meta assinada':'')}
+        </div></div>
+      <div class="vb8-grade">
+        ${quadro('Relação de assinados',AS.length?`<div class="vb-tw alto"><table class="vb-tb vb-bi vb8-as"><thead><tr><th>Empreendimento</th><th class="c">Qtd</th><th class="c">Meta</th><th class="c">Faltam (mês)</th><th class="c">% da meta</th></tr></thead><tbody>
+          ${AS.map(r=>`<tr class="vb-cl${H.f.emp===r.emp?' on':''}" onclick="vbRF('emp',${vbE(JSON.stringify(r.emp))})"><td>${vbE(r.emp)}</td><td class="n"><b>${fmt(r.mes)}</b></td><td class="n">${fmt(r.meta)}</td>${fal(r.falta)}<td class="n">${pct(r)==null?'—':`<span class="vb8-bar"><i style="width:${Math.min(100,pct(r))}%"></i></span>${pct(r)}%`}</td></tr>`).join('')}
+          <tr class="tt"><td>Total</td><td class="n">${fmt(S(AS,'mes'))}</td><td class="n">${fmt(S(AS,'meta'))}</td>${fal(S(AS,'mes')-S(AS,'meta'))}<td class="n">${S(AS,'meta')?Math.round(100*S(AS,'mes')/S(AS,'meta'))+'%':'—'}</td></tr></tbody></table></div>`:'<div class="vazio">Nenhum assinado nem meta com essa seleção.</div>','vb8-ass','Assinados no mês = data da minuta no mês, fase assinado, registrado ou finalizado')}
+        <div class="vb8-tres">
+          ${tabela('Empreendimentos de demanda mínima',A.filter(r=>r.grupo==='DEMANDA MÍNIMA'),'Cangaíba fases 1 e 2, Prime Alto do Ipiranga e Clube Anália Franco')}
+          ${tabela('Empreendimentos em agregação',A.filter(r=>r.grupo==='AGREGAÇÃO'),'Os demais com meta')}
+          ${tabela('Empreendimentos sem meta',A.filter(r=>r.grupo==='SEM META'))}
+        </div></div>`}
+  $('#app').innerHTML=`<div class="tela vb vb2">
+  ${vbCab('A página 8 do DASHBOARD do Power BI (Repasse · Esteira, o "Controle Repasse"): meta, assinados do mês e o que vem pela frente, por empreendimento. Clique numa linha para filtrar a página.')}
+  ${corpo}
+  <details class="painel vb-notas" open><summary>De onde vem (e o que muda em relação ao BI)</summary><ul>
+    <li><b>Movfin</b> ${fV.data_base?'de '+dataBR(fV.data_base)+(fV.em?', subida em '+dataBR(fV.em)+' '+fV.em.slice(11,16):''):'da Base Central'} · <b>base de vendas</b> sincronizada a cada 15 min · <b>metas</b> da planilha META DE EMPREENDIMENTOS do BI (nova fonte bi_metas, de hora em hora).</li>
+    <li>Empreendimento = o "Empreendimento Correto" do BI: Cangaíba, Parque do Carmo, Prime Vila Ema e Vista Cupecê separados em fases pelo bloco. Meta = a maior meta do empreendimento na planilha.</li>
+    <li><b>Assinados (mês)</b> = data da minuta no mês corrente e fase assinado, registrado ou finalizado. <b>Esteira</b> = fases entrevista, FGTS/subir, na CEHOP e conforme, sem minuta. <b>Demanda futura</b> = fase demanda futura, sem minuta. <b>Faltam</b> = assinados − meta.</li>
+    <li><b>Vendas na SV</b> = SV validado CEF do mês vigente e do anterior que ainda não está no movfin. <b>Crédito</b> e <b>propostas</b> = base de vendas do mês vigente, só CEF, pela mesma lista de estágios do BI (crédito inclui "devolvido com pendência comercial"; propostas incluem desistência, prestadores e 100% OK). <b>Potencial</b> = crédito + demanda futura + esteira + vendas na SV.</li>
+    <li><b>No BI a "Relação de assinados" está com aviso de correção</b> (total 0); aqui ela já sai do movfin.</li>
+    ${H.fora.length?`<li><b>Ficam de fora, como no BI</b>, as vendas cujo empreendimento na base de vendas tem nome diferente do movfin (o BI liga os dois pelo nome): ${H.fora.map(f=>`${vbE(f[0])} (${fmt(f[1])} no crédito, ${fmt(f[2])} propostas)`).join(' · ')}.</li>`:''}
+  </ul></details>
+  </div>`;
+  document.title='Repasse · Vendas 2 · Base Central · Metrocasa';
+  if(!VB.medindo)vbMede()}
+
 /* ---------- estilo da tela (só desta página) */
 function vbCss(){if(document.getElementById('vb-css'))return;const s=document.createElement('style');s.id='vb-css';s.textContent=`
 main#app:has(> .tela.vb){max-width:none}
@@ -869,6 +930,16 @@ tr.vb-cl{cursor:pointer}
 .vb7-topo{display:grid;grid-template-columns:200px minmax(0,1.4fr) minmax(0,2fr);gap:12px;margin-bottom:12px;align-items:stretch}.vb7-topo .vb-card{text-align:center}.vb7-topo .vb-card b.num{font-size:40px}
 .vb7-trat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.vb7-trat .vb-tg{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:8px;cursor:pointer;font:inherit}.vb7-trat .vb-tg b{font-size:22px}.vb7-trat .vb-tg small{font-size:var(--t-xs);color:var(--ink-3);font-weight:600}.vb7-trat .vb-tg.on{background:var(--mc-red-50);border-color:var(--mc-red)}.vb7-trat .vb-tg:disabled{opacity:.45;cursor:default}
 .vb7-fil{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;background:var(--mc-red-50)}.vb7-fil select{width:100%}
+.vb8-topo{display:grid;grid-template-columns:260px minmax(0,1fr);gap:12px;margin-bottom:12px;align-items:stretch}
+.vb8-fil{display:flex;flex-direction:column;gap:8px;justify-content:center;background:var(--mc-red-50)}.vb8-fil select{width:100%}
+.vb8-cards{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:8px}.vb8-cards .vb-card{text-align:center;min-height:74px;padding:8px 6px}.vb8-cards .vb-card b.num{font-size:24px}
+.vb8-cards .vb8-dest{background:var(--mc-red-50);border-color:var(--mc-red)}.vb8-cards .vb8-dest b.num{color:var(--mc-red-700)}
+.vb8-grade{display:grid;grid-template-columns:minmax(420px,1fr) minmax(0,2.6fr);gap:12px;align-items:start}
+.vb8-ass .vb-tw.alto{max-height:820px}.vb8-tres{display:flex;flex-direction:column;gap:12px;min-width:0}
+.vb8-as td:first-child{white-space:normal}.vb8-tb td:first-child{white-space:normal;min-width:190px}.vb-bi td.vb8-neg{color:var(--mc-red-700);font-weight:600}.vb-bi td.vb8-pot{font-weight:700}
+.vb8-bar{display:inline-block;width:46px;height:7px;border-radius:4px;background:var(--surface-2);margin-right:6px;vertical-align:middle;overflow:hidden}.vb8-bar i{display:block;height:100%;background:var(--mc-red)}
+@media (max-width:1500px){.vb8-cards{grid-template-columns:repeat(5,minmax(0,1fr))}.vb8-grade{grid-template-columns:1fr}}
+@media (max-width:900px){.vb8-topo{grid-template-columns:1fr}.vb8-cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .vb7-l1{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.8fr);gap:12px;margin-bottom:12px}
 @media (max-width:1100px){.vb7-topo,.vb7-l1{grid-template-columns:1fr}}tr.vb-cl.on td{background:var(--mc-red-50)}
 @media (max-width:1100px){.vb6-cards{grid-template-columns:repeat(3,minmax(0,1fr))}.vb6-l1,.vb6-l3{grid-template-columns:1fr}}
