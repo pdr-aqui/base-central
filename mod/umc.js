@@ -7,7 +7,7 @@ window.MODULOS=window.MODULOS||{};
    O CPF nunca chega como chave: a pessoa é identificada pelo id (uuid) da ETV no Supabase. */
 function montaUMC(RAIZ, CTX) {
 'use strict';
-const VERSAO_MOD = '1.0.0';
+const VERSAO_MOD = '1.1.0';
 
 /* ------------------------------------------------------------------ utilidades */
 const $ = s => RAIZ.querySelector(s);
@@ -60,7 +60,7 @@ const ok = h => CTX.toast(h);
 /* ------------------------------------------------------------------ estado */
 let EU = null, TURMAS = [], T = null, TSEL = null, DIA = null, VISTA = '', SUB = 'presenca', PREST = null;
 let BUF = {};                 // alterações ainda não salvas: BUF[tipo][chave] = item
-const FP = { q: '', dir: '', etapa: '' };
+const FP = { q: '', dir: '', etapa: '', ac: '' };
 const RG = (k, d) => EU && EU.regras && EU.regras[k] != null ? EU.regras[k] : d;
 const pode = a => !!(EU && EU.pode && EU.pode[a]);
 const LOGO = new URL('mod/umc-img/umc.png', document.baseURI).href;
@@ -411,8 +411,19 @@ function etapa(p) {
 }
 function filtraPrest() {
   const q = sa(FP.q).trim();
-  return (PREST || []).filter(p => (!q || sa(p.nome + ' ' + (p.apelido || '') + ' ' + (p.id || '')).includes(q)) && (!FP.dir || p.diretor === FP.dir) && (!FP.etapa || etapa(p)[2] === FP.etapa));
+  return (PREST || []).filter(p => (!q || sa(p.nome + ' ' + (p.apelido || '') + ' ' + (p.id || '')).includes(q)) && (!FP.dir || p.diretor === FP.dir) && (!FP.etapa || etapa(p)[2] === FP.etapa) && (!FP.ac || acCod(p) === FP.ac || (FP.ac === 'repos' && p.ac_repos > 0)));
 }
+/* Metro Academy (só leitura do módulo Academy): onde a pessoa está na trilha N1–N4 */
+const acCod = p => p.ac_total == null ? 'sem' : !p.ac_nivel ? 'completa' : p.ac_nivel;
+function acHtml(p) {
+  if (p.ac_total == null) return '<span class="mini">sem aula</span>';
+  const cert = (p.ac_cert || []).length ? ` <small class="mini">certificado ${esc(p.ac_cert.join(', '))}</small>` : '';
+  if (!p.ac_nivel) return chip('Trilha completa', 'ok') + cert;
+  const n = (p.ac_niveis || {})[p.ac_nivel] || { feitas: 0, total: 0 };
+  return chip(`${p.ac_nivel} · ${n.feitas}/${n.total} aulas`, n.feitas ? 'az' : '', p.ac_ultima ? 'última presença ' + br(p.ac_ultima) : '')
+    + (p.ac_repos ? ' ' + chip(p.ac_repos + (p.ac_repos === 1 ? ' reposição' : ' reposições'), 'w') : '') + cert;
+}
+const acTexto = p => p.ac_total == null ? 'Sem aula' : !p.ac_nivel ? 'Trilha completa' : `${p.ac_nivel} · ${((p.ac_niveis || {})[p.ac_nivel] || {}).feitas || 0}/${((p.ac_niveis || {})[p.ac_nivel] || {}).total || 0} aulas`;
 function vPrest() {
   if (!PREST) return '<div class="esqueleto"></div>';
   const L = filtraPrest(), dirs = [...new Set(PREST.map(p => p.diretor).filter(Boolean))].sort();
@@ -422,14 +433,16 @@ function vPrest() {
   return `
   <div class="umc-filtro"><label class="campo umc-busca">Buscar<input id="uQ" placeholder="Nome, apelido ou ID" value="${esc(FP.q)}"></label>
     <label class="campo">Diretoria<select data-f="fdir"><option value="">Todas</option>${dirs.map(d => `<option${d === FP.dir ? ' selected' : ''}>${esc(d)}</option>`).join('')}</select></label>
+    <label class="campo">Metro Academy<select data-f="fac">${[['', 'Todos'], ['sem', 'Sem aula'], ['N1', 'Em N1'], ['N2', 'Em N2'], ['N3', 'Em N3'], ['N4', 'Em N4'], ['completa', 'Trilha completa'], ['repos', 'Com reposição aberta']]
+      .map(([c, r]) => `<option value="${c}"${c === FP.ac ? ' selected' : ''}>${r}${c ? ' · ' + (c === 'repos' ? PREST.filter(p => p.ac_repos > 0).length : PREST.filter(p => acCod(p) === c).length) : ''}</option>`).join('')}</select></label>
     <div class="acoes">${pode('exportar') ? '<button class="btn sec" data-a="expPrest">Exportar Excel</button>' : ''}</div></div>
   <div class="chips umc-etapas">${ET.map(([c, r, n]) => `<button class="chip${FP.etapa === c ? ' mc' : ''}" data-a="etapa" data-e="${c}">${r} · ${n}</button>`).join('')}</div>
-  <div class="painel umc-tab"><table class="t resp"><thead><tr><th>Prestador</th><th>ID</th><th>Gestão</th><th class="n">Dias de casa</th><th>Turma</th><th>Presença</th>${pode('notas') ? '<th class="n">Prova</th>' : ''}<th>Etapa</th><th>Situação ETV</th></tr></thead><tbody>
+  <div class="painel umc-tab"><table class="t resp"><thead><tr><th>Prestador</th><th>ID</th><th>Gestão</th><th class="n">Dias de casa</th><th>Turma</th><th>Presença</th>${pode('notas') ? '<th class="n">Prova</th>' : ''}<th>Etapa</th><th>Metro Academy</th><th>Situação ETV</th></tr></thead><tbody>
   ${L.slice(0, 400).map(p => { const e = etapa(p); return `<tr><td data-r="Prestador">${quem(p)}</td><td data-r="ID" class="mono">${esc(p.id || '—')}</td>
     <td data-r="Gestão">${esc(p.superintendente || '—')} › ${esc(p.gerente || '—')}</td><td class="n" data-r="Dias de casa">${p.data_entrada ? diasEntre(p.data_entrada, p.data_saida || HOJE()) : '—'}</td>
     <td data-r="Turma" class="mono">${esc(p.turma || '—')}</td><td data-r="Presença">${p.turma ? esc(p.presenca) : '—'}</td>
-    ${pode('notas') ? `<td class="n" data-r="Prova">${p.prova == null ? '—' : n1(p.prova)}</td>` : ''}<td data-r="Etapa">${chip(e[0], e[1])}</td><td data-r="Situação ETV" class="mini">${esc(p.situacao || '—')}</td></tr>` }).join('')
-    || '<tr><td colspan="9" class="vazio">Nada com esse filtro. <button class="btn lk" data-a="limpaFiltro">Limpar filtros</button></td></tr>'}
+    ${pode('notas') ? `<td class="n" data-r="Prova">${p.prova == null ? '—' : n1(p.prova)}</td>` : ''}<td data-r="Etapa">${chip(e[0], e[1])}</td><td data-r="Metro Academy">${acHtml(p)}</td><td data-r="Situação ETV" class="mini">${esc(p.situacao || '—')}</td></tr>` }).join('')
+    || '<tr><td colspan="10" class="vazio">Nada com esse filtro. <button class="btn lk" data-a="limpaFiltro">Limpar filtros</button></td></tr>'}
   </tbody></table>${L.length > 400 ? `<p class="mini">Mostrando 400 de ${L.length}. Use a busca para achar os outros.</p>` : ''}</div>`;
 }
 
@@ -441,7 +454,8 @@ async function abreFicha(k) {
 }
 function pintaFicha() {
   const F = FICHA, p = F.pessoa, c = F.cad || {}, d = F.doc || {}, onb = F.turmas.find(t => t.programa === 'onb');
-  const abas = [['resumo', 'Resumo'], ['onb', 'Onboarding'], ['doc', 'Documentação'], ...(F.apont ? [['apont', 'Apontamentos']] : []), ['hist', 'Histórico']];
+  const abas = [['resumo', 'Resumo'], ['onb', 'Onboarding'], ['doc', 'Documentação'], ['aca', 'Metro Academy'], ...(F.apont ? [['apont', 'Apontamentos']] : []), ['hist', 'Histórico']];
+  const AC = F.academy || {}, ACR = AC.resumo;
   const passo = (r, st, sub) => `<li class="${st}"><b>${r}</b><small>${sub || ''}</small></li>`;
   const corpo = {
     resumo: () => { const m = onb ? (() => { const ch = Object.keys(onb.pres || {}), pr = ch.filter(x => ['presente', 'atraso'].includes(onb.pres[x].s)).length; return { ch: ch.length, pr } })() : null;
@@ -449,7 +463,7 @@ function pintaFicha() {
       return `<ol class="umc-trilha">
         ${passo('Onboarding', onb ? (onb.status === 'em_curso' ? 'atual' : onb.status === 'concluido' ? 'feito' : 'parou') : '', onb ? onb.codigo + ' · ' + STM[onb.status] : 'sem turma')}
         ${passo('Liberação', d.liberado ? 'feito' : onb ? 'atual' : '', d.liberado ? br(d.data_liberacao) : 'pendente')}
-        ${passo('Jornada 7–60', '', 'fase 3')}${passo('Metro Academy N1–N4', '', 'fase 3')}${passo('PEG', '', 'gestores · fase 3')}</ol>
+        ${passo('Jornada 7–60', '', 'fase 3')}${passo('Metro Academy N1–N4', !ACR ? '' : !ACR.nivel_atual ? 'feito' : 'atual', !ACR ? 'sem aula' : !ACR.nivel_atual ? 'trilha completa' : `${ACR.nivel_atual} · ${(ACR.niveis[ACR.nivel_atual] || {}).feitas || 0}/${(ACR.niveis[ACR.nivel_atual] || {}).total || 0} aulas`)}${passo('PEG', '', 'gestores · fase 3')}</ol>
       <div class="umc-kpis umc-kpis-p">${kpi(m && m.ch ? pct(m.pr, m.ch) : '—', 'Presença', m ? `${m.pr} de ${m.ch}` : '')}
         ${F.apont ? kpi(onb && onb.prova && onb.prova.nota != null ? n1(onb.prova.nota) : '—', 'Prova', 'de 0 a 30') : ''}
         ${F.apont ? kpi(av.length ? n1(av.reduce((x, y) => x + y, 0) / av.length) : '—', 'Avaliação', 'média de 1 a 5') : ''}
@@ -469,6 +483,7 @@ function pintaFicha() {
       <dt>Liberação</dt><dd>${d.liberado ? chip('Liberado ' + br(d.data_liberacao), 'ok') : chip('Não liberado', 'w')}${d.pendencia ? ' · ' + esc(d.pendencia) : ''}</dd>
       <dt>Observação</dt><dd>${esc(c.obs || '—')}</dd><dt>Status na UMC</dt><dd>${c.status_geral === 'desligado' ? chip('Desligado', 'r', c.motivo_status || '') : chip('Ativo', 'ok')}</dd></dl>`,
     apont: () => (F.apont || []).length ? F.apont.map(aptHtml).join('') : '<div class="vazio">Nenhum apontamento.</div>',
+    aca: () => fichaAcademy(AC),
     hist: () => F.historico.length ? `<table class="t umc-hist"><thead><tr><th>Quando</th><th>Quem</th><th>O quê</th><th>Mudou</th></tr></thead><tbody>${F.historico.map(h => `<tr><td class="nw">${brh(h.quando)}</td><td>${esc(primeiro(h.quem))}</td>
       <td>${esc(TAB[h.tabela] || h.tabela)} · ${h.acao === 'insert' ? 'criou' : h.acao === 'update' ? 'alterou' : 'removeu'}</td><td>${difHtml(h)}${h.motivo ? `<div class="umc-mot-h">Motivo: ${esc(h.motivo)}</div>` : ''}</td></tr>`).join('')}</tbody></table>` : '<div class="vazio">Sem alterações registradas.</div>'
   }[FABA]();
@@ -478,6 +493,23 @@ function pintaFicha() {
       <div class="acoes">${pode('cadastro') ? '<button class="btn sec sm" data-a="editarCad">Editar cadastro</button>' : ''}<button class="btn ghost sm" data-a="fechar" aria-label="Fechar">✕</button></div></div>
     <nav class="umc-sub">${abas.map(([c, r]) => `<button data-a="fAba" data-s="${c}" class="${c === FABA ? 'on' : ''}">${r}</button>`).join('')}</nav>
     <div class="umc-ficha-corpo">${corpo}</div></div>`);
+}
+/* aba Metro Academy da ficha: lê o módulo Academy, não altera nada lá */
+const PRES_AC = { 'Presente': 'ok', 'Falta': 'r', 'Em mesa': 'w', 'Justificada / afastado': 'az', 'Pendente': '', 'Desligado': 'r', 'Não se aplica': '' };
+function fichaAcademy(AC) {
+  const R0 = AC.resumo;
+  if (!R0) return '<div class="vazio">Ainda não foi convocado para nenhuma aula do Metro Academy.</div>';
+  const nv = Object.keys(R0.niveis || {}).sort();
+  const porNivel = n => (AC.aulas || []).filter(a => a.nivel === n);
+  return `<p class="mini">Lido do Metro Academy (módulo Academy da Base Central). Para lançar chamada, prova ou certificado, use o Academy.</p>
+    <div class="umc-crit">${nv.map(n => { const x = R0.niveis[n]; return barra(`${n}${x.cert ? ' · certificado ' + brc(x.cert) : ''}`, x.feitas, x.total, `${x.feitas}/${x.total}`, x.cert ? 'ok' : x.feitas ? '' : 'vz') }).join('')}</div>
+    ${(AC.reposicoes || []).length ? `<div class="aviso w">Reposição aberta: ${AC.reposicoes.map(r => esc(r.aula) + (r.data_programada ? ' (agendada ' + brc(r.data_programada) + ')' : '')).join(', ')}</div>` : ''}
+    ${nv.map(n => `<div class="bloco"><h4>${n}</h4><div class="umc-pres-l">${porNivel(n).map(a => chip(`A${a.numero} · ${a.titulo}`, a.feita ? 'ok' : '', a.feita ? `feita ${br(a.feita)}${a.criterio === 'equivalencia' ? ' (registrada como já feita)' : ''}` : 'pendente')).join('')}</div></div>`).join('')}
+    ${AC.provas && AC.provas.length ? `<h3>Provas</h3>${AC.provas.map(r => `<p>${esc(r.nivel)} · ${br(r.data)} · ${r.resultado === 'aprovado' ? chip('Aprovado', 'ok') : chip('Reprovado', 'r')}${r.nota != null ? ' · nota ' + n1(r.nota) : ''}</p>`).join('')}` : ''}
+    <h3>Aulas convocadas <small class="mini">${(AC.sessoes || []).length}</small></h3>
+    ${(AC.sessoes || []).length ? `<table class="t umc-hist"><thead><tr><th>Data</th><th>Aula</th><th>Turma</th><th>Presença</th></tr></thead><tbody>${AC.sessoes.map(s => `<tr><td class="nw">${br(s.data)}</td>
+      <td>${esc(s.aula)} · ${esc(s.titulo)}${s.reposicao ? ' ' + chip('reposição', 'w') : ''}</td><td>${esc(s.turma)}${s.treinador ? ' · ' + esc(s.treinador) : ''}</td>
+      <td>${chip(s.presenca, PRES_AC[s.presenca] || '', s.motivo || '')}</td></tr>`).join('')}</tbody></table>` : '<div class="vazio">Nenhuma convocação.</div>'}`;
 }
 const aptHtml = x => `<div class="umc-apt">${chip(APT[x.tipo][0], APT[x.tipo][1])}<div><small class="mini">${br(x.dia)} · ${esc(x.turma || '')} · ${esc(primeiro(x.por))}</small><p>${esc(x.texto)}</p></div></div>`;
 function difHtml(h) {
@@ -643,7 +675,9 @@ function expPrest() {
   const L = filtraPrest(), rows = L.map(p => ({ 'ID': p.id || '', 'Nome': p.nome, 'Apelido': p.apelido || '', 'Função': p.funcao || '', 'Situação ETV': p.situacao || '',
     'Diretor': p.diretor || '', 'Superintendente': p.superintendente || '', 'Gerente': p.gerente || '', 'Entrada': p.data_entrada || '', 'Saída': p.data_saida || '',
     'Turma': p.turma || '', 'Status na turma': p.status_turma ? STM[p.status_turma] : '', 'Presença': p.turma ? p.presenca : '',
-    ...(pode('notas') ? { 'Prova': p.prova ?? '' } : {}), 'Etapa': etapa(p)[0], 'Liberado': p.liberado ? 'Sim' : 'Não', 'Data da liberação': p.data_liberacao || '' }));
+    ...(pode('notas') ? { 'Prova': p.prova ?? '' } : {}), 'Etapa': etapa(p)[0], 'Liberado': p.liberado ? 'Sim' : 'Não', 'Data da liberação': p.data_liberacao || '',
+    'Metro Academy': acTexto(p), 'Aulas feitas (N1–N4)': p.ac_total == null ? '' : `${p.ac_feitas}/${p.ac_total}`, 'Certificados': (p.ac_cert || []).join(', '),
+    'Reposições abertas': p.ac_repos || '', 'Última presença no Academy': p.ac_ultima || '' }));
   baixaXlsx(`METROCASA_UMC_PRESTADORES_${dataArq()}.xlsx`, leiaMe('PRESTADORES', [`${rows.length} pessoas com o filtro da tela${FP.q ? ` (busca "${FP.q}")` : ''}${FP.dir ? ` · diretoria ${FP.dir}` : ''}.`, 'Sem CPF e sem dados bancários.']), [['Prestadores', rows, L.length]]);
 }
 
@@ -827,7 +861,7 @@ RAIZ.addEventListener('click', async e => {
   if (a === 'expTurma') return expTurma();
   if (a === 'expPrest') return expPrest();
   if (a === 'etapa') { FP.etapa = b.dataset.e; return pinta() }
-  if (a === 'limpaFiltro') { FP.q = FP.dir = FP.etapa = ''; return pinta() }
+  if (a === 'limpaFiltro') { FP.q = FP.dir = FP.etapa = FP.ac = ''; return pinta() }
   if (a === 'pres') { const r = b.closest('[data-k]'); const x = bufPres(r.dataset.k); x.s = b.dataset.s; return pinta() }
   if (a === 'todosPresentes') { for (const al of T.alunos) if ((al.status === 'em_curso' || al.status === 'concluido') && !(al.pres || {})[DIA] && !(BUF.presenca || {})[al.k + '|' + DIA]) bufPres(al.k).s = 'presente'; return pinta() }
   if (a === 'descartar') { BUF = {}; return pinta() }
@@ -848,6 +882,7 @@ RAIZ.addEventListener('change', async e => {
   if (f === 'turma') { if (temBuf() && !confirm('Há alterações sem salvar nesta turma. Trocar descarta. Continuar?')) { el.value = TSEL; return } BUF = {};
     try { await carregaTurma(Number(el.value)) } catch (x) { return falha(x) } return pinta() }
   if (f === 'fdir') { FP.dir = el.value; return pinta() }
+  if (f === 'fac') { FP.ac = el.value; return pinta() }
   const r = el.closest('[data-k]'); if (!r) return; const k = r.dataset.k;
   if (f === 'pconf') { bufPres(k).conf = el.checked; return pinta() }
   if (VISTA !== 'lancar') return;
