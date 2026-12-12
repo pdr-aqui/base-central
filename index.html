@@ -62,10 +62,12 @@
 .acc-res{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 var(--s-3)}.acc-res a{text-decoration:none}
 .acc2 td{vertical-align:top}.acc2 .niv{display:inline-block;font-size:var(--t-xs);font-weight:700;padding:2px 9px;border-radius:var(--r-pill);background:var(--surface-2);color:var(--ink-2);border:1px solid var(--line);white-space:nowrap}
 .acc2 .niv.n1{background:var(--ink);color:#fff;border-color:var(--ink)}.acc2 .niv.n2{background:var(--mc-red);color:#fff;border-color:var(--mc-red)}.acc2 .niv.n3{background:var(--mc-red-50);color:var(--mc-red-700);border-color:var(--mc-red-100)}
-.acc2 tr.acc-n2 td.acc-p{padding-left:22px}.acc2 tr.acc-n3 td.acc-p{padding-left:34px}.acc2 tr.acc-n4 td.acc-p,.acc2 tr.acc-n5 td.acc-p,.acc2 tr.acc-n6 td.acc-p,.acc2 tr.acc-n7 td.acc-p{padding-left:46px}
+.acc2 tr.acc-n2 td.acc-p{padding-left:20px}.acc2 tr.acc-n3 td.acc-p{padding-left:30px}.acc2 tr.acc-n4 td.acc-p{padding-left:40px}.acc2 tr.acc-n5 td.acc-p{padding-left:46px}.acc2 tr.acc-n6 td.acc-p,.acc2 tr.acc-n7 td.acc-p,.acc2 tr.acc-n8 td.acc-p{padding-left:52px}
+.acc2 tr.acc-sub td{background:var(--surface-2);font-weight:700;font-size:var(--t-sm);color:var(--ink);padding-top:7px;padding-bottom:7px;border-top:1px solid var(--line)}
+.acc2 tr.acc-sf td{color:var(--ink-3)}.acc-topo{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:0 0 8px}.acc-topo p{margin:0}
 .acc2 td.acc-p .mini{overflow-wrap:anywhere}.acc2 .acc-cargo{color:var(--ink-2);font-size:var(--t-sm)}.acc2 .acc-cargo.vz{color:var(--ink-4);font-style:italic}
 .acc2 .acc-pap{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.acc2 .acc-ac .btn.lk{display:block;text-align:left;padding:1px 0}
-.acc-ed{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1.5fr) minmax(0,1.2fr) minmax(0,1fr) auto;gap:10px;align-items:end;padding:4px 0}.acc-ed .acc-bt{display:flex;gap:8px}
+.acc-ed{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:end;padding:4px 0}.acc-ed .acc-bt{grid-column:1/-1;justify-content:flex-end}.acc-ed .acc-bt{display:flex;gap:8px}
 @media (max-width:820px){.acc-ed{grid-template-columns:1fr 1fr}}
 @media (min-width:821px){.acc2{table-layout:fixed;width:100%}.acc2 th:nth-child(1){width:130px}.acc2 th:nth-child(2){width:30%}.acc2 th:nth-child(4){width:120px}.acc2 th:nth-child(5){width:150px}}
 table.acc td,table.acc th{padding:8px 6px}table.acc td:first-child{overflow-wrap:normal;min-width:150px}table.acc .btn.lk{padding:2px 0;font-size:12px}
@@ -222,7 +224,7 @@ body.so-um .so-um-eu span{overflow:hidden;text-overflow:ellipsis;white-space:now
 <div class="toast" id="toast" role="status"></div>
 
 <script>
-const VERSAO='2.37.0';
+const VERSAO='2.38.0';
 const SB={url:'https://jspfqktrbimrarimpzgh.supabase.co',key:'sb_publishable_v5q-FJsZbsufq31dqi3zlA_ddzJQ_f-'};
 const LOTE=2000;
 const $=s=>document.querySelector(s);
@@ -271,6 +273,9 @@ function msgErro(e){const m=String(e&&e.message||e);
   if(/sem_permissao/.test(m))return 'Seu login ainda não tem acesso a esta parte da Base Central. Peça a um administrador.';
   if(/somente_admin/.test(m))return 'Só um administrador pode fazer isso.';
   if(/somente_editor/.test(m))return 'Seu acesso é de consulta. Para subir bases, peça o papel de editor.';
+  if(/email_em_outra_ficha/.test(m))return 'Esse e-mail já está na ficha de outra pessoa do organograma.';
+  if(/email_invalido/.test(m))return 'E-mail inválido.';
+  if(/ficha_sem_nome/.test(m))return 'Informe pelo menos o nome.';
   if(/sem_login_supabase/.test(m))return 'Esse e-mail ainda não tem login no Supabase (Authentication → Users → Add user).';
   if(/nao_pode_rebaixar/.test(m))return 'Você não pode tirar o seu próprio acesso de administrador.';
   if(/area_no_app_antigo/.test(m))return 'Esse sistema ainda controla os acessos dentro dele. Ele passa para cá na fase 2.';
@@ -929,7 +934,7 @@ async function telaAcessos(){
   $('#app').innerHTML=`<div class="tela"><div class="cab"><div><h1>Pessoas e acessos</h1><p>Quem entra em cada sistema, num lugar só. A Base Central já é controlada por aqui; os outros sistemas ainda controlam o acesso dentro deles e passam para cá na fase 2.</p></div></div><div class="esqueleto"></div></div>`;
   let P;try{P=await rpc('bc_usuarios')}catch(e){$('#app').innerHTML=`<div class="painel vazio">${esc(msgErro(e))}</div>`;return}
   let PED=[];try{PED=await rpc('bc_senha_pedidos')||[]}catch(e){}
-  let PF={};try{PF=await rpc('bc_perfis')||{}}catch(e){}
+  let PF=[];try{PF=await rpc('bc_perfis')||[]}catch(e){}
   ACC={P,PF};
   const areas=Object.keys(NOMES_AREA);
   const cel=(p,a)=>{const x=p.areas[a]||(a==='base'&&p.admin?{papel:'admin',origem:'central'}:null);if(!x)return '<span class="mini">—</span>';const t=x.papel_app||x.papel;
@@ -946,19 +951,19 @@ async function telaAcessos(){
         <button class="btn" onclick="salvaAcesso(false)">Liberar</button><button class="btn sec" onclick="salvaAcesso(true)">Remover</button>
       </div><datalist id="emails">${P.map(p=>`<option value="${esc(p.email)}">`).join('')}</datalist></div>
     <h2 class="sec">${fmt(P.length)} pessoas com acesso a algum sistema <small>preto = admin · azul = edita · cinza = consulta</small></h2>
-    <nav class="vs-abas" aria-label="Como ver as pessoas"><a href="#/acessos" onclick="event.preventDefault();accVista('area')"${ACC_VISTA==='area'?' class="on" aria-current="page"':''}>Por área e hierarquia</a><a href="#/acessos" onclick="event.preventDefault();accVista('sistema')"${ACC_VISTA==='sistema'?' class="on" aria-current="page"':''}>Por sistema</a></nav>
+    <nav class="vs-abas" aria-label="Como ver as pessoas"><a href="#/acessos" onclick="event.preventDefault();accVista('area')"${ACC_VISTA==='area'?' class="on" aria-current="page"':''}>Organograma</a><a href="#/acessos" onclick="event.preventDefault();accVista('sistema')"${ACC_VISTA==='sistema'?' class="on" aria-current="page"':''}>Por sistema</a></nav>
     ${ACC_VISTA==='area'?accPorArea(P,PF):`<div class="painel"><table class="t resp acc"><thead><tr><th>Pessoa</th>${areas.map(a=>`<th>${CURTO_AREA[a]}</th>`).join('')}<th>Último login</th></tr></thead><tbody>
       ${P.map(p=>{const [u,dom]=String(p.email).split('@');return `<tr><td data-r="Pessoa" title="${esc(p.email)}"><b>${esc(u)}</b>${dom&&dom!=='metrocasa.com.br'?`<span class="mini">@${esc(dom)}</span>`:''}
         <div>${p.admin?'<span class="chip mc">admin geral</span> ':''}${p.ativo?'':'<span class="chip r">bloqueada</span> '}<button class="btn lk mini" onclick='alternaAdmin(${JSON.stringify(p.email)},${!p.admin})'>${p.admin?'tirar admin geral':'tornar admin geral'}</button> <button class="btn lk mini" onclick='geraProvisoria(${JSON.stringify(p.email)})' title="Gera uma senha provisória (a atual deixa de valer); a pessoa cria a própria no primeiro acesso">senha provisória</button></div></td>
         ${areas.map(a=>`<td data-r="${NOMES_AREA[a]}">${cel(p,a)}</td>`).join('')}<td data-r="Último login" class="mini nw">${dataHoraBR(p.ultimo_login)}</td></tr>`}).join('')}
     </tbody></table></div>`}`}
-/* por área (categoria) e hierarquia: ficha da pessoa em base.pessoas_perfil, editada aqui pelo admin */
-const NIVEIS={1:'Diretoria',2:'Gerência',3:'Coordenação',4:'Supervisão',5:'Analista',6:'Assistente',7:'Estágio / aprendiz'};
-const AREAS_SUGERIDAS=['Diretoria','Operações Comerciais','Comercial','Repasse','Registro','Contratos','Cobrança','Financeiro','RH','UMC / Treinamento'];
+/* organograma: diretoria → sub-área → hierarquia. Ficha em base.pessoas_perfil, editada aqui pelo admin; e-mail opcional (entra quem ainda não tem login) */
+const NIVEIS={1:'Diretoria',2:'Superintendência',3:'Gerência',4:'Coordenação',5:'Supervisão',6:'Analista',7:'Assistente',8:'Estágio / aprendiz'};
+const DIRETORIAS_SUGERIDAS=['Operações · Gustavo Tokuno','Operações · Maria Orjales','RH Comercial'];
+const AREAS_SUGERIDAS=['Inteligência Comercial','Contratos','Repasse','Registro','Recompras','Cobrança','UMC / Treinamento'];
 const APPS_PROPRIOS=['tabelao','cobranca','recompras','academy','umc','acomp'];   // sistemas com lista de acesso própria
-let ACC_VISTA='area',ACC={P:[],PF:{}};
-const accFicha=p=>ACC.PF[String(p.email).toLowerCase()]||{};
-const accNome=(p,f)=>(f&&f.nome)||String(p.email).split('@')[0].split('.').map(x=>x.charAt(0).toUpperCase()+x.slice(1)).join(' ');
+let ACC_VISTA='area',ACC={P:[],PF:[],L:[]};
+const accNome=(p,f)=>(f&&f.nome)||(p?String(p.email).split('@')[0].split('.').map(x=>x.charAt(0).toUpperCase()+x.slice(1)).join(' '):'(sem nome)');
 const accSlug=g=>'acc-'+(g||'sem').normalize('NFD').replace(/[^\w]+/g,'-').toLowerCase();
 function accVista(v){ACC_VISTA=v;telaAcessos()}
 function accPapel(p){
@@ -967,38 +972,59 @@ function accPapel(p){
     return `<span class="chip mc" title="Pode tudo na Base Central e nos módulos controlados por ela">admin geral</span>${falta.length?falta.map(a=>p.areas[a]?chip(a,p.areas[a]):`<span class="chip" title="Este sistema tem lista própria e a pessoa não está nela">${esc(CURTO_AREA[a]||a)} · sem acesso</span>`).join(''):'<span class="mini">admin em todos os sistemas</span>'}`}
   const ks=Object.keys(NOMES_AREA).filter(a=>p.areas[a]);
   return ks.length?ks.map(a=>chip(a,p.areas[a])).join(''):'<span class="mini">sem acesso</span>'}
+/* pessoas com acesso (com ou sem ficha) + fichas de quem não tem acesso */
+function accLista(P,PF){const porEm={};for(const f of PF)if(f.email)porEm[f.email]=f;const usadas=new Set();
+  const L=P.map(p=>{const f=porEm[String(p.email).toLowerCase()];if(f)usadas.add(f.id);return {k:'u'+p.email,p,f:f||{}}});
+  for(const f of PF)if(!usadas.has(f.id))L.push({k:'f'+f.id,p:null,f});
+  return L}
 function accPorArea(P,PF){
-  const G={};for(const p of P){const f=accFicha(p);(G[f.area||'']=G[f.area||'']||[]).push(p)}
-  const topo=g=>Math.min(...G[g].map(p=>accFicha(p).nivel||9));
-  const ord=Object.keys(G).sort((a,b)=>(!a)-(!b)||topo(a)-topo(b)||a.localeCompare(b,'pt'));
-  const semFicha=P.filter(p=>{const f=accFicha(p);return !f.area||!f.cargo||!f.nivel}).length;
-  const linha=p=>{const f=accFicha(p),em=JSON.stringify(p.email);return `<tr data-em="${esc(p.email)}" class="acc-n${f.nivel||9}">
-      <td data-r="Nível" class="nw">${f.nivel?`<span class="niv n${f.nivel}">${NIVEIS[f.nivel]}</span>`:'<span class="mini">a definir</span>'}</td>
-      <td data-r="Pessoa" class="acc-p"><b>${esc(accNome(p,f))}</b>${p.ativo?'':' <span class="chip r">bloqueada</span>'}
-        <div class="acc-cargo${f.cargo?'':' vz'}">${f.cargo?esc(f.cargo):'cargo a definir'}</div><div class="mini">${esc(p.email)}</div></td>
-      <td data-r="Papel nos sistemas"><div class="acc-pap">${accPapel(p)}</div></td>
-      <td data-r="Último login" class="mini nw">${dataHoraBR(p.ultimo_login)}</td>
-      <td data-r="" class="acc-ac nw"><button class="btn lk mini" onclick='editaPerfil(${em})'>editar cargo e área</button><button class="btn lk mini" onclick='alternaAdmin(${em},${!p.admin})'>${p.admin?'tirar admin geral':'tornar admin geral'}</button><button class="btn lk mini" onclick='geraProvisoria(${em})' title="Gera uma senha provisória (a atual deixa de valer); a pessoa cria a própria no primeiro acesso">senha provisória</button></td></tr>`};
-  return `${semFicha?`<p class="mini" style="margin:0 0 8px">${fmt(semFicha)} ${semFicha>1?'pessoas estão':'pessoa está'} com cargo, área ou nível a definir: clique em <b>editar cargo e área</b>.</p>`:''}
-    <div class="acc-res">${ord.map(g=>`<a class="chip" href="#/acessos" onclick="event.preventDefault();document.getElementById('${accSlug(g)}').scrollIntoView({behavior:'smooth',block:'start'})">${esc(g||'Sem área definida')} · ${G[g].length}</a>`).join('')}</div>
-    ${ord.map(g=>`<section id="${accSlug(g)}"><h2 class="sec">${esc(g||'Sem área definida')} <small>${G[g].length} ${G[g].length>1?'pessoas':'pessoa'}</small></h2>
+  const L=ACC.L=accLista(P,PF);
+  const D={};for(const x of L)(D[x.f.diretoria||'']=D[x.f.diretoria||'']||[]).push(x);
+  const topo=xs=>Math.min(...xs.map(x=>x.f.nivel||9));
+  const ordD=Object.keys(D).sort((a,b)=>(!a)-(!b)||topo(D[a])-topo(D[b])||a.localeCompare(b,'pt'));
+  const ordN=(a,b)=>(a.f.nivel||9)-(b.f.nivel||9)||accNome(a.p,a.f).localeCompare(accNome(b.p,b.f),'pt');
+  const pend=L.filter(x=>!x.f.diretoria||!x.f.cargo||!x.f.nivel).length;
+  const linha=x=>{const {p,f}=x,k=JSON.stringify(x.k),em=p?JSON.stringify(p.email):'';return `<tr data-k="${esc(x.k)}" class="acc-n${f.nivel||9}${p?'':' acc-sf'}">
+      <td data-r="Nível" class="nw">${f.nivel?`<span class="niv n${f.nivel}">${NIVEIS[f.nivel]||f.nivel}</span>`:'<span class="mini">a definir</span>'}</td>
+      <td data-r="Pessoa" class="acc-p"><b>${esc(accNome(p,f))}</b>${p&&!p.ativo?' <span class="chip r">bloqueada</span>':''}${p?'':f.tem_login?' <span class="chip" title="Tem login, mas não tem acesso a nenhum sistema">sem acesso</span>':' <span class="chip w" title="Ainda não tem login no Supabase; quando tiver, a ficha liga sozinha pelo e-mail">sem login</span>'}
+        <div class="acc-cargo${f.cargo?'':' vz'}">${f.cargo?esc(f.cargo):'cargo a definir'}</div><div class="mini">${p?esc(p.email):f.email?esc(f.email):'e-mail a definir'}</div></td>
+      <td data-r="Papel nos sistemas"><div class="acc-pap">${p?accPapel(p):'<span class="mini">—</span>'}</div></td>
+      <td data-r="Último login" class="mini nw">${p?dataHoraBR(p.ultimo_login):'—'}</td>
+      <td data-r="" class="acc-ac nw"><button class="btn lk mini" onclick='editaPerfil(${k})'>editar ficha</button>${p?`<button class="btn lk mini" onclick='alternaAdmin(${em},${!p.admin})'>${p.admin?'tirar admin geral':'tornar admin geral'}</button><button class="btn lk mini" onclick='geraProvisoria(${em})' title="Gera uma senha provisória (a atual deixa de valer); a pessoa cria a própria no primeiro acesso">senha provisória</button>`:`<button class="btn lk mini" onclick='removeFicha(${f.id})'>tirar do organograma</button>`}</td></tr>`};
+  const bloco=g=>{const xs=D[g],sem=xs.filter(x=>!x.f.area).sort(ordN),S={};for(const x of xs)if(x.f.area)(S[x.f.area]=S[x.f.area]||[]).push(x);
+    const ordS=Object.keys(S).sort((a,b)=>topo(S[a])-topo(S[b])||a.localeCompare(b,'pt'));
+    return `<section id="${accSlug(g)}"><h2 class="sec">${esc(g||'Sem diretoria definida')} <small>${xs.length} ${xs.length>1?'pessoas':'pessoa'}</small></h2>
       <div class="painel"><table class="t resp acc2"><thead><tr><th>Nível</th><th>Pessoa · cargo</th><th>Papel nos sistemas</th><th>Último login</th><th></th></tr></thead><tbody>
-      ${G[g].slice().sort((a,b)=>(accFicha(a).nivel||9)-(accFicha(b).nivel||9)||accNome(a,accFicha(a)).localeCompare(accNome(b,accFicha(b)),'pt')).map(linha).join('')}
-      </tbody></table></div></section>`).join('')}`}
-function editaPerfil(em){const tr=[...document.querySelectorAll('tr[data-em]')].find(x=>x.dataset.em===em);const p=ACC.P.find(x=>x.email===em);if(!tr||!p)return;const f=accFicha(p);
-  const ars=[...new Set([...AREAS_SUGERIDAS,...Object.values(ACC.PF).map(x=>x.area).filter(Boolean)])].sort((a,b)=>a.localeCompare(b,'pt'));
-  tr.innerHTML=`<td colspan="5"><form class="acc-ed" data-em="${esc(em)}" onsubmit="event.preventDefault();salvaPerfil(this)">
-    <label class="campo">Nome<input name="nome" value="${esc(accNome(p,f))}" maxlength="80"></label>
-    <label class="campo">Cargo<input name="cargo" value="${esc(f.cargo||'')}" maxlength="80" placeholder="ex.: Coordenador de Contratos"></label>
-    <label class="campo">Área<input name="area" value="${esc(f.area||'')}" maxlength="60" list="accAreas" placeholder="ex.: Repasse"></label>
+      ${sem.map(linha).join('')}
+      ${ordS.map(s=>`<tr class="acc-sub"><td colspan="5">${esc(s)} <span class="mini">· ${S[s].length} ${S[s].length>1?'pessoas':'pessoa'}</span></td></tr>${S[s].sort(ordN).map(linha).join('')}`).join('')}
+      </tbody></table></div></section>`};
+  return `<div class="acc-topo"><p class="mini">${pend?`${fmt(pend)} ${pend>1?'pessoas estão':'pessoa está'} com diretoria, cargo ou nível a definir: clique em <b>editar ficha</b>.`:'Todas as pessoas têm diretoria, cargo e nível.'}</p><button class="btn sec" onclick="novaFicha()">+ Pessoa sem login</button></div>
+    <div class="acc-res">${ordD.map(g=>`<a class="chip" href="#/acessos" onclick="event.preventDefault();document.getElementById('${accSlug(g)}').scrollIntoView({behavior:'smooth',block:'start'})">${esc(g||'Sem diretoria definida')} · ${D[g].length}</a>`).join('')}</div>
+    <div id="accNova"></div>
+    ${ordD.map(bloco).join('')}`}
+function accForm(x){const {p,f}=x;
+  const lista=(base,campo)=>[...new Set([...base,...ACC.PF.map(y=>y[campo]).filter(Boolean)])].sort((a,b)=>a.localeCompare(b,'pt')).map(a=>`<option value="${esc(a)}">`).join('');
+  return `<form class="acc-ed" data-id="${f.id||''}" data-em="${p?esc(p.email):''}" onsubmit="event.preventDefault();salvaPerfil(this)">
+    <label class="campo">Nome<input name="nome" value="${esc(f.nome||(p?accNome(p,f):''))}" maxlength="80" required></label>
+    <label class="campo">E-mail<input name="email" type="email" value="${esc(p?p.email:f.email||'')}" ${p?'readonly':''} placeholder="${p?'':'vazio se ainda não souber'}"></label>
+    <label class="campo">Cargo<input name="cargo" value="${esc(f.cargo||'')}" maxlength="80" placeholder="ex.: Gerente de Repasse"></label>
     <label class="campo">Nível<select name="nivel"><option value="">a definir</option>${Object.entries(NIVEIS).map(([k,v])=>`<option value="${k}"${+k===f.nivel?' selected':''}>${v}</option>`).join('')}</select></label>
+    <label class="campo">Diretoria<input name="diretoria" value="${esc(f.diretoria||'')}" maxlength="60" list="accDirs" placeholder="ex.: Operações · Maria Orjales"></label>
+    <label class="campo">Sub-área<input name="area" value="${esc(f.area||'')}" maxlength="60" list="accAreas" placeholder="vazio = direto na diretoria" title="Deixe vazio para quem fica direto na diretoria (diretor, superintendente)"></label>
     <div class="acc-bt"><button class="btn" type="submit">Salvar</button><button class="btn sec" type="button" onclick="telaAcessos()">Cancelar</button></div>
-    <datalist id="accAreas">${ars.map(a=>`<option value="${esc(a)}">`).join('')}</datalist></form></td>`;
-  tr.querySelector('input[name=cargo]').focus()}
-async function salvaPerfil(fm){const d=new FormData(fm),em=fm.dataset.em,bt=fm.querySelector('button[type=submit]');bt.disabled=true;
-  try{await rpc('bc_perfil_salvar',{p_email:em,p_nome:d.get('nome'),p_cargo:d.get('cargo'),p_area:d.get('area'),p_nivel:d.get('nivel')?+d.get('nivel'):null});
-    toast('<b>Salvo</b> · '+esc(d.get('nome')||em));telaAcessos()}
+    <datalist id="accDirs">${lista(DIRETORIAS_SUGERIDAS,'diretoria')}</datalist><datalist id="accAreas">${lista(AREAS_SUGERIDAS,'area')}</datalist></form>`}
+function editaPerfil(k){const tr=[...document.querySelectorAll('tr[data-k]')].find(x=>x.dataset.k===k);const x=ACC.L.find(y=>y.k===k);if(!tr||!x)return;
+  tr.innerHTML=`<td colspan="5">${accForm(x)}</td>`;tr.querySelector('input[name=cargo]').focus()}
+function novaFicha(){const c=$('#accNova');if(!c)return;c.innerHTML=`<div class="painel"><h3 style="font-size:16px;margin:0 0 6px">Pessoa sem login</h3><p class="mini" style="margin:0 0 8px">Entra no organograma sem acesso a nenhum sistema. Quando ela tiver login com o mesmo e-mail, a ficha liga sozinha.</p>${accForm({p:null,f:{}})}</div>`;
+  c.querySelector('input[name=nome]').focus()}
+async function salvaPerfil(fm){const d=new FormData(fm),bt=fm.querySelector('button[type=submit]');bt.disabled=true;
+  try{await rpc('bc_perfil_salvar',{p_id:fm.dataset.id?+fm.dataset.id:null,p_email:fm.dataset.em||d.get('email')||null,p_nome:d.get('nome'),p_cargo:d.get('cargo'),
+      p_diretoria:d.get('diretoria'),p_area:d.get('area'),p_nivel:d.get('nivel')?+d.get('nivel'):null});
+    toast('<b>Salvo</b> · '+esc(d.get('nome')||''));telaAcessos()}
   catch(e){bt.disabled=false;toast(esc(msgErro(e)),1)}}
+async function removeFicha(id){const x=ACC.L.find(y=>y.f.id===id);if(!x||!confirm(`Tirar ${accNome(x.p,x.f)} do organograma?\n\nNão mexe em login nem em acesso.`))return;
+  try{await rpc('bc_perfil_remover',{p_id:id});toast('<b>Tirado do organograma</b> · '+esc(accNome(x.p,x.f)));telaAcessos()}
+  catch(e){toast(esc(msgErro(e)),1)}}
 async function salvaAcesso(remover){const em=$('#ae').value.trim();if(!em){toast('Informe o e-mail.',1);return}
   try{await rpc('bc_acesso_salvar',{p_email:em,p_area:$('#aa').value,p_papel:$('#ap').value,p_escopo:{},p_remover:remover});toast(remover?'<b>Acesso removido</b> · '+esc(em):'<b>Acesso liberado</b> · '+esc(em));telaAcessos()}
   catch(e){toast(esc(msgErro(e)),1)}}
