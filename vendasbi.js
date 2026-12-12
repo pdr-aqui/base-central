@@ -2,7 +2,8 @@
    Cópia das páginas do DASHBOARD do Power BI, com a mesma disposição e os mesmos gráficos, uma aba para cada:
    #/vendas2 = página 1 ("1. Vendas - Comercial") · #/vendas2/garantido = página 2 ("2. Vendas - Garantido e Pós", 2.42.0)
    · #/vendas2/prontos = página 3 ("3. Vendas - Unidades Prontas", 2.43.0) · #/vendas2/esteira = página 4 ("4. Vendas - Esteira", 2.44.0)
-   · #/vendas2/historico = página 5 ("5. Vendas - Histórico", 2.45.0, lê bc_vendas_bi5: o 118 inteiro).
+   · #/vendas2/historico = página 5 ("5. Vendas - Histórico", 2.45.0, lê bc_vendas_bi5: o 118 inteiro)
+   · #/vendas2/estoque = página 6 ("6. Estoque - Geral", 2.46.0, lê bc_vendas_bi6: planilha STOCK + tabelão do Anapro).
    Dados: bc_vendas_painel (linhas do mês vigente escolhido + mensal por etapa) e bc_vendas_bi1 (118 por data de contrato,
    estoque e lançamentos das planilhas do BI, recebimento da carteira e o tipo de venda da coluna ESCRITURA UAU).
    Os botões do topo (Venda, Crédito MC, Venda 100% OK, Comercial proposta) funcionam como no BI: ligam e desligam o que entra
@@ -155,7 +156,7 @@ function vbPizza(G){const tot=G.reduce((s,g)=>s+g[1],0);if(!tot)return '<div cla
   return `<div class="vb-pzbox">${s}</svg><div class="vb-pzleg">${G.map(([n,v],i)=>`<div class="vb-cl${VB.f.tipo===n?' on':''}" onclick="vbF('tipo',${vbE(JSON.stringify(n))})"><i style="background:${cores[i%5]}"></i><span>${vbE(n)}</span><b class="num">${fmt(v)}</b><small>${pctF(v,tot)}</small></div>`).join('')}</div></div>`}
 
 /* ---------- tela */
-const vbPag=()=>['garantido','prontos','esteira','historico'].includes(rotaAtual()[1])?rotaAtual()[1]:'comercial';
+const vbPag=()=>['garantido','prontos','esteira','historico','estoque'].includes(rotaAtual()[1])?rotaAtual()[1]:'comercial';
 // faixa vermelha, título e abas (uma por página do BI)
 function vbCab(desc){const B=VB.B,fV=(EU.fontes||[]).find(x=>x.codigo==='vendas')||{},pg=vbPag();
   const chip=(c,n)=>{const x=(B.fontes||{})[c]||{};return `<span class="chip ${x.erro?'w':'ok'}" title="${esc(x.erro?'Erro na última leitura: '+x.erro:'Última mudança: '+(x.em||'—').replace('T',' ')+' · conferida '+(x.conferida||'—').replace('T',' '))}">${n} · ${x.em?dataBR(x.em):'sem carga'}</span>`};
@@ -164,8 +165,8 @@ function vbCab(desc){const B=VB.B,fV=(EU.fontes||[]).find(x=>x.codigo==='vendas'
     <span id="vb-carregando" class="vb-car" hidden>atualizando…</span></div>
   <div class="cab"><div><h1>Vendas 2</h1><p>${desc}</p></div>
     <div class="acoes"><a class="btn sec sm" href="#/vendas">Vendas (versão atual)</a><button class="btn sec sm" onclick="vbTela(true)">Recarregar</button></div></div>
-  <nav class="vb-abas" aria-label="Páginas do BI"><a href="#/vendas2"${pg==='comercial'?' class="on" aria-current="page"':''}>1 · Comercial</a><a href="#/vendas2/garantido"${pg==='garantido'?' class="on" aria-current="page"':''}>2 · Garantido e pós</a><a href="#/vendas2/prontos"${pg==='prontos'?' class="on" aria-current="page"':''}>3 · Unidades prontas</a><a href="#/vendas2/esteira"${pg==='esteira'?' class="on" aria-current="page"':''}>4 · Esteira</a><a href="#/vendas2/historico"${pg==='historico'?' class="on" aria-current="page"':''}>5 · Histórico</a></nav>`}
-function vbPinta(){if(rotaAtual()[0]!=='vendas2'||!VB.P)return;if(vbPag()==='garantido')return vbPinta2();if(vbPag()==='prontos')return vbPinta3();if(vbPag()==='esteira')return vbPinta4();if(vbPag()==='historico')return vbPinta5();
+  <nav class="vb-abas" aria-label="Páginas do BI"><a href="#/vendas2"${pg==='comercial'?' class="on" aria-current="page"':''}>1 · Comercial</a><a href="#/vendas2/garantido"${pg==='garantido'?' class="on" aria-current="page"':''}>2 · Garantido e pós</a><a href="#/vendas2/prontos"${pg==='prontos'?' class="on" aria-current="page"':''}>3 · Unidades prontas</a><a href="#/vendas2/esteira"${pg==='esteira'?' class="on" aria-current="page"':''}>4 · Esteira</a><a href="#/vendas2/historico"${pg==='historico'?' class="on" aria-current="page"':''}>5 · Histórico</a><a href="#/vendas2/estoque"${pg==='estoque'?' class="on" aria-current="page"':''}>6 · Estoque</a></nav>`}
+function vbPinta(){if(rotaAtual()[0]!=='vendas2'||!VB.P)return;if(vbPag()==='garantido')return vbPinta2();if(vbPag()==='prontos')return vbPinta3();if(vbPag()==='esteira')return vbPinta4();if(vbPag()==='historico')return vbPinta5();if(vbPag()==='estoque')return vbPinta6();
   const P=VB.P,B=VB.B,mes=P.de,Lall=VB.L,L=vbSel(),Ls=vbSel(true);
   const nEt=k=>Lall.filter(r=>VB_TOG.find(t=>t[0]===k)[2].includes(r.et)).length;
   const ano=+mes.slice(0,4),anoA=ano-1,par=L.filter(r=>r.eq==='PARCERIA'),prop=L.filter(r=>r.eq!=='PARCERIA');
@@ -624,6 +625,100 @@ function vbPinta5(){const H=VB.h;if(!H.C&&!H.carregando)vbHCarrega();
   document.title='Histórico · Vendas 2 · Base Central · Metrocasa';
   if(!VB.medindo)vbMede()}
 
+/* ---------- página 6 do BI: Estoque · Geral (planilha STOCK do BI + tabelão do Anapro para as unidades lançadas) */
+VB.e={P:null,E:null,R:null,LA:null,carregando:false,f:{}};
+// região do tabelão quando o empreendimento não está na STOCK: a lista fixa da coluna REGIAO do BI (Tabelao de Unidades)
+const VB_E_REG=(()=>{const M={"LESTE":["ARTUR ALVIM","CANGAIBA II","GUILHERMINA ESPERANCA","AMADOR BUENO","ARICANDUVA","AVENIDA ITAQUERA","CANGAIBA","DOM BOSCO","ESTACAO MOOCA","ESTACAO PENHA","ESTACAO VILA PRUDENTE","ITAQUERA","ITAQUERA II","ITAQUERA III","MOOCA","PARQUE DO CARMO - FASE 1","PARQUE DO CARMO - FASE 2","PARQUE DO CARMO - FASE 3","PATRIARCA","PENHA","SAO MIGUEL","SAO MIGUEL PAULISTA","SAPOPEMBA","VILA EMA","VILA EMA II","VILA MATILDE","VILA PRUDENTE","VILA PRUDENTE II","VILA RE","AVENIDA VILA EMA","VILA CARRAO","PENHA DE FRANCA","PARQUE ECOLOGICO","ESTACAO ORATORIO","PENHA II","VIVA ITAQUERA","VIVA PENHA","ORATORIO","ESTACAO VILA TOLSTOI","PRIME VILA EMA - FASE 02","PRIME VILA EMA - FASE 01","CLUBE ITAQUERA","ESTACAO PATRIARCA","ERMELINO MATARAZZO","CLUBE CANGAIBA","PRIME SAPOPEMBA","CLUBE ANALIA FRANCO"],"SUL":["CAMBUCI","ALTO DO IPIRANGA","BERRINI","CAMPO BELO","CAMPO LIMPO","CAPAO REDONDO","CIDADE UNIVERSITARIA","CONGONHAS","CUPECE","ESTACAO GIOVANNI GRONCHI","ESTACAO SACOMA","ESTACAO VILA SONIA","GIOVANNI GRONCHI","INTERLAGOS","IPIRANGA","IPIRANGA II","JARDIM BOTANICO","MORUMBI","MORUMBI II","PANAMBY","PRACA DA ARVORE","REAL PARQUE","SACOMA","SANTA CRUZ","SANTO AMARO","SAUDE","VILA DAS BELEZAS","VILA DAS BELEZAS II","VILA SONIA","VILA SONIA II","VISTA CUPECE - FASE 01","VISTA CUPECE - FASE 02","SACOMA II","ESTACAO JOAO DIAS","PARQUE NABUCO","ESTACAO VILA DAS BELEZAS","PARQUE INDEPENDENCIA","PRIME SAUDE","ALTO DA BOA VISTA","VIVA CAMPO LIMPO","PRIME ALTO DO IPIRANGA","BOSQUE GIOVANNI GRONCHI"],"OESTE":["ESTACAO LAPA","ALTO DE PINHEIROS","BUTANTA","LAPA","VILA ROMANA","JAGUARE","BARRA FUNDA"],"NORTE":["CASA VERDE","ESTACAO JOAO PAULO I","ESTACAO PIRITUBA","FREGUESIA DO O","JACANA","JACANA II","JARAGUA","PARQUE SAO DOMINGOS","PIRITUBA","PIRITUBA II","TUCURUVI","VILA CLARICE","VILA DOS REMEDIOS","SANTANA","ESTACAO ITABERABA","ESTACAO PERUS","VILA GUILHERME","VIVA PIRITUBA"],"CENTRO":["CENTRO","LIBERDADE","NOVE DE JULHO","PAULISTA","REPUBLICA","SAO JOAQUIM","ACLIMACAO"]},o={};for(const [z,L] of Object.entries(M))for(const e of L)o[e]=z;return o})();
+const VB_E_TIP=['STUDIO 24','1D + OFFICE','STUDIO','1D','2D','ESPECIAL'];
+const vbNe=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/\s+/g,' ').trim();
+// a classificação do BI é número inteiro: "2,5" vira 2 (arredondamento do Power BI, metade para o par)
+const vbECls=c=>{if(c==null)return '(sem)';const v=Number(String(c).replace(',','.'));if(!isFinite(v))return String(c);const f=Math.floor(v),r=v-f===.5?(f%2?f+1:f):Math.round(v);return String(r)};
+async function vbECarrega(){if(VB.e.carregando)return;VB.e.carregando=true;
+  try{const P=await rpc('bc_vendas_bi6');VB.e.P=P;
+    VB.e.R=P.rel.map(a=>({emp:a[0],un:a[1],planta:a[2],tip:a[3],reg:a[4]||'(sem)',cat:a[5]||'(sem)',cls:vbECls(a[6])}));
+    const LA={};for(const [e,t,n] of P.lanc)(LA[e]=LA[e]||{})[t]=n;VB.e.LA=LA}
+  catch(e){toast(esc(msgErro(e)),true)}finally{VB.e.carregando=false}
+  if(rotaAtual()[0]==='vendas2'&&vbPag()==='estoque')vbPinta()}
+function vbEF(k,v){if(v===''||VB.e.f[k]===v)delete VB.e.f[k];else VB.e.f[k]=v;vbPinta()}
+function vbELimpa(){VB.e.f={};vbPinta()}
+const vbECnt=(A,k)=>{const M=new Map();for(const r of A)M.set(r[k],(M.get(r[k])||0)+1);return [...M].sort((a,b)=>b[1]-a[1])};
+// barras horizontais com quantidade e %, clique filtra
+function vbEBar(G,k,tot,o){o=o||{};if(!G.length)return '<div class="vazio">Nada com essa seleção.</div>';const mx=Math.max(1,...G.map(g=>g[1]));
+  return `<div class="vb-lista">${G.map(([n,v])=>{const on=VB.e.f[k]===n;return `<div class="vb-li vb-cl${on?' on':''}" onclick="vbEF('${k}',${vbE(JSON.stringify(n))})" title="${vbE(n)}: ${fmt(v)}"><span class="nm">${vbE(n)}</span><span class="tr"><i style="width:${(100*v/mx).toFixed(1)}%"></i></span><span class="v">${o.pct?pctF(v,tot)+' · ':''}${fmt(v)}</span></div>`}).join('')}</div>`}
+// colunas agrupadas: grupos (eixo) × séries (cores), com legenda
+function vbEGrupos(A,kg,ks,ordG,ordS,o){o=o||{};if(!A.length)return '<div class="vazio">Nada com essa seleção.</div>';
+  const C={};for(const r of A){const g=r[kg],s=r[ks];(C[g]=C[g]||{})[s]=(C[g][s]||0)+1}
+  const G=[...new Set(ordG)].filter(g=>C[g]),S=[...new Set(ordS)].filter(s=>G.some(g=>C[g][s]));if(!G.length)return '<div class="vazio">Nada com essa seleção.</div>';
+  const W=vbW(o.id,760),H=o.h||220,top=22,bot=28,gw=W/G.length,bw=Math.min(22,gw*.8/S.length),mx=Math.max(1,...G.flatMap(g=>S.map(s=>C[g][s]||0)))*1.1,Y=v=>top+(H-top-bot)*(1-v/mx);
+  let s=`<svg viewBox="0 0 ${W} ${H}" class="graf vb-g" role="img" aria-label="${vbE(o.tit||'')}">`;
+  G.forEach((g,i)=>{const x0=gw*(i+.5)-bw*S.length/2;S.forEach((se,j)=>{const v=C[g][se]||0;if(!v)return;const x=x0+j*bw,y=Y(v);
+      s+=`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(bw-2).toFixed(1)}" height="${Math.max(1,H-bot-y).toFixed(1)}" rx="1.5" class="bb s${j%5}"><title>${vbE(g)} · ${vbE(se)}: ${fmt(v)}</title></rect><text x="${(x+bw/2-1).toFixed(1)}" y="${(y-4).toFixed(1)}" class="vl pq">${fmt(v)}</text>`});
+    s+=`<text x="${(gw*(i+.5)).toFixed(1)}" y="${H-10}" class="mx">${vbE(g)}</text>`});
+  return `<div class="vb-leg">${S.map((x,j)=>`<span><i class="s${j%5}"></i>${vbE(x)}</span>`).join('')}</div>`+s+`<line x1="0" x2="${W}" y1="${H-bot}" y2="${H-bot}" class="eixo"/></svg>`}
+// barras 100% empilhadas por tipologia (cada linha soma 100%), com a quantidade dentro
+function vbECem(A,kl,ks,ordL,ordS){const C={};for(const r of A){(C[r[kl]]=C[r[kl]]||{})[r[ks]]=(C[r[kl]][r[ks]]||0)+1}
+  const L=[...new Set(ordL)].filter(l=>C[l]),S=[...new Set(ordS)].filter(s=>L.some(l=>C[l][s]));if(!L.length)return '<div class="vazio">Nada com essa seleção.</div>';
+  return `<div class="vb-leg">${S.map((x,j)=>`<span><i class="s${j%5}"></i>${vbE(x)}</span>`).join('')}</div><div class="vb-cem">${L.map(l=>{const t=S.reduce((a,s)=>a+(C[l][s]||0),0);
+    return `<div class="vb-cemL"><span class="nm">${vbE(l)}</span><span class="tr">${S.map((s,j)=>{const v=C[l][s]||0;return v?`<i class="s${j%5}" style="width:${(100*v/t).toFixed(2)}%" title="${vbE(l)} · ${vbE(s)}: ${fmt(v)} (${pctF(v,t)})">${v/t>.06?fmt(v):''}</i>`:''}).join('')}</span></div>`}).join('')}</div>`}
+function vbPinta6(){const H=VB.e;if(!H.R&&!H.carregando)vbECarrega();
+  const quadro=(tit,corpo,cl,sub)=>`<section class="vb-q ${cl||''}"><h3>${tit}</h3>${sub?`<p class="vb-sub">${sub}</p>`:''}${corpo}</section>`;
+  let corpo='<div class="painel vazio">Carregando o estoque…</div>',lat='';
+  if(H.R){let A=H.R;for(const [k,v] of Object.entries(H.f))A=A.filter(r=>r[k]===v);
+    const sel=(k,lab)=>{let B=H.R;for(const [kk,v] of Object.entries(H.f))if(kk!==k)B=B.filter(r=>r[kk]===v);
+      const vs=[...new Set(B.map(r=>r[k]))].sort((a,b)=>String(a).localeCompare(String(b)));
+      return `<label class="vb-mes"><small>${lab}</small><select onchange="vbEF('${k}',this.value)"><option value="">Todos</option>${vs.map(v=>`<option value="${vbE(v)}"${H.f[k]===v?' selected':''}>${vbE(v)}</option>`).join('')}</select></label>`};
+    lat=`<aside class="vb-q vb4-lat">${sel('emp','Empreendimento')}${sel('cat','Categoria de uso')}${sel('reg','Região')}${sel('tip','Tipologia')}
+      ${Object.keys(H.f).length?`<button class="btn sec sm" onclick="vbELimpa()">Tirar todos os filtros</button>`:''}</aside>`;
+    // unidades lançadas (tabelão do Anapro) do empreendimento, nas tipologias que ele tem em estoque com o filtro
+    const tot=A.length,totAll=H.R.filter(r=>!['VAGA','LOJA'].includes(r.tip)).length,porE={};for(const r of A){(porE[r.emp]=porE[r.emp]||{n:0,t:new Set()});porE[r.emp].n++;porE[r.emp].t.add(r.tip)}
+    const tipsA=new Set(A.map(r=>r.tip)),laE=e=>{const x=H.LA[vbNe(e)];if(!x)return null;return [...porE[e].t].reduce((s,t)=>s+(x[t]||0),0)};
+    // total como a medida do BI: tabelão nas tipologias e regiões do estoque filtrado; a região do empreendimento vem da STOCK ou da lista fixa do BI (sem região, fica fora)
+    const regE={};for(const r of H.R)regE[vbNe(r.emp)]=r.reg;const regsA=new Set(A.map(r=>r.reg));
+    const laTot=(H.f.emp||H.f.cat)?Object.keys(porE).reduce((s,e)=>s+(laE(e)||0),0):Object.entries(H.LA).filter(([e])=>regsA.has(regE[e]||VB_E_REG[e])).reduce((s,[,x])=>s+Object.entries(x).filter(([t])=>tipsA.has(t)).reduce((a,[,n])=>a+n,0),0);
+    const card=(v,t,cl)=>`<div class="vb-card${cl?' '+cl:''}"><small>${t}</small><b class="num">${v}</b></div>`;
+    const tipN=vbECnt(A,'tip'),ordT=[...VB_E_TIP,...tipN.map(x=>x[0]).filter(t=>!VB_E_TIP.includes(t))];
+    const regs=['CENTRO','LESTE','NORTE','SUL','OESTE',...new Set(A.map(r=>r.reg))].filter((x,i,a)=>a.indexOf(x)===i);
+    const porTipReg=`<div class="vb6-tr">${ordT.filter(t=>tipN.some(x=>x[0]===t)).map(t=>{const B=A.filter(r=>r.tip===t),G=regs.map(g=>[g,B.filter(r=>r.reg===g).length]).filter(g=>g[1]);
+        return `<div><h4>${vbE(t)}</h4>${vbEBar(G,'reg',B.length)}</div>`}).join('')}</div>`;
+    const ordCls=['1','2','3','4','PRONTO','TRANSF.','RECOMPRA'],cls=vbECnt(A,'cls').sort((a,b)=>(ordCls.indexOf(a[0])+99)%(99+ordCls.length)-(ordCls.indexOf(b[0])+99)%(99+ordCls.length));
+    const cats=vbECnt(A,'cat');
+    const esp=A.filter(r=>!['STUDIO','1D','1D + OFFICE','2D','STUDIO 24'].includes(r.tip));
+    const tabS=(G,rot)=>`<div class="vb-tw"><table class="vb-tb vb-bi"><thead><tr><th>${rot}</th><th class="n">Qtd</th></tr></thead><tbody>${G.map(([n,v])=>`<tr><td>${vbE(n)}</td><td class="n">${fmt(v)}</td></tr>`).join('')}<tr class="tt"><td>Total</td><td class="n">${fmt(G.reduce((s,g)=>s+g[1],0))}</td></tr></tbody></table></div>`;
+    const EM=Object.entries(porE).map(([e,x])=>({e,n:x.n,l:laE(e)})).sort((a,b)=>(b.l?b.n/b.l:-1)-(a.l?a.n/a.l:-1)||b.n-a.n);
+    const tabEmp=`<div class="vb-tw alto"><table class="vb-tb vb-bi"><thead><tr><th>Empreendimento</th><th class="n">Estoque disponível</th><th class="n">Unidades lançadas</th><th class="n">% do lançado</th><th class="n">Estoque disponível total</th><th class="n">% do estoque disponível</th></tr></thead><tbody>
+      ${EM.map(x=>`<tr class="vb-cl${H.f.emp===x.e?' on':''}" onclick="vbEF('emp',${vbE(JSON.stringify(x.e))})"><td>${vbE(x.e)}</td><td class="n">${fmt(x.n)}</td><td class="n">${x.l==null?'—':fmt(x.l)}</td><td class="n">${x.l?pctF(x.n,x.l):'—'}</td><td class="n">${fmt(totAll)}</td><td class="n">${pctF(x.n,totAll)}</td></tr>`).join('')}
+      <tr class="tt"><td>Total</td><td class="n">${fmt(tot)}</td><td class="n">${fmt(laTot)}</td><td class="n">${pctF(tot,laTot)}</td><td class="n">${fmt(totAll)}</td><td class="n">${pctF(tot,totAll)}</td></tr></tbody></table></div>`;
+    const rel=`<div class="vb-tw alto"><table class="vb-tb vb-bi"><thead><tr><th>Empreendimento</th><th>Unidade</th><th>Planta</th></tr></thead><tbody>${A.map(r=>`<tr><td>${vbE(r.emp)}</td><td>${vbE(r.un||'—')}</td><td>${vbE(r.planta||'—')}</td></tr>`).join('')}<tr class="tt"><td colspan="3">Total · ${fmt(tot)}</td></tr></tbody></table></div>`;
+    corpo=`<div class="vb6-cards">
+        <div class="vb-card vb-n"><small>Estoque disponível</small><b class="num">${fmt(tot)}</b><span>${pctF(tot,laTot)} do lançado</span></div>
+        ${ordT.filter(t=>VB_E_TIP.includes(t)).map(t=>card(fmt((tipN.find(x=>x[0]===t)||[0,0])[1]),t)).join('')}
+        ${card(fmt(A.filter(r=>r.cls==='PRONTO').length),'Imóveis prontos')}${card(fmt(laTot),'Total de unidades lançadas','vb-n')}
+      </div>
+      <div class="vb6-l1">${quadro('Disponibilidade por região',vbEBar(regs.map(g=>[g,A.filter(r=>r.reg===g).length]).filter(g=>g[1]),'reg',tot))}${quadro('Disponibilidade por tipologia e região',porTipReg)}</div>
+      ${quadro('Estoque por empreendimento',`<div class="rola"><div style="min-width:${Object.keys(porE).length*74}px">${vbBox('e6emp',vbCols(Object.entries(porE).map(([e,x])=>[e,x.n]).sort((a,b)=>b[1]-a[1]),{id:'e6emp',h:230,bot:46,tit:'Estoque por empreendimento'}))}</div></div>`,'','Clique numa linha da tabela do fim da página ou escolha o empreendimento ao lado para filtrar')}
+      <h2 class="sec">Categoria de uso</h2>
+      <div class="vb6-l1">${quadro('Disponibilidade por categoria de uso',vbEBar(cats,'cat',tot,{pct:true}))}${quadro('Tipologia por categoria de uso',vbBox('e6cat',vbEGrupos(A,'tip','cat',ordT,['HIS-1','HIS-2','NR','R2V','R2V-1',...cats.map(c=>c[0])].filter((x,i,a)=>a.indexOf(x)===i),{id:'e6cat',tit:'Tipologia por categoria de uso'})))}</div>
+      <h2 class="sec">Classificação</h2>
+      <div class="vb6-l1">${quadro('Disponibilidade por classificação',vbEBar(cls,'cls',tot,{pct:true}))}${quadro('Tipologia por classificação',vbECem(A,'tip','cls',ordT,ordCls.concat(cls.map(c=>c[0]))))}</div>
+      <div class="vb6-l3">
+        ${quadro('Unidades especiais',tabS(vbECnt(esp,'planta'),'Planta'))}
+        ${quadro('Unidades especiais por empreendimento',tabS(vbECnt(esp,'emp'),'Empreendimento'))}
+        ${quadro('Relação de unidades',rel,'','Sem dado do cliente')}
+      </div>
+      ${quadro('Estoque atual por empreendimento e % de velocidade de vendas',tabEmp,'','% do lançado = estoque ÷ unidades lançadas do empreendimento no Anapro, nas tipologias que ele tem em estoque, como no BI')}`}
+  $('#app').innerHTML=`<div class="tela vb vb2">
+  ${vbCab('A página 6 do DASHBOARD do Power BI (Estoque · Geral): o estoque da planilha STOCK do BI, com as unidades lançadas do tabelão do Anapro. Clique numa barra para filtrar a página.')}
+  <div class="vb4-grade">${lat||'<aside></aside>'}<div class="vb2-esq">${corpo}</div></div>
+  <details class="painel vb-notas"><summary>Como cada número é contado (e o que muda em relação ao BI)</summary><ul>
+    <li><b>Estoque:</b> a planilha STOCK do BI (sincronizada de hora em hora), sem tipologia VAGA ou vazia, como o filtro da página. A data dela está no selo "Estoque" da faixa vermelha.</li>
+    <li><b>Unidades lançadas:</b> o tabelão do Anapro carregado na Base Central (a "Tabelao de Unidades" do BI), contando, para cada empreendimento, só as tipologias que ele tem em estoque com os filtros escolhidos, como a medida do BI. Sem filtro de empreendimento ou categoria, o total é o tabelão inteiro nessas tipologias e regiões; a região de cada empreendimento vem da STOCK ou da lista fixa do BI, e quem não tem região fica fora, como no BI.</li>
+    <li><b>Classificação:</b> como o BI, que lê a coluna como número inteiro: 2,5 entra como 2; 6 = pronto, 7 = transferência, 8 = recompra.</li>
+    <li>"Estoque disponível total" = todo o estoque sem vaga e loja, sem filtro, como no BI. A relação de unidades não mostra cliente.</li>
+  </ul></details>
+  </div>`;
+  document.title='Estoque · Vendas 2 · Base Central · Metrocasa';
+  if(!VB.medindo)vbMede()}
+
 /* ---------- estilo da tela (só desta página) */
 function vbCss(){if(document.getElementById('vb-css'))return;const s=document.createElement('style');s.id='vb-css';s.textContent=`
 main#app:has(> .tela.vb){max-width:none}
@@ -720,6 +815,15 @@ main#app:has(> .tela.vb){max-width:none}
 .vb5-cards{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:10px;margin-bottom:12px}.vb5-cards .vb-card{text-align:center;min-height:74px}.vb5-cards .vb-card b.num{font-size:22px}
 .vb5-tres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0}
 .graf .vb-area{fill:var(--mc-red-50);stroke:none}
+.vb6-cards{display:grid;grid-template-columns:1.3fr repeat(6,minmax(0,1fr)) 1fr 1.3fr;gap:10px;margin-bottom:12px}.vb6-cards .vb-card{text-align:center;min-height:70px}.vb6-cards .vb-card b.num{font-size:20px}.vb6-cards .vb-n b.num{font-size:26px}
+.vb6-l1{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.4fr);gap:12px;margin-bottom:12px}.vb6-l3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.3fr);gap:12px;margin:12px 0}
+.vb6-tr{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}.vb6-tr h4{text-align:center;margin:0 0 4px}
+.vb-leg{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:center;font-size:11px;color:var(--ink-3);margin-bottom:4px}.vb-leg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+.graf .bb.s0,.vb-leg .s0,.vb-cem .s0{fill:#8E1B21;background:#8E1B21}.graf .bb.s1,.vb-leg .s1,.vb-cem .s1{fill:var(--mc-red);background:var(--mc-red)}.graf .bb.s2,.vb-leg .s2,.vb-cem .s2{fill:#F08A8E;background:#F08A8E}.graf .bb.s3,.vb-leg .s3,.vb-cem .s3{fill:#F7C3C5;background:#F7C3C5}.graf .bb.s4,.vb-leg .s4,.vb-cem .s4{fill:#B9A9A6;background:#B9A9A6}
+.graf .vl.pq{font-size:9px}
+.vb-cem{display:flex;flex-direction:column;gap:6px}.vb-cemL{display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px;align-items:center;font-size:11px}.vb-cemL .nm{text-align:right;color:var(--ink-2)}.vb-cemL .tr{display:flex;height:18px;border-radius:3px;overflow:hidden;background:var(--surface-2)}.vb-cemL i{display:flex;align-items:center;justify-content:center;color:#fff;font-style:normal;font-size:10px;font-weight:600;min-width:0}.vb-cemL i.s3,.vb-cemL i.s2{color:var(--ink)}
+tr.vb-cl{cursor:pointer}tr.vb-cl.on td{background:var(--mc-red-50)}
+@media (max-width:1100px){.vb6-cards{grid-template-columns:repeat(3,minmax(0,1fr))}.vb6-l1,.vb6-l3{grid-template-columns:1fr}}
 @media (max-width:1100px){.vb5-cards{grid-template-columns:repeat(4,minmax(0,1fr))}.vb5-fil{grid-template-columns:1fr 1fr 1fr}.vb5-tres{grid-template-columns:1fr}}
 @media (max-width:900px){.vb2-baixo{grid-template-columns:1fr}}
 @media (max-width:1500px){.vb-topo{grid-template-columns:auto auto repeat(3,minmax(120px,1fr))}.vb-togs{grid-column:1/-1;order:9}
