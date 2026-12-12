@@ -618,7 +618,7 @@ function vbPinta5(){const H=VB.h;if(!H.C&&!H.carregando)vbHCarrega();
     <li><b>Base:</b> o 118 da Base Central, pela data da venda, com os filtros da página do BI: sem finalidade vazia, "solicitação de distrato de pré-venda", "venda direta" e "proposta de venda"; sem vaga, loja e unidade sem categoria de uso.</li>
     <li><b>Líquidas</b> = StatusVenda Normal ou Quitado; <b>distratos</b> = Cancelada; <b>brutas</b> = as duas. À vista = entrada igual ao valor da venda (TipoVendaNovo do BI). Tipologia ajustada com o 1D + OFFICE RET 1 do BI.</li>
     <li><b>Tipologia e categoria de uso</b> vêm do cadastro de unidades. Aqui o 118 é ligado ao cadastro também pelo de-para do Inventário (CLUBE CANGAIBA - FASE 01, ... - MODULO 01 → MODULO I). O BI não liga parte desses módulos e fases e deixa as vendas de fora; por isso aqui há mais vendas (sobretudo STUDIO 24): em 12/12, 28.772 líquidas x 27.997 no BI.</li>
-    <li>Médias da tabela = soma ÷ quantidade; valor do m² e m² pré-chaves = soma de VGV ÷ m² (e pré-chaves ÷ m²) de cada venda, dividida por todas as vendas, como no BI (venda sem m² conta zero). O cartão "Classificação" do BI não foi trazido.</li>
+    <li>Médias da tabela = soma ÷ quantidade; valor do m² e m² pré-chaves = média de VGV ÷ m² (e pré-chaves ÷ m²) de cada venda. Essas duas médias saem cerca de 4% acima das do BI, que usa colunas próprias de m² (VLR M2 e M2 PRE-CHAVES); as outras colunas batem. O cartão "Classificação" do BI não foi trazido.</li>
   </ul></details>
   </div>`;
   document.title='Histórico · Vendas 2 · Base Central · Metrocasa';
