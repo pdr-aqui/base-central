@@ -224,7 +224,7 @@ body.so-um .so-um-eu span{overflow:hidden;text-overflow:ellipsis;white-space:now
 <div class="toast" id="toast" role="status"></div>
 
 <script>
-const VERSAO='2.38.0';
+const VERSAO='2.39.0';
 const SB={url:'https://jspfqktrbimrarimpzgh.supabase.co',key:'sb_publishable_v5q-FJsZbsufq31dqi3zlA_ddzJQ_f-'};
 const LOTE=2000;
 const $=s=>document.querySelector(s);
@@ -833,15 +833,18 @@ const tipoEst=e=>{const k=String(e||'').normalize('NFD').replace(/[̀-ͯ]/g,'').
   if(!k||k==='(VAZIO)'||/^[-. ]+$/.test(k))return 'vazio';if(/^TROCA/.test(k))return 'troca';if(/^METROCASA PRESTADORES/.test(k))return 'prestador';
   if(/DESIST|VALIDADO EM OUTRA UNIDADE/.test(k))return 'descartada';return 'pre_venda'};
 let VS=null;
-/* sub-abas da aba Vendas: as cinco primeiras vêm do DASHBOARD do Power BI (fase 1, vendas.js); "Mês a mês" é a tela que já existia */
-const VS_ABAS=[['geral','Visão geral'],['analise','Análise'],['esteira','Esteira'],['alcada','Alçada'],['perfil','Perfil do cliente'],['mes','Mês a mês']];
+/* sub-abas da aba Vendas: vêm do DASHBOARD do Power BI (fase 1 em vendas.js, fase 2 em vendas2.js); "Mês a mês" é a tela que já existia */
+const VS_ABAS=[['geral','Visão geral'],['analise','Análise'],['esteira','Esteira'],['alcada','Alçada'],['perfil','Perfil do cliente'],
+  ['time','Time'],['repasse','Repasse'],['estoque','Estoque'],['historico','Histórico 118'],['mes','Mês a mês']];
+const VS_V2=['time','repasse','estoque','historico'];
 const vsSub=()=>{const s=rotaAtual()[1];return VS_ABAS.some(x=>x[0]===s)?s:'geral'};
 const vsAbas=s=>`<nav class="vs-abas" aria-label="Partes da aba Vendas">${VS_ABAS.map(([k,t])=>`<a href="#/vendas/${k}"${k===s?' class="on" aria-current="page"':''}>${t}</a>`).join('')}</nav>`;
 async function telaVendas(recarrega){
-  if(vsSub()!=='mes'){
-    if(typeof vfTela!=='function'){$('#app').innerHTML=`<div class="tela"><div class="cab"><div><h1>Vendas</h1><p>Carregando…</p></div></div>${vsAbas(vsSub())}<div class="esqueleto"></div></div>`;
-      try{await carregaJs('vendas.js?v='+VERSAO)}catch(e){$('#app').innerHTML=`<div class="painel vazio">${esc(e.message)}<br><br><button class="btn" onclick="location.reload()">Tentar de novo</button></div>`;return}}
-    if(rotaAtual()[0]==='vendas')return vfTela(recarrega);return}
+  if(vsSub()!=='mes'){const v2=VS_V2.includes(vsSub());
+    if(typeof vfTela!=='function'||(v2&&typeof v2Tela!=='function')){$('#app').innerHTML=`<div class="tela"><div class="cab"><div><h1>Vendas</h1><p>Carregando…</p></div></div>${vsAbas(vsSub())}<div class="esqueleto"></div></div>`;
+      try{if(typeof vfTela!=='function')await carregaJs('vendas.js?v='+VERSAO);if(v2&&typeof v2Tela!=='function')await carregaJs('vendas2.js?v='+VERSAO)}
+      catch(e){$('#app').innerHTML=`<div class="painel vazio">${esc(e.message)}<br><br><button class="btn" onclick="location.reload()">Tentar de novo</button></div>`;return}}
+    if(rotaAtual()[0]==='vendas')return VS_V2.includes(vsSub())?v2Tela(recarrega):vfTela(recarrega);return}
   if(!VS||recarrega||Date.now()-VS.em>5*60e3){
     if(!VS||recarrega)$('#app').innerHTML=`<div class="tela"><div class="cab"><div><h1>Vendas</h1><p>Carregando a base de vendas…</p></div></div><div class="esqueleto"></div></div>`;
     let R;try{R=await rpc('bc_vendas_resumo')}catch(e){if(rotaAtual()[0]==='vendas')$('#app').innerHTML=`<div class="painel vazio">${esc(msgErro(e))}</div>`;return}

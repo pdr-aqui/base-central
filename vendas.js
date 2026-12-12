@@ -120,7 +120,7 @@ function vfBarra(sub){const P=VF.P,ms=[...new Set(P.mensal.map(x=>x[0]))].sort()
     <details class="vf-fil"${nf?' open':''}><summary>Filtros${nf?` <span class="chip">${nf} ativo${nf>1?'s':''}</span>`:''}</summary>
       <div class="vf-l2">${fil}${nf?'<button class="btn lk" onclick="VF.f={};vfPinta()">limpar filtros</button>':''}</div></details>
   </div>`}
-function vfPinta(){if(rotaAtual()[0]!=='vendas')return;const sub=vsSub();if(sub==='mes'||!VF.P)return;
+function vfPinta(){if(rotaAtual()[0]!=='vendas')return;const sub=vsSub();if(sub==='mes'||!VF.P||(typeof VS_V2!=='undefined'&&VS_V2.includes(sub)))return;
   const fv=fonteDe('vendas')||{};
   const corpo=sub==='analise'?vfAnalise():sub==='esteira'?vfEsteira():sub==='alcada'?vfAlcada():sub==='perfil'?vfPerfil():vfGeral();
   const T={geral:'Visão geral',analise:'Análise',esteira:'Esteira',alcada:'Alçada',perfil:'Perfil do cliente'}[sub];
