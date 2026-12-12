@@ -95,6 +95,20 @@ table.acc td,table.acc th{padding:8px 6px}table.acc td:first-child{overflow-wrap
 @media (max-width:620px){.hb,.larga .hb{grid-template-columns:minmax(0,1.3fr) minmax(36px,1fr) auto;gap:8px}.kpi b.num{font-size:var(--t-2xl)}}
 tr.clic{cursor:pointer}tr.sel td{background:var(--mc-red-50)!important}
 .nota{font-size:var(--t-xs);color:var(--ink-3);margin:10px 0 0}
+/* vendas: sub-abas (as telas da fase 1 do BI ficam em vendas.js) */
+.vs-abas{display:flex;gap:2px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin:0 0 var(--s-4)}
+.vs-abas a{padding:9px 14px;font-size:var(--t-sm);font-weight:600;color:var(--ink-3);text-decoration:none;border-bottom:2px solid transparent;margin-bottom:-1px}
+.vs-abas a:hover{color:var(--ink)}.vs-abas a.on{color:var(--mc);border-bottom-color:var(--mc)}
+.vf-barra{padding:var(--s-3) var(--s-4);margin-bottom:var(--s-4)}
+.vf-l1,.vf-l2{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.vf-l1 label,.vf-l2 label{display:flex;gap:6px;align-items:center;font-size:var(--t-xs);font-weight:600;color:var(--ink-3)}
+.vf-l1 select,.vf-l2 select{border:1px solid var(--line-2);border-radius:var(--r-1);padding:4px 6px;background:var(--surface);font-size:var(--t-xs);font-weight:600;color:var(--ink);max-width:210px}
+.vf-l2 label.on select{border-color:var(--mc);background:var(--mc-red-50)}
+.vf-rot{font-size:var(--t-xs);font-weight:600;color:var(--ink-3);margin-left:6px}
+.vf-fil{margin-top:10px}.vf-fil summary{cursor:pointer;font-size:var(--t-xs);font-weight:600;color:var(--ink-2)}.vf-fil .vf-l2{margin-top:8px}
+.vf-atalhos{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 var(--s-3)}.vf-atalhos .btn.on{border-color:var(--mc);color:var(--mc);background:var(--mc-red-50)}
+.vf b.crit{color:var(--crit)}
+@media (min-width:621px){.vf .rola>table.t{min-width:980px}.vf td.est{min-width:220px}}
 /* login: o único momento de marca em tela cheia */
 .login{position:fixed;inset:0;display:none;grid-template-columns:1.05fr 1fr;background:var(--surface);z-index:50}
 .login.on{display:grid}
@@ -198,7 +212,7 @@ body.so-um .so-um-eu span{overflow:hidden;text-overflow:ellipsis;white-space:now
 <div class="toast" id="toast" role="status"></div>
 
 <script>
-const VERSAO='2.35.0';
+const VERSAO='2.36.0';
 const SB={url:'https://jspfqktrbimrarimpzgh.supabase.co',key:'sb_publishable_v5q-FJsZbsufq31dqi3zlA_ddzJQ_f-'};
 const LOTE=2000;
 const $=s=>document.querySelector(s);
@@ -804,7 +818,15 @@ const tipoEst=e=>{const k=String(e||'').normalize('NFD').replace(/[̀-ͯ]/g,'').
   if(!k||k==='(VAZIO)'||/^[-. ]+$/.test(k))return 'vazio';if(/^TROCA/.test(k))return 'troca';if(/^METROCASA PRESTADORES/.test(k))return 'prestador';
   if(/DESIST|VALIDADO EM OUTRA UNIDADE/.test(k))return 'descartada';return 'pre_venda'};
 let VS=null;
+/* sub-abas da aba Vendas: as cinco primeiras vêm do DASHBOARD do Power BI (fase 1, vendas.js); "Mês a mês" é a tela que já existia */
+const VS_ABAS=[['geral','Visão geral'],['analise','Análise'],['esteira','Esteira'],['alcada','Alçada'],['perfil','Perfil do cliente'],['mes','Mês a mês']];
+const vsSub=()=>{const s=rotaAtual()[1];return VS_ABAS.some(x=>x[0]===s)?s:'geral'};
+const vsAbas=s=>`<nav class="vs-abas" aria-label="Partes da aba Vendas">${VS_ABAS.map(([k,t])=>`<a href="#/vendas/${k}"${k===s?' class="on" aria-current="page"':''}>${t}</a>`).join('')}</nav>`;
 async function telaVendas(recarrega){
+  if(vsSub()!=='mes'){
+    if(typeof vfTela!=='function'){$('#app').innerHTML=`<div class="tela"><div class="cab"><div><h1>Vendas</h1><p>Carregando…</p></div></div>${vsAbas(vsSub())}<div class="esqueleto"></div></div>`;
+      try{await carregaJs('vendas.js?v='+VERSAO)}catch(e){$('#app').innerHTML=`<div class="painel vazio">${esc(e.message)}<br><br><button class="btn" onclick="location.reload()">Tentar de novo</button></div>`;return}}
+    if(rotaAtual()[0]==='vendas')return vfTela(recarrega);return}
   if(!VS||recarrega||Date.now()-VS.em>5*60e3){
     if(!VS||recarrega)$('#app').innerHTML=`<div class="tela"><div class="cab"><div><h1>Vendas</h1><p>Carregando a base de vendas…</p></div></div><div class="esqueleto"></div></div>`;
     let R;try{R=await rpc('bc_vendas_resumo')}catch(e){if(rotaAtual()[0]==='vendas')$('#app').innerHTML=`<div class="painel vazio">${esc(msgErro(e))}</div>`;return}
@@ -828,7 +850,7 @@ function grafAnos(a,b,PM,ma){const W=960,H=260,top=24,bot=34,gw=W/12,bw=Math.min
         +`<text x="${(cx+dx+bw/2).toFixed(1)}" y="${(yy-6).toFixed(1)}" class="vl">${fmt(x.vendas)}</text>`});
     s+=`<text x="${cx.toFixed(1)}" y="${H-12}" class="mx">${MES_NOME[i-1]}</text>`}
   return s+`<line x1="0" x2="${W}" y1="${H-bot}" y2="${H-bot}" class="eixo"/></svg>`}
-function pintaVendas(){if(rotaAtual()[0]!=='vendas')return;const {R,ma}=VS;const PM={};for(const x of R.por_mes)PM[x.mes]=x;
+function pintaVendas(){if(rotaAtual()[0]!=='vendas'||vsSub()!=='mes')return;const {R,ma}=VS;const PM={};for(const x of R.por_mes)PM[x.mes]=x;
   const ant=mesAdd(ma,-1),A=PM[ma]||{},P=PM[ant]||{},Y=PM[mesAdd(ma,-12)]||{},T=R.atual_por_tipo||{};
   const fv=fonteDe('vendas')||{},fh=fonteDe('vendas_hist')||{};
   // acumulado do ano até o último mês fechado x o mesmo período do ano anterior
@@ -844,6 +866,7 @@ function pintaVendas(){if(rotaAtual()[0]!=='vendas')return;const {R,ma}=VS;const
     <div class="cab"><div><h1>Vendas</h1><p>Base atual e histórico da planilha de vendas, com o consultor de cada venda pela ETV. A base atual se atualiza sozinha a cada 15 min e o histórico de hora em hora.</p></div>
       <div class="acoes"><span class="chip ${fv.sync_erro||fh.sync_erro?'w':'ok'}" title="${esc(fv.sync_erro||fh.sync_erro||'')}">${fv.sync_erro||fh.sync_erro?'última sincronização falhou':'base atual conferida '+esc(dataHoraBR(fv.conferida||fv.em))}</span>
       <button class="btn sec sm" onclick="telaVendas(true)">Recarregar</button></div></div>
+    ${vsAbas('mes')}
     <div class="kpis">
       <div class="kpi"><small>Vendas validadas · ${mesTxt(ma)} <span class="chip w">em andamento${R.semana?' · '+esc(String(R.semana).toLowerCase()):''}</span></small><b class="num">${fmt(A.vendas)}</b>
         <span>${mesTxt(ant)} fechou com <b>${fmt(P.vendas)}</b> · ${mesTxt(mesAdd(ma,-12))}: <b>${fmt(Y.vendas)}</b></span></div>
