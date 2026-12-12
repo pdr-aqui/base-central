@@ -224,7 +224,7 @@ body.so-um .so-um-eu span{overflow:hidden;text-overflow:ellipsis;white-space:now
 <div class="toast" id="toast" role="status"></div>
 
 <script>
-const VERSAO='2.40.0';
+const VERSAO='2.41.0';
 const SB={url:'https://jspfqktrbimrarimpzgh.supabase.co',key:'sb_publishable_v5q-FJsZbsufq31dqi3zlA_ddzJQ_f-'};
 const LOTE=2000;
 const $=s=>document.querySelector(s);
@@ -356,19 +356,19 @@ function monta(){navPadrao();roteia()}
 /* uma página só: sem papel na Base Central e acesso a um único sistema já integrado → abre direto nele, em tela cheia */
 const unico=()=>{if(!EU||ehLeitor()||ehEditor()||ehAdmin())return null;const S=sistemas();return S.length===1&&INTEGRADOS[S[0].codigo]?S[0].codigo:null};
 /* menu lateral: o mesmo para todo o produto. Módulos ainda não integrados abrem separados (marcados) até a fase deles. */
-const TELAS={inicio:['Início','inicio'],carga:['Atualizar bases','upload'],historico:['Histórico','historico'],vendas:['Vendas','vendas'],acessos:['Pessoas e acessos','pessoas']};
+const TELAS={inicio:['Início','inicio'],carga:['Atualizar bases','upload'],historico:['Histórico','historico'],vendas:['Vendas','vendas'],vendas2:['Vendas 2','vendas'],acessos:['Pessoas e acessos','pessoas']};
 const GRUPOS=[['Carteira e repasse',['tabelao','esteira-registro','esteira-repasse','contratos']],['Financeiro',['cobranca','cobranca2','recompras']],['Pessoas',['umc','academy','acomp']]];
 function navPadrao(){const r=rotaAtual()[0];const S=sistemas();
   const it=(k,ok)=>ok?`<a class="it${r===k?' on':''}" href="#/${k}">${icone(TELAS[k][1])}<span>${TELAS[k][0]}</span></a>`:'';
   const mod=s=>INTEGRADOS[s.codigo]?`<a class="it${r===s.codigo?' on':''}" href="#/${s.codigo}">${icone(s.codigo)}<span>${esc(curto(s))}</span></a>`
     :`<a class="it" href="${esc(s.url)}" target="_blank" rel="noopener" title="${esc(s.nome)} ainda abre separado; entra no produto na fase dele">${icone(s.codigo)}<span>${esc(curto(s))}</span><span class="tag">↗</span></a>`;
-  let h=it('inicio',true)+'<div class="grupo">Dados</div>'+it('carga',ehEditor())+it('historico',ehLeitor())+(ehLeitor()?'<div class="grupo">Comercial</div>'+it('vendas',true):'');
+  let h=it('inicio',true)+'<div class="grupo">Dados</div>'+it('carga',ehEditor())+it('historico',ehLeitor())+(ehLeitor()?'<div class="grupo">Comercial</div>'+it('vendas',true)+it('vendas2',true):'');
   for(const [g,cods] of GRUPOS){const L=cods.map(c=>S.find(x=>x.codigo===c)).filter(Boolean);if(L.length)h+=`<div class="grupo">${g}</div>`+L.map(mod).join('')}
   if(ehAdmin())h+='<div class="grupo">Administração</div>'+it('acessos',true);
   $('#nav').innerHTML=h}
 function marcaNav(){const r=rotaAtual()[0];document.querySelectorAll('#nav a.it').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#/'+r));
   if(INTEGRADOS[r]){document.body.classList.remove('menu-on');return}
-  const t=TELAS[r]?TELAS[r][0]:'Início';$('#trilha').innerHTML=r==='inicio'||!TELAS[r]?'<b>Base Central</b>':`<span>Base Central</span><i>/</i><b>${r==='acessos'?'Administração':r==='vendas'?'Comercial':'Dados'}</b>`;
+  const t=TELAS[r]?TELAS[r][0]:'Início';$('#trilha').innerHTML=r==='inicio'||!TELAS[r]?'<b>Base Central</b>':`<span>Base Central</span><i>/</i><b>${r==='acessos'?'Administração':r==='vendas'||r==='vendas2'?'Comercial':'Dados'}</b>`;
   document.title=(r==='inicio'?'':t+' · ')+'Base Central · Metrocasa';document.body.classList.remove('menu-on')}
 const ROT={'118':'118',movfin:'movfin',vendas:'vendas',vendas_hist:'histórico',anapro:'Anapro',cadastro:'cadastro',rotina_fiador:'rotina fiador',sla_fases:'SLA fases',sla_sinteses:'SLA sínteses',registro:'registro'};
 function frescos(){const F=(EU.fontes||[]).filter(f=>f.situacao==='no_ar'&&(['118','movfin','vendas'].includes(f.codigo)||frescor(f).cls!=='ok'));
@@ -400,6 +400,7 @@ function roteia(){if(!EU)return;const r=rotaAtual();
   if(r[0]==='carga'&&ehEditor())return telaCarga(r[1]);
   if(r[0]==='historico'&&ehLeitor())return telaHistorico();
   if(r[0]==='vendas'&&ehLeitor())return telaVendas();
+  if(r[0]==='vendas2'&&ehLeitor())return telaVendas2();
   if(r[0]==='acessos'&&ehAdmin())return telaAcessos();
   telaInicio()}
 window.addEventListener('hashchange',roteia);
@@ -840,6 +841,11 @@ const VS_V2=['time','repasse','estoque','historico'];
 const VS_V3=['planejado','custos','parceria'];
 const vsSub=()=>{const s=rotaAtual()[1];return VS_ABAS.some(x=>x[0]===s)?s:'geral'};
 const vsAbas=s=>`<nav class="vs-abas" aria-label="Partes da aba Vendas">${VS_ABAS.map(([k,t])=>`<a href="#/vendas/${k}"${k===s?' class="on" aria-current="page"':''}>${t}</a>`).join('')}</nav>`;
+/* Vendas 2 (#/vendas2): cópia da página 1 do DASHBOARD do Power BI, em vendasbi.js */
+async function telaVendas2(recarrega){
+  if(typeof vbTela!=='function'){$('#app').innerHTML=`<div class="tela"><div class="cab"><div><h1>Vendas 2</h1><p>Carregando…</p></div></div><div class="esqueleto"></div></div>`;
+    try{await carregaJs('vendasbi.js?v='+VERSAO)}catch(e){$('#app').innerHTML=`<div class="painel vazio">${esc(e.message)}<br><br><button class="btn" onclick="location.reload()">Tentar de novo</button></div>`;return}}
+  if(rotaAtual()[0]==='vendas2')return vbTela(recarrega)}
 async function telaVendas(recarrega){
   if(vsSub()!=='mes'){const v3=VS_V3.includes(vsSub()),v2=v3||VS_V2.includes(vsSub());
     if(typeof vfTela!=='function'||(v2&&typeof v2Tela!=='function')||(v3&&typeof v3Tela!=='function')){$('#app').innerHTML=`<div class="tela"><div class="cab"><div><h1>Vendas</h1><p>Carregando…</p></div></div>${vsAbas(vsSub())}<div class="esqueleto"></div></div>`;
